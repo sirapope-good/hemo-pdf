@@ -33,9 +33,21 @@ public class Clinical08ConsentDesignerParityTests
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.Header, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(
+            2,
+            package.Layout.Elements.Count(e =>
+                string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)));
         Assert.Contains(
             package.Layout.Elements,
-            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase));
+            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)
+                && e.Chrome?.ParagraphCount == 16);
+        Assert.Contains(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)
+                && e.Chrome?.ParagraphFrom == 16);
+        Assert.Contains(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, HprpDesignerElementTypes.PageOf, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase)
@@ -48,6 +60,13 @@ public class Clinical08ConsentDesignerParityTests
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, templateId);
         Assert.NotNull(sample);
+        Assert.True(sample.Value.TryGetProperty("bodyParagraphs", out var bodyEl));
+        Assert.True(bodyEl.GetArrayLength() >= 20);
+
+        var canvas = DesignerCanvasViewModel.FromPackage(package, sample);
+        Assert.True(
+            canvas.PageCount >= 2,
+            $"{templateId} must span at least 2 pages, got {canvas.PageCount} (flowH={canvas.ContentFlowHeightMm}mm).");
 
         var options = Options.Create(new HprpTemplateOptions
         {
@@ -131,3 +150,4 @@ public class Clinical08ConsentDesignerParityTests
         };
     }
 }
+

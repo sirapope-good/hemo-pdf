@@ -2173,15 +2173,14 @@
     const title = (data && data.title) || "Consent";
     if (mode === "closing") {
       root.innerHTML =
-        `<div class="narrative-p muted">ลายเซ็น / signatures (C#)</div>` +
-        `<div class="narrative-p muted">validity note</div>`;
+        `<div class="narrative-p muted">ลายเซ็น 2×2 · ผู้ป่วย|แพทย์ / พยาน|พยาบาล (C#)</div>` +
+        `<div class="narrative-p muted">หมายเหตุอายุเอกสาร 6 เดือน</div>`;
       return root;
     }
     if (mode === "intro") {
       root.innerHTML =
-        `<div class="narrative-p role-title">${escapeHtml(title)}</div>` +
-        `<div class="narrative-p">ข้าพเจ้า / I am … (fill-in C#)</div>` +
-        `<div class="narrative-p muted">intro · contentMode=intro</div>`;
+        `<div class="narrative-p">ข้าพเจ้า นาย/นาง/นางสาว … (fill-in C#)</div>` +
+        `<div class="narrative-p muted">intro · contentMode=intro · ไม่ซ้ำชื่อเอกสาร</div>`;
       return root;
     }
     root.innerHTML =
@@ -2193,23 +2192,56 @@
 
   /** Studio prefers pack paragraphs so Word-lite edits show; PDF may still bind. */
   function resolveNarrativeParagraphs(el, data) {
-    if (Array.isArray(el.paragraphs) && el.paragraphs.length)
-      return el.paragraphs;
-    if (el.bindParagraphs && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, el.bindParagraphs);
-      if (Array.isArray(v) && v.length) {
-        return v.map((item) => {
-          if (typeof item === "string") return { text: item, sub: false };
-          return {
-            text: (item && item.text) || "",
-            sub: !!(item && item.sub),
-            align: (item && item.align) || undefined,
-            role: (item && item.role) || undefined,
-          };
-        }).filter((p) => p.text && String(p.text).trim());
+    let paras = [];
+    if (Array.isArray(el.paragraphs) && el.paragraphs.length) {
+      paras = el.paragraphs;
+    } else {
+      const sibling = findSiblingNarrativeParagraphs(el);
+      if (sibling.length) {
+        paras = sibling;
+      } else if (el.bindParagraphs && data && global.HeaderLayoutEngine) {
+        const v = global.HeaderLayoutEngine.readAt(data, el.bindParagraphs);
+        if (Array.isArray(v) && v.length) {
+          paras = v.map((item) => {
+            if (typeof item === "string") return { text: item, sub: false };
+            return {
+              text: (item && item.text) || "",
+              sub: !!(item && item.sub),
+              align: (item && item.align) || undefined,
+              role: (item && item.role) || undefined,
+            };
+          }).filter((p) => p.text && String(p.text).trim());
+        }
       }
     }
+    return sliceNarrativeParagraphs(el, paras);
+  }
+
+  /** Continuation boxes can slice the same pack list as the first narrative with the same bind. */
+  function findSiblingNarrativeParagraphs(el) {
+    const bind = String(el.bindParagraphs || "").trim();
+    if (!bind || !stateRef || !stateRef.draft || !stateRef.draft.layout) return [];
+    const els = stateRef.draft.layout.elements || [];
+    for (let i = 0; i < els.length; i++) {
+      const other = els[i];
+      if (other === el) continue;
+      if (String(other.type || "").toLowerCase() !== "narrative") continue;
+      if (String(other.bindParagraphs || "").trim() !== bind) continue;
+      if (Array.isArray(other.paragraphs) && other.paragraphs.length) return other.paragraphs;
+    }
     return [];
+  }
+
+  function sliceNarrativeParagraphs(el, paras) {
+    if (!Array.isArray(paras) || !paras.length) return paras;
+    const fromRaw = el.chrome && el.chrome.paragraphFrom;
+    const countRaw = el.chrome && el.chrome.paragraphCount;
+    const from = Number.isFinite(Number(fromRaw)) ? Math.max(0, Number(fromRaw)) : 0;
+    const count = Number.isFinite(Number(countRaw)) ? Number(countRaw) : null;
+    if (from <= 0 && (count == null || count < 0)) return paras;
+    const sliced = paras.slice(from);
+    if (count != null && count >= 0) return sliced.slice(0, count);
+    return sliced;
   }
 
   function renderNarrativeHtml(el, data, scale) {
@@ -2284,6 +2316,40 @@
     });
     spaceLab.appendChild(spaceIn);
     insp.appendChild(spaceLab);
+
+    const fromLab = document.createElement("label");
+    fromLab.textContent = "paragraphFrom (slice start)";
+    const fromIn = document.createElement("input");
+    fromIn.type = "number";
+    fromIn.min = "0";
+    fromIn.step = "1";
+    fromIn.value = String((el.chrome && el.chrome.paragraphFrom) || 0);
+    fromIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      const n = Number(fromIn.value);
+      el.chrome.paragraphFrom = Number.isFinite(n) && n > 0 ? n : undefined;
+      renderAll();
+    });
+    fromLab.appendChild(fromIn);
+    insp.appendChild(fromLab);
+
+    const countLab = document.createElement("label");
+    countLab.textContent = "paragraphCount (slice length, empty = rest)";
+    const countIn = document.createElement("input");
+    countIn.type = "number";
+    countIn.min = "0";
+    countIn.step = "1";
+    countIn.value = el.chrome && el.chrome.paragraphCount != null ? String(el.chrome.paragraphCount) : "";
+    countIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      const n = Number(countIn.value);
+      el.chrome.paragraphCount = Number.isFinite(n) && n >= 0 && countIn.value !== "" ? n : undefined;
+      renderAll();
+    });
+    countLab.appendChild(countIn);
+    insp.appendChild(countLab);
 
     const head = document.createElement("p");
     head.innerHTML = "<strong>Paragraphs</strong>";

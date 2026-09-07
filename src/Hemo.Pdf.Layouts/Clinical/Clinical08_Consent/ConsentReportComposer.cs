@@ -11,7 +11,6 @@ using Hemo.Pdf.Sections;
 using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
-using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace Hemo.Pdf.Layouts.Clinical.Clinical08_Consent;
@@ -168,15 +167,14 @@ public sealed class ConsentReportComposer : ILayoutComposer
 
             if (includeIntro)
             {
-                col.Item().Element(c => ComposeDocumentTitle(c, vm.Title));
-
                 if (isTreatment)
                 {
-                    col.Item().PaddingTop(10).Element(c => ComposeTreatmentIntro(c, vm, labels, bodyFont));
+                    col.Item().Element(c => ComposeTreatmentIntro(c, vm, labels, bodyFont));
                 }
                 else
                 {
-                    col.Item().PaddingTop(10).Element(c => ComposePdpaIntro(c, vm, labels, bodyFont));
+                    col.Item().Element(c => ComposeDocumentTitle(c, vm.Title));
+                    col.Item().PaddingTop(8).Element(c => ComposePdpaIntro(c, vm, labels, bodyFont));
                 }
             }
 
@@ -425,15 +423,12 @@ public sealed class ConsentReportComposer : ILayoutComposer
             {
                 col.Item().Element(c =>
                 {
-                    var text = c.DefaultTextStyle(x => x.FontSize(bodyFont).LineHeight(LineHeight));
-                    if (paragraph.Sub)
-                    {
-                        text.PaddingLeft(16).Text(paragraph.Text);
-                    }
-                    else
-                    {
-                        text.Text(paragraph.Text);
-                    }
+                    var box = paragraph.Sub ? c.PaddingLeft(16) : c;
+                    if (string.Equals(paragraph.Align, "center", StringComparison.OrdinalIgnoreCase))
+                        box = box.AlignCenter();
+                    else if (string.Equals(paragraph.Align, "right", StringComparison.OrdinalIgnoreCase))
+                        box = box.AlignRight();
+                    box.DefaultTextStyle(x => x.FontSize(bodyFont).LineHeight(LineHeight)).Text(paragraph.Text);
                 });
             }
         });
@@ -441,11 +436,11 @@ public sealed class ConsentReportComposer : ILayoutComposer
 
     private static void ComposeChoice(IContainer container, string label, bool checkedState, float fontSize)
     {
-        container.Row(row =>
+        container.Text(t =>
         {
-            PdfCheckbox.Render(row, checkedState, 10f);
-            row.ConstantItem(5);
-            row.AutoItem().AlignMiddle().Text(label).FontSize(fontSize).LineHeight(LineHeight);
+            t.DefaultTextStyle(x => x.FontSize(fontSize).LineHeight(LineHeight));
+            t.Span(checkedState ? "(✓) " : "( ) ");
+            t.Span(label);
         });
     }
 
@@ -478,7 +473,7 @@ public sealed class ConsentReportComposer : ILayoutComposer
 
         container.Column(col =>
         {
-            col.Spacing(16);
+            col.Spacing(10);
             col.Item().Row(row =>
             {
                 row.RelativeItem().Element(c =>
@@ -510,31 +505,34 @@ public sealed class ConsentReportComposer : ILayoutComposer
     {
         container.Column(col =>
         {
-            col.Item().Height(40).AlignCenter().AlignMiddle().Element(box =>
+            if (!skeleton)
             {
-                if (skeleton)
-                {
-                    box.AlignCenter().Text(Ellipsis).FontSize(14).FontColor(Colors.Grey.Medium);
-                    return;
-                }
-
                 var bytes = PdfImageHelpers.LoadLogoFromDataUrl(signatureBase64);
                 if (bytes is { Length: > 0 })
                 {
-                    box.MaxHeight(40).Image(bytes).FitHeight();
+                    col.Item().Height(18).AlignCenter().AlignMiddle()
+                        .MaxHeight(18).Image(bytes).FitHeight();
                 }
-            });
-            col.Item().PaddingTop(2).LineHorizontal(0.7f).LineColor(Colors.Grey.Darken2);
-            col.Item().PaddingTop(4).AlignCenter().Text(t =>
+            }
+
+            col.Item().AlignCenter().Text(t =>
             {
                 t.DefaultTextStyle(x => x.FontSize(8.5f).LineHeight(1.2f));
-                t.Span(labels.SignPrefix + " ");
-                t.Span(string.IsNullOrWhiteSpace(name) ? labels.PlaceholderName : name!).SemiBold();
-                if (!string.IsNullOrWhiteSpace(originalPatientName))
-                {
-                    t.Span($" ({labels.PatientPrefix} {originalPatientName})");
-                }
+                t.Span(labels.SignPrefix);
+                t.Span(string.IsNullOrWhiteSpace(name) ? " .............................................." : " " + name);
             });
+            col.Item().AlignCenter().Text(
+                    string.IsNullOrWhiteSpace(name)
+                        ? "(....................................................)"
+                        : $"({name})")
+                .FontSize(8.5f);
+            if (!string.IsNullOrWhiteSpace(originalPatientName))
+            {
+                col.Item().AlignCenter()
+                    .Text($"({labels.PatientPrefix} {originalPatientName})")
+                    .FontSize(8);
+            }
+
             col.Item().AlignCenter().Text($"({role})").FontSize(8);
             col.Item().AlignCenter().Text(
                 skeleton ? labels.SkeletonSignDateLine() : labels.SignDateLine(signedDate)).FontSize(8);

@@ -57,11 +57,19 @@ public sealed class HprpChrome
     public float? HeaderPaddingMm { get; init; }
 
     /// <summary>
-    /// Consent dense slice: <c>full</c> (default), <c>intro</c> (title + fill-in),
-    /// or <c>closing</c> (signatures). Body paragraphs live in designer <c>narrative</c>.
+    /// Consent dense slice: <c>full</c> (default), <c>intro</c> (signer fill-in; header already has the title),
+    /// or <c>closing</c> (signature grid). Body paragraphs live in designer <c>narrative</c>.
     /// </summary>
     [JsonPropertyName("contentMode")]
     public string? ContentMode { get; init; }
+
+    /// <summary>Skip this many resolved narrative paragraphs (0 = from the start).</summary>
+    [JsonPropertyName("paragraphFrom")]
+    public int? ParagraphFrom { get; init; }
+
+    /// <summary>Take this many paragraphs after <see cref="ParagraphFrom"/>. Omitted = remainder.</summary>
+    [JsonPropertyName("paragraphCount")]
+    public int? ParagraphCount { get; init; }
 
     public static string ResolveHeaderFill(
         HprpChrome? chrome,
@@ -206,6 +214,12 @@ public sealed class HprpChrome
         {
             errors.Add($"{path}.contentMode must be full, intro, or closing.");
         }
+
+        if (chrome.ParagraphFrom is < 0)
+            errors.Add($"{path}.paragraphFrom must be 0 or greater.");
+
+        if (chrome.ParagraphCount is < 0)
+            errors.Add($"{path}.paragraphCount must be 0 or greater.");
 
         if (chrome.BandWeights is { Count: > 0 } bands)
         {
@@ -371,6 +385,8 @@ public sealed class HprpChrome
             HeaderAlign = overlay.HeaderAlign ?? bas.HeaderAlign,
             HeaderPaddingMm = overlay.HeaderPaddingMm ?? bas.HeaderPaddingMm,
             ContentMode = overlay.ContentMode ?? bas.ContentMode,
+            ParagraphFrom = overlay.ParagraphFrom ?? bas.ParagraphFrom,
+            ParagraphCount = overlay.ParagraphCount ?? bas.ParagraphCount,
         };
     }
 }

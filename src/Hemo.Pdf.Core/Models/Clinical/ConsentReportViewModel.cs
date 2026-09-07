@@ -65,4 +65,5 @@ public sealed class ConsentParagraph
 {
     public string Text { get; set; } = string.Empty;
     public bool Sub { get; set; }
+    public string? Align { get; set; }
 }

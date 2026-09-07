@@ -24,16 +24,44 @@ public static class HprpNarrativeParagraphs
                     .Where(p => string.Equals(p.Role?.Trim(), "title", StringComparison.OrdinalIgnoreCase))
                     .ToList();
                 if (titles.Count == 0)
-                    return bound;
+                    return Slice(bound, element.Chrome);
 
                 var merged = new List<HprpNarrativeParagraph>(titles.Count + bound.Count);
                 merged.AddRange(titles);
                 merged.AddRange(bound);
-                return merged;
+                return Slice(merged, element.Chrome);
             }
         }
 
-        return pack;
+        return Slice(pack, element.Chrome);
+    }
+
+    /// <summary>
+    /// Optional window over the resolved list so two narrative boxes can share
+    /// one <c>$.bodyParagraphs</c> array (page 1 vs continuation).
+    /// </summary>
+    public static IReadOnlyList<HprpNarrativeParagraph> Slice(
+        IReadOnlyList<HprpNarrativeParagraph> paragraphs,
+        HprpChrome? chrome)
+    {
+        if (paragraphs.Count == 0)
+            return paragraphs;
+
+        var from = chrome?.ParagraphFrom ?? 0;
+        if (from < 0)
+            from = 0;
+        if (from > paragraphs.Count)
+            return [];
+
+        var remaining = paragraphs.Count - from;
+        var take = chrome?.ParagraphCount is >= 0
+            ? Math.Min(chrome.ParagraphCount.Value, remaining)
+            : remaining;
+
+        if (from == 0 && take == paragraphs.Count)
+            return paragraphs;
+
+        return paragraphs.Skip(from).Take(take).ToList();
     }
 
     private static IReadOnlyList<HprpNarrativeParagraph>? TryReadBound(JsonElement root, string path)
