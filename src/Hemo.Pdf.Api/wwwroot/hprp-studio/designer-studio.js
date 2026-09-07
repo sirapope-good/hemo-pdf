@@ -1621,7 +1621,8 @@
   function renderDataGridHtml(el, data, scale, boxHeightMm) {
     const root = document.createElement("div");
     root.className = "cfg-table" + (borderOn(el.chrome) ? "" : " cfg-no-border");
-    const fill = (el.chrome && el.chrome.headerFill) || "#E8EEF5";
+    const fill = (el.chrome && el.chrome.headerFill) || "#c8b8e8";
+    const headerFill = String(fill).indexOf("$") !== 0 ? fill : "#c8b8e8";
     const fs = (el.chrome && el.chrome.fontSize) || 7;
     root.style.fontSize = (fs * (scale / 2.5)).toFixed(1) + "px";
     root.style.height = "100%";
@@ -1670,13 +1671,14 @@
       const th = document.createElement("th");
       th.textContent = String(h || "").trim() ? String(h) : "\u00A0";
       th.style.height = headerPx.toFixed(2) + "px";
+      th.style.background = headerFill;
       hr.appendChild(th);
     });
     thead.appendChild(hr);
     table.appendChild(thead);
 
     const tbody = document.createElement("tbody");
-    const bandFill = String(fill).indexOf("$") !== 0 ? fill : null;
+    const bandFill = headerFill;
     rows.forEach((row) => {
       const tr = document.createElement("tr");
       tr.style.height = slotPx.toFixed(2) + "px";

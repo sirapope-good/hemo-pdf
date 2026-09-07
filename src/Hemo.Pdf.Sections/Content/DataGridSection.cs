@@ -2,6 +2,7 @@ using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Sections.Abstractions;
+using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
@@ -25,7 +26,7 @@ public sealed class DataGridSection : IContentSection
         var weights = ResolveColumnWeights(grid, columnCount);
         var chrome = grid.Chrome;
         var border = HprpChrome.ResolveBorderWidth(chrome);
-        var headerFill = HprpChrome.ResolveHeaderFill(chrome, context, PdfSectionMetrics.SectionHeaderBackground);
+        var headerFill = HprpChrome.ResolveHeaderFill(chrome, context, HemosheetThaiUrStyle.HeaderBackground);
         var fontSize = HprpChrome.ResolveFontSize(chrome, context.DefaultFontSize ?? PdfStyleDefaults.Body.DataFontSize);
         var rowHeightMm = chrome?.RowHeightMm;
 
@@ -55,13 +56,14 @@ public sealed class DataGridSection : IContentSection
 
                 foreach (var columnHeader in grid.ColumnHeaders)
                 {
-                    var headerCell = header.Cell().Border(border);
+                    var headerCell = header.Cell().Border(border).Background(headerFill);
                     if (rowHeightMm is > 0)
                         headerCell = headerCell.Height(rowHeightMm.Value, Unit.Millimetre);
                     headerCell.Padding(PdfSectionMetrics.CellPadding)
                         .Text(columnHeader)
                         .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
-                        .FontSize(fontSize);
+                        .FontSize(fontSize)
+                        .SemiBold();
                 }
             });
 
