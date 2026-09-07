@@ -558,6 +558,14 @@ button.tb-icon {
   outline-offset: -1px;
 }
 
+.designer-content-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #111;
+  pointer-events: none;
+  z-index: 3;
+}
+
 .designer-margin-guide {
   position: absolute;
   border: 1px dashed rgba(61, 156, 240, 0.45);

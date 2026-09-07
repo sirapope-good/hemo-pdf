@@ -22,6 +22,34 @@ internal static class HprpTestAssets
         throw new DirectoryNotFoundException("assets/templates/reports not found.");
     }
 
+    public static string RepoPackagesRoot()
+    {
+        var dir = new DirectoryInfo(TemplatesRoot());
+        DirectoryInfo? binFallback = null;
+        while (dir is not null)
+        {
+            var packages = Path.Combine(dir.FullName, "packages");
+            var hasClinical01 = File.Exists(Path.Combine(packages, "clinical-01-hct-epo.hprp"));
+            var hasClinical03 = File.Exists(Path.Combine(packages, "clinical-03-hemodialysis-record.thaiur.hprp"));
+            if (hasClinical01 || hasClinical03)
+            {
+                var isUnderBin = packages.Contains(
+                    $"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}",
+                    StringComparison.OrdinalIgnoreCase);
+                if (!isUnderBin)
+                    return packages;
+                binFallback ??= new DirectoryInfo(packages);
+            }
+
+            dir = dir.Parent;
+        }
+
+        if (binFallback is not null)
+            return binFallback.FullName;
+
+        throw new DirectoryNotFoundException("repo packages/ folder not found.");
+    }
+
     public static string PackageDir(string templateId, string? variant = null)
     {
         var reportDir = Path.Combine(TemplatesRoot(), HprpTemplatePaths.ReportsFolder, templateId);

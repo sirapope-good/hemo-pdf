@@ -65,10 +65,28 @@ public static class DesignerPageComposer
                                 .TranslateY(Math.Max(0, box.YMm), Unit.Millimetre)
                                 .Element(inner => DrawElement(inner, element, vm, context));
                         }
+
+                        DrawContentBandFrame(layers, vm);
                     }));
                 });
             }
         });
+    }
+
+    private static void DrawContentBandFrame(LayersDescriptor layers, DesignerCanvasViewModel vm)
+    {
+        if (!string.Equals(vm.ContentBorder, "thin", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (vm.ContentWidthMm < 1f || vm.ContentFlowHeightMm < 1f)
+            return;
+
+        layers.Layer()
+            .Width(vm.ContentWidthMm, Unit.Millimetre)
+            .Height(vm.ContentFlowHeightMm, Unit.Millimetre)
+            .TranslateX(Math.Max(0, vm.Page.Left), Unit.Millimetre)
+            .TranslateY(Math.Max(0, vm.GuideTopMm + vm.HeaderHeightMm), Unit.Millimetre)
+            .Border(0.5f)
+            .BorderColor(Colors.Black);
     }
 
     private static void DrawElement(

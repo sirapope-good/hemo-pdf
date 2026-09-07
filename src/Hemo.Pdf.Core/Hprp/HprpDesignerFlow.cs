@@ -91,6 +91,7 @@ public static class HprpDesignerFlow
         var contentFlowH = Math.Max(MinBlockH, guideHeight - headerH - footerH);
 
         var contentPages = PackContentAcrossPages(contentSrc, contentW, gaps, contentFlowH);
+        SnapContentToBottom(contentPages, contentFlowH);
         // Drop trailing pages that have no content (chrome-only leftovers).
         while (contentPages.Count > 1 && contentPages[^1].Count == 0)
             contentPages.RemoveAt(contentPages.Count - 1);
@@ -253,6 +254,36 @@ public static class HprpDesignerFlow
         }
 
         return pages.Count == 0 ? [[]] : pages;
+    }
+
+    /// <summary>
+    /// Push <c>chrome.vAlign=bottom</c> blocks to the bottom of the content band when
+    /// leftover space exists (signatures snap to the footer without overlapping copy above).
+    /// </summary>
+    private static void SnapContentToBottom(List<List<HprpDesignerElement>> pages, float contentFlowH)
+    {
+        foreach (var page in pages)
+        {
+            for (var i = 0; i < page.Count; i++)
+            {
+                var e = page[i];
+                if (!HprpChrome.IsSnapBottom(e.Chrome))
+                    continue;
+
+                var packedY = e.Box.YMm;
+                var snappedY = Math.Max(0, contentFlowH - e.Box.HMm);
+                if (snappedY <= packedY + 0.01f)
+                    continue;
+
+                page[i] = e.WithBox(new HprpDesignerBox
+                {
+                    XMm = e.Box.XMm,
+                    YMm = snappedY,
+                    WMm = e.Box.WMm,
+                    HMm = e.Box.HMm,
+                });
+            }
+        }
     }
 
     private static (List<HprpDesignerElement> rows, int consumed) PackRows(

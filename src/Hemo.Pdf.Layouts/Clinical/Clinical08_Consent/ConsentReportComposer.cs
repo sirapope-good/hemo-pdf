@@ -99,6 +99,14 @@ public sealed class ConsentReportComposer : ILayoutComposer
         var isEn = string.Equals(vm.Language, "en", StringComparison.OrdinalIgnoreCase);
         var bodyFont = isEn ? 10.5f : 11f;
         var mode = (contentMode ?? "full").Trim().ToLowerInvariant();
+        // Designer intro/closing sit inside page.contentBorder — do not draw a second box.
+        if (mode is "intro" or "closing")
+        {
+            container.Padding(NarrativeLayout.FramePaddingMm, Unit.Millimetre)
+                .Element(c => ComposeFramedBody(c, vm, labels, isTreatment, bodyFont, mode));
+            return;
+        }
+
         NarrativeLayout.Frame(container, c => ComposeFramedBody(c, vm, labels, isTreatment, bodyFont, mode));
     }
 

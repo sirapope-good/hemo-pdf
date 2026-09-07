@@ -7,7 +7,8 @@
     "spacingMm": 0,
     "spacingBelowMm": 0,
     "spacingBesideMm": 0,
-    "border": "none"
+    "border": "none",
+    "contentBorder": "thin"
   },
   "elements": [
     {
@@ -75,7 +76,7 @@
       "widget": "clinical.consent-narrative",
       "place": "below",
       "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 92 },
-      "chrome": { "border": "none", "contentMode": "closing" }
+      "chrome": { "border": "none", "contentMode": "closing", "vAlign": "bottom" }
     },
     {
       "id": "page-of",

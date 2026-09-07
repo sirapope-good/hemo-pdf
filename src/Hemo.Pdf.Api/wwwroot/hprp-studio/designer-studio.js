@@ -480,6 +480,17 @@
       contentPages.pop();
     }
 
+    contentPages.forEach((rows) => {
+      rows.forEach((e) => {
+        const v = String((e.chrome && e.chrome.vAlign) || "").toLowerCase();
+        if (v !== "bottom" && v !== "end") return;
+        const packedY = Number(e.box && e.box.yMm) || 0;
+        const h = Number(e.box && e.box.hMm) || 0;
+        const snappedY = Math.max(0, contentFlowH - h);
+        if (snappedY > packedY + 0.01) e.box.yMm = snappedY;
+      });
+    });
+
     const pageCount = Math.max(1, contentPages.length);
     const pages = [];
     for (let p = 0; p < pageCount; p++) {
@@ -1350,6 +1361,16 @@
       guide.style.height = guideHeight * scale + "px";
       sheet.appendChild(guide);
 
+      if (String(page.contentBorder || "none").toLowerCase() === "thin" && flow.contentFlowH > 0) {
+        const contentFrame = document.createElement("div");
+        contentFrame.className = "designer-content-frame";
+        contentFrame.style.left = margins.left * scale + "px";
+        contentFrame.style.top = (guideTop + (flow.headerH || 0)) * scale + "px";
+        contentFrame.style.width = contentW * scale + "px";
+        contentFrame.style.height = flow.contentFlowH * scale + "px";
+        sheet.appendChild(contentFrame);
+      }
+
       // Inner band guides (inside margin box only — supers are outside)
       let bandY = 0;
       function addBandGuide(label, hMm, cls) {
@@ -2168,7 +2189,7 @@
   function renderConsentDenseHtml(el, data, scale) {
     const mode = String((el.chrome && el.chrome.contentMode) || "full").toLowerCase();
     const root = document.createElement("div");
-    root.className = "narrative-block consent-dense-mock";
+    root.className = "narrative-block narrative-no-border consent-dense-mock";
     root.style.fontSize = Math.max(8, 10 * (scale / 2.5)).toFixed(1) + "px";
     const title = (data && data.title) || "Consent";
     if (mode === "closing") {
@@ -3606,6 +3627,24 @@
     );
     insp.appendChild(borderLab);
 
+    const snapLab = document.createElement("label");
+    snapLab.className = "check-lab";
+    const snapCb = document.createElement("input");
+    snapCb.type = "checkbox";
+    const vAlign = String((el.chrome && el.chrome.vAlign) || "top").toLowerCase();
+    snapCb.checked = vAlign === "bottom" || vAlign === "end";
+    snapCb.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      if (snapCb.checked) el.chrome.vAlign = "bottom";
+      else delete el.chrome.vAlign;
+      reflowElements();
+      renderAll();
+    });
+    snapLab.appendChild(snapCb);
+    snapLab.appendChild(document.createTextNode(" ชิดล่างโซนเนื้อหา (snap footer เมื่อมีที่ว่าง)"));
+    insp.appendChild(snapLab);
+
     if (el.type === "group") {
       const gHint = document.createElement("p");
       gHint.className = "muted";
@@ -4987,6 +5026,20 @@
     borderLab.appendChild(borderCb);
     borderLab.appendChild(document.createTextNode(" เส้นขอบหน้า (page border)"));
     insp.appendChild(borderLab);
+
+    const contentBorderLab = document.createElement("label");
+    contentBorderLab.className = "check-lab";
+    const contentBorderCb = document.createElement("input");
+    contentBorderCb.type = "checkbox";
+    contentBorderCb.checked = String(page.contentBorder || "none").toLowerCase() === "thin";
+    contentBorderCb.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      page.contentBorder = contentBorderCb.checked ? "thin" : "none";
+      renderAll();
+    });
+    contentBorderLab.appendChild(contentBorderCb);
+    contentBorderLab.appendChild(document.createTextNode(" กรอบโซนเนื้อหา (content border — ไม่มีเส้นนอนแบ่ง block)"));
+    insp.appendChild(contentBorderLab);
 
     const orient = document.createElement("label");
     orient.textContent = "orientation";

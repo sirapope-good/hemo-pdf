@@ -71,6 +71,19 @@ public sealed class HprpChrome
     [JsonPropertyName("paragraphCount")]
     public int? ParagraphCount { get; init; }
 
+    /// <summary>
+    /// Vertical snap inside the content band: <c>top</c> (default, document flow) or
+    /// <c>bottom</c> / <c>end</c> (push to the bottom of remaining page space).
+    /// </summary>
+    [JsonPropertyName("vAlign")]
+    public string? VAlign { get; init; }
+
+    public static bool IsSnapBottom(HprpChrome? chrome)
+    {
+        var v = chrome?.VAlign?.Trim().ToLowerInvariant();
+        return v is "bottom" or "end";
+    }
+
     public static string ResolveHeaderFill(
         HprpChrome? chrome,
         PdfReportContext? context,
@@ -220,6 +233,10 @@ public sealed class HprpChrome
 
         if (chrome.ParagraphCount is < 0)
             errors.Add($"{path}.paragraphCount must be 0 or greater.");
+
+        var vAlign = chrome.VAlign?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(vAlign) && vAlign is not ("top" or "bottom" or "end"))
+            errors.Add($"{path}.vAlign must be top, bottom, or end.");
 
         if (chrome.BandWeights is { Count: > 0 } bands)
         {
@@ -387,6 +404,7 @@ public sealed class HprpChrome
             ContentMode = overlay.ContentMode ?? bas.ContentMode,
             ParagraphFrom = overlay.ParagraphFrom ?? bas.ParagraphFrom,
             ParagraphCount = overlay.ParagraphCount ?? bas.ParagraphCount,
+            VAlign = overlay.VAlign ?? bas.VAlign,
         };
     }
 }

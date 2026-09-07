@@ -15,10 +15,15 @@ public sealed class DesignerCanvasViewModel
     public HprpResolvedPage Page { get; init; }
     /// <summary><c>none</c> / <c>thin</c> — page frame for PDF (optional).</summary>
     public string? PageBorder { get; init; }
+    /// <summary><c>none</c> / <c>thin</c> — rectangle around the content band on every page.</summary>
+    public string? ContentBorder { get; init; }
     public IReadOnlyList<HprpDesignerElement> Elements { get; init; } = [];
     public IReadOnlyList<HprpDesignerPageSlice> Pages { get; init; } = [];
     public int PageCount { get; init; } = 1;
     public float ContentFlowHeightMm { get; init; }
+    public float GuideTopMm { get; init; }
+    public float HeaderHeightMm { get; init; }
+    public float ContentWidthMm { get; init; }
     public JsonElement? Data { get; init; }
     public IReadOnlyDictionary<string, string> Labels { get; init; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -70,10 +75,14 @@ public sealed class DesignerCanvasViewModel
             Landscape = landscape,
             Page = page,
             PageBorder = package.Layout.Page.Border,
+            ContentBorder = package.Layout.Page.ContentBorder,
             Elements = flow.FlatElements,
             Pages = flow.Pages,
             PageCount = flow.PageCount,
             ContentFlowHeightMm = flow.ContentFlowHeightMm,
+            GuideTopMm = flow.GuideTopMm,
+            HeaderHeightMm = flow.HeaderHeightMm,
+            ContentWidthMm = contentW,
             Data = data,
             Labels = labels ?? package.GetLabels(package.Manifest.Language),
             Presets = presets ?? new Dictionary<string, HprpTablePreset>(StringComparer.OrdinalIgnoreCase),

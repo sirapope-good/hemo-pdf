@@ -56,7 +56,9 @@ public class Clinical08ConsentDesignerParityTests
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase)
-                && string.Equals(e.Chrome?.ContentMode, "closing", StringComparison.OrdinalIgnoreCase));
+                && string.Equals(e.Chrome?.ContentMode, "closing", StringComparison.OrdinalIgnoreCase)
+                && HprpChrome.IsSnapBottom(e.Chrome));
+        Assert.Equal("thin", package.Layout.Page.ContentBorder, StringComparer.OrdinalIgnoreCase);
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, templateId);
         Assert.NotNull(sample);
@@ -67,6 +69,10 @@ public class Clinical08ConsentDesignerParityTests
         Assert.True(
             canvas.PageCount >= 2,
             $"{templateId} must span at least 2 pages, got {canvas.PageCount} (flowH={canvas.ContentFlowHeightMm}mm).");
+        var lastPage = canvas.Pages[^1];
+        var closing = Assert.Single(lastPage.Elements, e => e.Id == "consent-closing");
+        var contentBottom = canvas.GuideTopMm + canvas.HeaderHeightMm + canvas.ContentFlowHeightMm;
+        Assert.InRange(closing.Box.YMm + closing.Box.HMm, contentBottom - 0.6f, contentBottom + 0.6f);
 
         var options = Options.Create(new HprpTemplateOptions
         {
@@ -104,11 +110,7 @@ public class Clinical08ConsentDesignerParityTests
     public async Task PackConsent_WritesPackageFile(string templateId)
     {
         var templatesRoot = HprpTestAssets.TemplatesRoot();
-        var packages = Path.GetFullPath(Path.Combine(templatesRoot, "..", "..", "..", "..", "..", "packages"));
-        if (!Directory.Exists(packages) || !File.Exists(Path.Combine(packages, "clinical-07-lab.hprp")))
-        {
-            packages = Path.GetFullPath(Path.Combine(templatesRoot, "..", "..", "packages"));
-        }
+        var packages = HprpTestAssets.RepoPackagesRoot();
 
         Directory.CreateDirectory(packages);
         var options = Options.Create(new HprpTemplateOptions

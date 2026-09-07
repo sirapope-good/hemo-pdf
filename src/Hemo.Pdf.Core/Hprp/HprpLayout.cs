@@ -76,6 +76,14 @@ public sealed class HprpPage
     /// <summary>Page frame border: <c>none</c> or <c>thin</c>.</summary>
     [JsonPropertyName("border")]
     public string? Border { get; init; }
+
+    /// <summary>
+    /// Rectangle around the content band (below header, above footer) on every page.
+    /// Use this for a continuous report frame without per-block horizontal dividers.
+    /// <c>none</c> (default) or <c>thin</c>.
+    /// </summary>
+    [JsonPropertyName("contentBorder")]
+    public string? ContentBorder { get; init; }
 }
 
 public sealed class HprpLayoutNode
