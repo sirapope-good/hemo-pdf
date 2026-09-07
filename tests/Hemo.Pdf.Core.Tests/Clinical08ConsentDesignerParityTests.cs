@@ -62,6 +62,13 @@ public class Clinical08ConsentDesignerParityTests
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, templateId);
         Assert.NotNull(sample);
+        var expectedTitle = templateId == ClinicalReportCatalog.ConsentTh
+            ? "หนังสือแสดงความยินยอม"
+            : "Consent Form";
+        Assert.Equal(expectedTitle, sample.Value.GetProperty("title").GetString());
+        var hdr = Assert.Single(package.Layout.Elements, e => e.Id == "hdr");
+        if (templateId == ClinicalReportCatalog.ConsentTh)
+            Assert.Equal(13f, hdr.Chrome?.FontSize);
         Assert.True(sample.Value.TryGetProperty("bodyParagraphs", out var bodyEl));
         Assert.True(bodyEl.GetArrayLength() >= 20);
 

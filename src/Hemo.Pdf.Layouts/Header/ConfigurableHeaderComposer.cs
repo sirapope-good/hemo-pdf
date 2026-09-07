@@ -14,13 +14,20 @@ public static class ConfigurableHeaderComposer
     /// <summary>Portrait design width used by clinical-header-thaiur fixed columns (mm).</summary>
     private const float DesignContentWidthMm = 206f;
 
-    public static void Compose(IContainer container, HprpHeaderLayoutModel model, float? contentWidthMm = null)
+    public static void Compose(
+        IContainer container,
+        HprpHeaderLayoutModel model,
+        float? contentWidthMm = null,
+        float? titleFontSizePt = null)
     {
         var preset = model.Preset;
         var bw = BorderWidth(preset.Chrome);
         var widthScale = contentWidthMm is > 0
             ? contentWidthMm.Value / DesignContentWidthMm
             : 1f;
+        var titleStyle = titleFontSizePt is > 0
+            ? ThaiUrText.Base.FontSize(titleFontSizePt.Value).Bold().LineHeight(1.15f)
+            : ThaiUrText.Title;
 
         container.Column(col =>
         {
@@ -38,7 +45,13 @@ public static class ConfigurableHeaderComposer
                             break;
                         case HprpHeaderColumnKinds.Title:
                             cell.Border(bw).ExtendVertical().AlignMiddle().AlignCenter()
-                                .Text(model.TitleText).Style(ThaiUrText.Title);
+                                .PaddingHorizontal(1.5f)
+                                .Text(text =>
+                                {
+                                    text.DefaultTextStyle(titleStyle);
+                                    text.AlignCenter();
+                                    DrawTitleLines(text, model.TitleText);
+                                });
                             break;
                         case HprpHeaderColumnKinds.Meta:
                             cell.Border(bw).ExtendVertical().PaddingHorizontal(1.5f).AlignTop()
@@ -79,6 +92,13 @@ public static class ConfigurableHeaderComposer
                 }
             });
         });
+    }
+
+    private static void DrawTitleLines(TextDescriptor text, string title)
+    {
+        var lines = (title ?? "").Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        foreach (var line in lines)
+            text.Line(line);
     }
 
     private static void DrawBottomBand(IContainer container, HprpHeaderLayoutModel model)

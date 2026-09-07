@@ -2943,6 +2943,8 @@
       } else if (kind === "title") {
         cell.classList.add("cfg-header-title");
         cell.textContent = nbspOr(model.titleText);
+        const fs = el.chrome && el.chrome.fontSize;
+        if (fs) cell.style.fontSize = Number(fs) + "px";
       } else if (kind === "meta") {
         const meta = document.createElement("div");
         meta.className = "cfg-header-meta";
@@ -4320,6 +4322,25 @@
     tip.className = "muted";
     tip.textContent = "ลากเส้นแบ่งบน canvas · แก้ field / bind ด้านล่าง";
     insp.appendChild(tip);
+
+    const fsLab = document.createElement("label");
+    fsLab.textContent = "title fontSize (pt)";
+    const fsIn = document.createElement("input");
+    fsIn.type = "number";
+    fsIn.step = "0.5";
+    fsIn.min = "1";
+    fsIn.placeholder = "18";
+    fsIn.value = el.chrome && el.chrome.fontSize ? String(el.chrome.fontSize) : "";
+    fsIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      const n = Number(fsIn.value);
+      if (n > 0) el.chrome.fontSize = n;
+      else delete el.chrome.fontSize;
+      renderAll();
+    });
+    fsLab.appendChild(fsIn);
+    insp.appendChild(fsLab);
 
     const modeLab = document.createElement("label");
     modeLab.textContent = "Bottom mode";

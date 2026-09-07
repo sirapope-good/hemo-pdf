@@ -976,6 +976,10 @@ button.tb-icon {
   font-weight: 700;
   font-size: 11px;
   text-align: center;
+  white-space: pre-wrap;
+  line-height: 1.15;
+  overflow-wrap: normal;
+  padding: 0 4px;
 }
 
 .cfg-header-meta {

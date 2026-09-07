@@ -192,7 +192,7 @@ public static class DesignerPageComposer
                 vm.Data,
                 ResolveReportTitle(vm),
                 element.BottomMode);
-            ConfigurableHeaderComposer.Compose(container, model, element.Box.WMm);
+            ConfigurableHeaderComposer.Compose(container, model, element.Box.WMm, element.Chrome?.FontSize);
             return;
         }
 

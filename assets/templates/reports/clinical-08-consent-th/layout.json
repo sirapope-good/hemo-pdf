@@ -17,7 +17,8 @@
       "band": "header",
       "preset": "clinical-header-thaiur",
       "place": "below",
-      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 },
+      "chrome": { "fontSize": 13 }
     },
     {
       "id": "consent-intro",
