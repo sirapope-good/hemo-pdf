@@ -27,7 +27,7 @@
       "band": "content",
       "place": "below",
       "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
       "bind": "$.kpis.twiceWeekly.display",
       "align": "left",
       "chrome": { "border": "thin", "fontSize": 8 }
@@ -38,7 +38,7 @@
       "band": "content",
       "place": "beside",
       "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
       "bind": "$.kpis.threeTimesWeekly.display",
       "align": "left",
       "chrome": { "border": "thin", "fontSize": 8 }
@@ -49,7 +49,7 @@
       "band": "content",
       "place": "beside",
       "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
       "bind": "$.kpis.totals.display",
       "align": "left",
       "chrome": { "border": "thin", "fontSize": 8 }

@@ -79,6 +79,15 @@ public class Clinical16DesignerParityTests
             .Any(e => e.Id.StartsWith("kpi-", StringComparison.Ordinal));
         Assert.False(kpiOnLaterPages, "KPI blocks must not repeat on continuation pages.");
 
+        foreach (var slice in gridSlices)
+        {
+            var bound = HprpBinder.BindDesignerDataGrid(slice, sample, new Dictionary<string, string>());
+            Assert.NotNull(bound);
+            Assert.Equal(17, bound!.Columns.Count);
+            Assert.True(bound.Rows.Count > 0, "sliced data-grid must keep patient rows for PDF.");
+            Assert.Contains(bound.Rows[0], cell => cell.Contains("ผู้ป่วย", StringComparison.Ordinal));
+        }
+
         var options = Options.Create(new HprpTemplateOptions
         {
             RootPath = templatesRoot,

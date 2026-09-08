@@ -5,12 +5,9 @@ using Hemo.Pdf.Core.Hprp.Table;
 using Hemo.Pdf.Core.Models;
 using Hemo.Pdf.Core.Models.Clinical;
 using Hemo.Pdf.Core.Models.Hemosheet;
-using Hemo.Pdf.Core.Models.Preview;
 using Hemo.Pdf.Layouts.Absolute;
-using Hemo.Pdf.Layouts.Clinical;
 using Hemo.Pdf.Layouts.Header;
 using Hemo.Pdf.Layouts.Table;
-using Hemo.Pdf.Sections.Content;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -169,14 +166,7 @@ public static class DesignerPageComposer
             return;
         }
 
-        var chromeRowH = element.Chrome?.RowHeightMm;
-        var rowHeightMm = chromeRowH is > 0 and <= 200
-            ? chromeRowH.Value
-            : ClinicalDefaultComposer.BudgetRowHeightForTable(
-                grid.Rows.Count + 1,
-                element.Box.HMm);
-        var drawn = ClinicalDefaultComposer.ApplyRowHeightToGrid(grid, rowHeightMm);
-        ReportBlockPdfComposer.Compose(container, drawn, context);
+        DesignerDataGridComposer.Compose(container, grid, element.Chrome, context);
     }
 
     private static void DrawHeader(
