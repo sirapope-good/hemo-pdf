@@ -4,9 +4,9 @@
     "orientation": "landscape",
     "marginMm": 8,
     "spacingMode": "custom",
-    "spacingMm": 2,
-    "spacingBelowMm": 2,
-    "spacingBesideMm": 1,
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
     "border": "none",
     "contentBorder": "thin"
   },
@@ -22,44 +22,182 @@
       "chrome": { "fontSize": 12 }
     },
     {
-      "id": "kpi-2x",
-      "type": "box-text",
+      "id": "kpi-subheader",
+      "type": "group",
+      "direction": "column",
       "band": "content",
       "place": "below",
-      "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
-      "bind": "$.kpis.twiceWeekly.display",
-      "align": "left",
-      "chrome": { "border": "thin", "fontSize": 8 }
-    },
-    {
-      "id": "kpi-3x",
-      "type": "box-text",
-      "band": "content",
-      "place": "beside",
-      "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
-      "bind": "$.kpis.threeTimesWeekly.display",
-      "align": "left",
-      "chrome": { "border": "thin", "fontSize": 8 }
-    },
-    {
-      "id": "kpi-total",
-      "type": "box-text",
-      "band": "content",
-      "place": "beside",
-      "manualWidth": true,
-      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 34 },
-      "bind": "$.kpis.totals.display",
-      "align": "left",
-      "chrome": { "border": "thin", "fontSize": 8 }
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 28 },
+      "chrome": { "border": "thin", "headerFill": "#D6EAF8" },
+      "children": [
+        {
+          "id": "kpi-row-titles",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            { "text": "2 ครั้ง / สัปดาห์", "align": "left", "flex": 1 },
+            { "text": "3 ครั้ง / สัปดาห์", "align": "left", "flex": 1 },
+            {
+              "label": "จำนวนผู้ป่วยทั้งหมด",
+              "bind": "$.kpis.totals.patientCount",
+              "label2": "คน",
+              "align": "left",
+              "flex": 2
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-counts",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "จำนวน",
+              "bind": "$.kpis.twiceWeekly.count",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "จำนวน",
+              "bind": "$.kpis.threeTimesWeekly.count",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "nPCR < 0.8",
+              "bind": "$.kpis.totals.npcrBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "URR < 65%",
+              "bind": "$.kpis.totals.urrBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-below",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "KT/V < 1.8",
+              "bind": "$.kpis.twiceWeekly.ktvBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "KT/V < 1.2",
+              "bind": "$.kpis.threeTimesWeekly.ktvBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "nPCR > 0.8",
+              "bind": "$.kpis.totals.npcrAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "URR > 65%",
+              "bind": "$.kpis.totals.urrAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-above",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "KT/V > 1.8",
+              "bind": "$.kpis.twiceWeekly.ktvAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "KT/V > 1.2",
+              "bind": "$.kpis.threeTimesWeekly.ktvAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.totals.npcrPassPercent",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.totals.urrPassPercent",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-pass",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.twiceWeekly.passPercent",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.threeTimesWeekly.passPercent",
+              "align": "left",
+              "flex": 1
+            },
+            { "text": " ", "align": "left", "flex": 1 },
+            { "text": " ", "align": "left", "flex": 1 }
+          ]
+        }
+      ]
     },
     {
       "id": "grid",
       "type": "data-grid",
       "band": "content",
       "place": "below",
-      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 130 },
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 140 },
       "bindRows": "$.rows",
       "columnHeadersBind": "$.columnHeaders",
       "chrome": {

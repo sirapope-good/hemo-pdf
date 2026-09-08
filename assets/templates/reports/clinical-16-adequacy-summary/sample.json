@@ -12,14 +12,14 @@
       "ktvBelow": 2,
       "ktvAbove": 8,
       "passPercent": "80%",
-      "display": "2 ครั้ง/สัปดาห์\nจำนวน 10\nKT/V < 1.8    2\nKT/V > 1.8    8\nผ่านเกณฑ์     80%"
+      "display": "2 ครั้ง / สัปดาห์\nจำนวน 10 คน\nKT/V < 1.8  2 คน\nKT/V > 1.8  8 คน\nผ่านเกณฑ์ 80%"
     },
     "threeTimesWeekly": {
       "count": 16,
       "ktvBelow": 4,
       "ktvAbove": 12,
       "passPercent": "75%",
-      "display": "3 ครั้ง/สัปดาห์\nจำนวน 16\nKT/V < 1.2    4\nKT/V > 1.2    12\nผ่านเกณฑ์     75%"
+      "display": "3 ครั้ง / สัปดาห์\nจำนวน 16 คน\nKT/V < 1.2  4 คน\nKT/V > 1.2  12 คน\nผ่านเกณฑ์ 75%"
     },
     "totals": {
       "patientCount": 28,
@@ -29,7 +29,7 @@
       "urrAbove": 23,
       "npcrPassPercent": "78.6%",
       "urrPassPercent": "82.1%",
-      "display": "รวม\nจำนวนผู้ป่วยทั้งหมด 28\nnPCR < 0.8    6\nnPCR > 0.8    22\nผ่านเกณฑ์ nPCR 78.6%\nURR < 65%    5\nURR > 65%    23\nผ่านเกณฑ์ URR 82.1%"
+      "display": "จำนวนผู้ป่วยทั้งหมด 28 คน\nnPCR < 0.8  6 คน\nnPCR > 0.8  22 คน\nผ่านเกณฑ์ 78.6%\nURR < 65%  5 คน\nURR > 65%  23 คน\nผ่านเกณฑ์ 82.1%"
     }
   },
   "columnHeaders": [

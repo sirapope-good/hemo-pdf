@@ -37,15 +37,21 @@ public class Clinical16DesignerParityTests
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.Header, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(e.Preset, "clinical-header-adequacy", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(
+        var kpi = Assert.Single(
             package.Layout.Elements,
-            e => e.Id == "kpi-2x");
-        Assert.Contains(
-            package.Layout.Elements,
-            e => e.Id == "kpi-3x");
-        Assert.Contains(
-            package.Layout.Elements,
-            e => e.Id == "kpi-total");
+            e => e.Id == "kpi-subheader");
+        Assert.Equal(HprpDesignerElementTypes.Group, kpi.Type, ignoreCase: true);
+        var kpiBinds = (kpi.Children ?? [])
+            .SelectMany(c => c.Items ?? [])
+            .Select(i => i.Bind)
+            .Where(b => !string.IsNullOrWhiteSpace(b))
+            .ToList();
+        Assert.Contains(kpiBinds, b => b!.Contains("twiceWeekly.count", StringComparison.Ordinal));
+        Assert.Contains(kpiBinds, b => b!.Contains("threeTimesWeekly.count", StringComparison.Ordinal));
+        Assert.Contains(kpiBinds, b => b!.Contains("totals.patientCount", StringComparison.Ordinal));
+        Assert.Contains(kpiBinds, b => b!.Contains("totals.npcrBelow", StringComparison.Ordinal));
+        Assert.Contains(kpiBinds, b => b!.Contains("totals.urrBelow", StringComparison.Ordinal));
+        Assert.Contains(kpiBinds, b => b!.Contains("twiceWeekly.passPercent", StringComparison.Ordinal));
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.DataGrid, StringComparison.OrdinalIgnoreCase));
@@ -78,6 +84,12 @@ public class Clinical16DesignerParityTests
             .SelectMany(p => p.Elements)
             .Any(e => e.Id.StartsWith("kpi-", StringComparison.Ordinal));
         Assert.False(kpiOnLaterPages, "KPI blocks must not repeat on continuation pages.");
+        Assert.Contains(
+            canvas.Pages[0].Elements,
+            e => e.Id == "kpi-row-titles");
+        Assert.Contains(
+            canvas.Pages[0].Elements,
+            e => e.Id == "kpi-row-pass");
 
         foreach (var slice in gridSlices)
         {
