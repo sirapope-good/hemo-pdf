@@ -90,7 +90,7 @@ public static class HprpDesignerFlow
         var guideHeight = Math.Max(MinBlockH, pageHeightMm - guideTop - guideBottomPad);
         var contentFlowH = Math.Max(MinBlockH, guideHeight - headerH - footerH);
 
-        var contentPages = PackContentAcrossPages(contentSrc, contentW, gaps, contentFlowH);
+        var contentPages = PackContentAcrossPages(contentSrc, contentW, gaps, contentFlowH, data);
         SnapContentToBottom(contentPages, contentFlowH);
         // Drop trailing pages that have no content (chrome-only leftovers).
         while (contentPages.Count > 1 && contentPages[^1].Count == 0)
@@ -231,7 +231,8 @@ public static class HprpDesignerFlow
         List<HprpDesignerElement> source,
         float contentW,
         HprpDesignerGaps gaps,
-        float contentFlowH)
+        float contentFlowH,
+        JsonElement? data)
     {
         if (source.Count == 0)
             return [[]];
@@ -240,10 +241,10 @@ public static class HprpDesignerFlow
         var remaining = source.ToList();
         while (remaining.Count > 0)
         {
-            var (rows, consumed) = PackRows(remaining, contentW, gaps, contentFlowH, startY: 0f);
+            var (rows, consumed) = PackRows(remaining, contentW, gaps, contentFlowH, startY: 0f, data);
             if (consumed == 0)
             {
-                var forced = PackRows(remaining.Take(1).ToList(), contentW, gaps, float.MaxValue, 0f).rows;
+                var forced = PackRows(remaining.Take(1).ToList(), contentW, gaps, float.MaxValue, 0f, data).rows;
                 pages.Add(forced);
                 remaining.RemoveAt(0);
                 continue;
@@ -291,7 +292,8 @@ public static class HprpDesignerFlow
         float contentW,
         HprpDesignerGaps gaps,
         float maxHeight,
-        float startY)
+        float startY,
+        JsonElement? data = null)
     {
         var result = new List<HprpDesignerElement>();
         var cursorY = startY;
@@ -305,6 +307,20 @@ public static class HprpDesignerFlow
             {
                 row.Add(source[j]);
                 j++;
+            }
+
+            if (j == i + 1 && HprpDesignerDataGridSplit.IsDataGrid(source[i]))
+            {
+                var remainH = maxHeight - cursorY;
+                var (fitted, leftover) = HprpDesignerDataGridSplit.Fit(source[i], data, remainH);
+                var fittedH = Math.Max(MinBlockH, fitted.Box.HMm);
+                if (cursorY + fittedH > maxHeight + 0.01f && result.Count > 0)
+                    break;
+
+                source[i] = fitted;
+                row[0] = fitted;
+                if (leftover != null)
+                    source.Insert(j, leftover);
             }
 
             var gapTotal = gaps.BesideMm * Math.Max(0, row.Count - 1);

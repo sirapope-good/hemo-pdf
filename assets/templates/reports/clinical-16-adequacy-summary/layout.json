@@ -1,46 +1,103 @@
 {
   "page": {
     "size": "A4",
-    "marginMm": 10
+    "orientation": "landscape",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 2,
+    "spacingBelowMm": 2,
+    "spacingBesideMm": 1,
+    "border": "none",
+    "contentBorder": "thin"
   },
-  "body": [
+  "elements": [
     {
-      "type": "text",
-      "style": "title",
-      "bind": "$title"
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-adequacy",
+      "bottomMode": "none",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 22 },
+      "chrome": { "fontSize": 12 }
     },
     {
-      "type": "field-grid",
-      "columns": 2,
-      "fields": [
-        {
-          "label": { "$label": "hn" },
-          "bind": "$.patient.hn"
-        },
-        {
-          "label": { "$label": "patientName" },
-          "bind": "$.patient.name"
-        },
-        {
-          "label": { "$label": "unit" },
-          "bind": "$.patient.unit"
-        },
-        {
-          "label": { "$label": "reportDate" },
-          "bind": "$.reportDate"
-        }
-      ]
+      "id": "kpi-2x",
+      "type": "box-text",
+      "band": "content",
+      "place": "below",
+      "manualWidth": true,
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "bind": "$.kpis.twiceWeekly.display",
+      "align": "left",
+      "chrome": { "border": "thin", "fontSize": 8 }
     },
     {
-      "type": "key-value-table",
-      "bindRows": "$.fields",
-      "when": "$.fields.length > 0"
+      "id": "kpi-3x",
+      "type": "box-text",
+      "band": "content",
+      "place": "beside",
+      "manualWidth": true,
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "bind": "$.kpis.threeTimesWeekly.display",
+      "align": "left",
+      "chrome": { "border": "thin", "fontSize": 8 }
     },
     {
+      "id": "kpi-total",
+      "type": "box-text",
+      "band": "content",
+      "place": "beside",
+      "manualWidth": true,
+      "box": { "xMm": 0, "yMm": 0, "wMm": 93, "hMm": 30 },
+      "bind": "$.kpis.totals.display",
+      "align": "left",
+      "chrome": { "border": "thin", "fontSize": 8 }
+    },
+    {
+      "id": "grid",
       "type": "data-grid",
-      "columnHeadersBind": "$.columnHeaders",
+      "band": "content",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 130 },
       "bindRows": "$.rows",
-      "when": "$.rows.length > 0"
+      "columnHeadersBind": "$.columnHeaders",
+      "chrome": {
+        "headerFill": "#E8EEF5",
+        "border": "thin",
+        "fontSize": 8,
+        "rowHeightMm": 6.5,
+        "headerHeightMm": 8,
+        "columnWidths": [
+          "8mm",
+          "48mm",
+          "18mm",
+          "26mm",
+          "12mm",
+          "14mm",
+          "14mm",
+          "14mm",
+          "15mm",
+          "15mm",
+          "12mm",
+          "14mm",
+          "14mm",
+          "12mm",
+          "16mm",
+          "16mm",
+          "13mm"
+        ]
+      }
+    },
+    {
+      "id": "page-of",
+      "type": "page-of",
+      "band": "super-footer",
+      "place": "below",
+      "box": { "xMm": 8, "yMm": 202, "wMm": 281, "hMm": 5 },
+      "text": "Page {current} of {total}",
+      "align": "right",
+      "chrome": { "border": "none", "fontSize": 8 }
     }
   ]
 }

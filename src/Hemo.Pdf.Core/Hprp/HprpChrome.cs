@@ -71,6 +71,14 @@ public sealed class HprpChrome
     [JsonPropertyName("paragraphCount")]
     public int? ParagraphCount { get; init; }
 
+    /// <summary>Skip this many bound data-grid rows (0 = from the start).</summary>
+    [JsonPropertyName("rowFrom")]
+    public int? RowFrom { get; init; }
+
+    /// <summary>Take this many rows after <see cref="RowFrom"/>. Omitted = remainder.</summary>
+    [JsonPropertyName("rowCount")]
+    public int? RowCount { get; init; }
+
     /// <summary>
     /// Vertical snap inside the content band: <c>top</c> (default, document flow) or
     /// <c>bottom</c> / <c>end</c> (push to the bottom of remaining page space).
@@ -233,6 +241,12 @@ public sealed class HprpChrome
 
         if (chrome.ParagraphCount is < 0)
             errors.Add($"{path}.paragraphCount must be 0 or greater.");
+
+        if (chrome.RowFrom is < 0)
+            errors.Add($"{path}.rowFrom must be 0 or greater.");
+
+        if (chrome.RowCount is < 0)
+            errors.Add($"{path}.rowCount must be 0 or greater.");
 
         var vAlign = chrome.VAlign?.Trim().ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(vAlign) && vAlign is not ("top" or "bottom" or "end"))
@@ -404,6 +418,8 @@ public sealed class HprpChrome
             ContentMode = overlay.ContentMode ?? bas.ContentMode,
             ParagraphFrom = overlay.ParagraphFrom ?? bas.ParagraphFrom,
             ParagraphCount = overlay.ParagraphCount ?? bas.ParagraphCount,
+            RowFrom = overlay.RowFrom ?? bas.RowFrom,
+            RowCount = overlay.RowCount ?? bas.RowCount,
             VAlign = overlay.VAlign ?? bas.VAlign,
         };
     }

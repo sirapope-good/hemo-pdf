@@ -15,6 +15,11 @@ public enum ReportDataFetchKind
     MedicinePreparationRound,
     ConsentPatientTemplateOrRecord,
     /// <summary>
+    /// Unit-month Adequacy (clinical-16): Web.Api
+    /// <c>api/Units/{unitId}/reports/{templateId}/report-data?month=yyyy-MM</c>.
+    /// </summary>
+    AdequacyUnitMonth,
+    /// <summary>
     /// Patient-scoped form: Web.Api path from manifest <c>ui.reportDataPath</c>
     /// (default <c>api/Patients/{patientId}/reports/{templateId}/report-data</c>).
     /// </summary>
@@ -58,7 +63,10 @@ public static class ReportDataFetchRegistry
         if (ClinicalReportCatalog.IsConsentReport(engineId))
             return ReportDataFetchKind.ConsentPatientTemplateOrRecord;
 
-        // Pack forms with convention / dedicated Web.Api report-data (04, 06, 07, 10–16).
+        if (string.Equals(engineId, ClinicalReportCatalog.AdequacySummary, StringComparison.OrdinalIgnoreCase))
+            return ReportDataFetchKind.AdequacyUnitMonth;
+
+        // Pack forms with convention / dedicated Web.Api report-data (04, 06, 07, 10–15).
         if (ClinicalReportCatalog.IsFormPatientReportData(engineId))
             return ReportDataFetchKind.FormPatientByAdapter;
 

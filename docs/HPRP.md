@@ -183,7 +183,7 @@ Then in labels: `"extraNote": "หมายเหตุเพิ่ม"`. Litera
 
 | Field | Meaning |
 |-------|---------|
-| `entryMode` | `hemosheetList` \| `patient` \| `patientMonth` \| `patientYear` \| `unitDateRound` |
+| `entryMode` | `hemosheetList` \| `patient` \| `patientMonth` \| `patientYear` \| `unitDateRound` \| `unitMonth` |
 | `menuGroup` | e.g. `clinical`, `standalone` |
 | `sortOrder` | Menu sort key |
 | `visibleInMenu` | When false, hidden from Reports accordion |

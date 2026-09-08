@@ -42,7 +42,8 @@
             "patient",
             "patientMonth",
             "patientYear",
-            "unitDateRound"
+            "unitDateRound",
+            "unitMonth"
           ]
         },
         "menuGroup": { "type": "string" },

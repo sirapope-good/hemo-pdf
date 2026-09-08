@@ -225,9 +225,13 @@ public sealed class HprpDesignerElement
     public HprpDesignerElement WithBoxAndChildren(HprpDesignerBox box, IReadOnlyList<HprpDesignerElement> children) =>
         Clone(box: box, children: children);
 
+    public HprpDesignerElement WithChrome(HprpChrome? chrome) => Clone(chrome: chrome, overwriteChrome: true);
+
     private HprpDesignerElement Clone(
         HprpDesignerBox? box = null,
-        IReadOnlyList<HprpDesignerElement>? children = null) => new()
+        IReadOnlyList<HprpDesignerElement>? children = null,
+        HprpChrome? chrome = null,
+        bool overwriteChrome = false) => new()
     {
         Id = Id,
         Type = Type,
@@ -240,7 +244,7 @@ public sealed class HprpDesignerElement
         ColumnOverrides = ColumnOverrides,
         Bindings = Bindings,
         Widget = Widget,
-        Chrome = Chrome,
+        Chrome = overwriteChrome ? chrome : Chrome,
         Place = Place,
         ManualWidth = ManualWidth,
         Text = Text,

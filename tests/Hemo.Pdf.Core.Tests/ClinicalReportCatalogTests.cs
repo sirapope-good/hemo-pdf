@@ -71,6 +71,7 @@ public class ClinicalReportCatalogTests
     [InlineData(ClinicalReportCatalog.ConsentTh, true)]
     [InlineData(ClinicalReportCatalog.ConsentEn, true)]
     [InlineData(ClinicalReportCatalog.Lab, true)]
+    [InlineData(ClinicalReportCatalog.AdequacySummary, true)]
     public void UsesDensePdfPreview_DedicatedEngines(string id, bool expected)
     {
         Assert.Equal(expected, ClinicalReportCatalog.UsesDensePdfPreview(id));

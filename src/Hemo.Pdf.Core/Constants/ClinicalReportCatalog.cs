@@ -100,6 +100,7 @@ public static class ClinicalReportCatalog
             || string.Equals(engineId, Lab, StringComparison.OrdinalIgnoreCase)
             || string.Equals(engineId, Medication, StringComparison.OrdinalIgnoreCase)
             || string.Equals(engineId, "medicine-preparation-round", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(engineId, AdequacySummary, StringComparison.OrdinalIgnoreCase)
             || IsConsentReport(engineId);
     }
 

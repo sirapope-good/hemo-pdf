@@ -15,6 +15,7 @@ public class ReportDataFetchRegistryTests
     [InlineData(ClinicalReportCatalog.Medication, ReportDataFetchKind.FormPatientByAdapter)]
     [InlineData(ClinicalReportCatalog.PatientData, ReportDataFetchKind.FormPatientByAdapter)]
     [InlineData(ClinicalReportCatalog.MarMonth, ReportDataFetchKind.FormPatientByAdapter)]
+    [InlineData(ClinicalReportCatalog.AdequacySummary, ReportDataFetchKind.AdequacyUnitMonth)]
     [InlineData(ClinicalReportCatalog.ConsentTh, ReportDataFetchKind.ConsentPatientTemplateOrRecord)]
     [InlineData("unknown-template", ReportDataFetchKind.HemosheetRecordOrTemplate)]
     public void Resolve_MapsClinicalTemplates(string templateId, ReportDataFetchKind expected)

@@ -1,0 +1,17 @@
+{
+  "id": "clinical-header-adequacy",
+  "displayName": "Clinical header Adequacy (unit month)",
+  "tags": ["clinical", "adequacy"],
+  "titleRowHeightMm": 22,
+  "bottomRowHeightMm": 0,
+  "showDateAndHdNo": false,
+  "showHdPerWeek": false,
+  "bottomMode": "none",
+  "columns": [
+    { "id": "logo", "kind": "logo", "widthMm": 48, "bind": "$.header.logoBase64" },
+    { "id": "title", "kind": "title", "weight": 2, "bind": "$.title" }
+  ],
+  "metaLines": [],
+  "bottomFields": [],
+  "chrome": { "border": "thin", "fontSize": 12 }
+}

@@ -16,6 +16,7 @@ public sealed class HprpManifestUi
         "patientMonth",
         "patientYear",
         "unitDateRound",
+        "unitMonth",
     };
 
     public static readonly IReadOnlySet<string> ParameterSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

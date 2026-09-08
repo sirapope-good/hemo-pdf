@@ -392,6 +392,8 @@ public static class HprpBinder
                 item.TryGetProperty(h, out var cell) ? HprpJsonPath.AsString(cell) ?? "" : "").ToList());
         }
 
+        rows = HprpDataGridRows.Slice(rows, node.Chrome).ToList();
+
         var weights = HprpDataGridColumnPlan.Resolve(node.Chrome?.ColumnWidths, headers.Count);
         return new DataGridReportBlock
         {

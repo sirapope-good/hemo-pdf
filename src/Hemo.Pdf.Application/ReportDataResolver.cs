@@ -91,6 +91,9 @@ public sealed class ReportDataResolver
                 await FetchMedicinePreparationRoundAsync(request, parameters, authorization, tenantCode, cancellationToken),
             ReportDataFetchKind.ConsentPatientTemplateOrRecord =>
                 await FetchConsentAsync(request, parameters, templateId, authorization, tenantCode, cancellationToken),
+            ReportDataFetchKind.AdequacyUnitMonth =>
+                await FetchAdequacyUnitMonthAsync(
+                    request, parameters, templateId, package?.Manifest, authorization, tenantCode, cancellationToken),
             ReportDataFetchKind.FormPatientByAdapter =>
                 await FetchFormPatientByAdapterAsync(
                     request, parameters, templateId, package?.Manifest, authorization, tenantCode, cancellationToken),
@@ -402,6 +405,68 @@ public sealed class ReportDataResolver
             templateId.Trim().ToLowerInvariant(),
             patientId.Trim().ToLowerInvariant(),
             path,
+            AuthFingerprint(authorization));
+
+        if (_cache.TryGetValue(cacheKey, out JsonElement cached))
+            return cached;
+
+        var data = await _reportDataClient.GetRelativePathAsync(
+            path,
+            authorization,
+            tenantCode,
+            cancellationToken);
+
+        _cache.Set(cacheKey, data, CacheDuration);
+        return data;
+    }
+
+    private async Task<JsonElement> FetchAdequacyUnitMonthAsync(
+        GeneratePdfRequest request,
+        Dictionary<string, object?> parameters,
+        string templateId,
+        HprpManifest? manifest,
+        string? authorization,
+        string tenantCode,
+        CancellationToken cancellationToken)
+    {
+        var unitId = HemosheetFetchSpec.ReadInt(parameters, "unitId");
+        if (unitId is null || unitId == 0 || unitId < -1)
+        {
+            throw new PdfGenerationBadRequestException(
+                "unitId is required for clinical-16-adequacy-summary (valid: >0 or -1).");
+        }
+
+        var month = HemosheetFetchSpec.ReadString(parameters, "month")
+            ?? HemosheetFetchSpec.ReadString(parameters, "period");
+        if (string.IsNullOrWhiteSpace(month))
+        {
+            throw new PdfGenerationBadRequestException(
+                "month (yyyy-MM) is required for clinical-16-adequacy-summary.");
+        }
+
+        var pathTemplate = ReportDataFetchRegistry.ResolveFormReportDataPath(manifest, templateId);
+        if (pathTemplate.Contains("{patientId}", StringComparison.OrdinalIgnoreCase)
+            && !pathTemplate.Contains("{unitId}", StringComparison.OrdinalIgnoreCase))
+        {
+            pathTemplate = "api/Units/{unitId}/reports/{templateId}/report-data";
+            pathTemplate = pathTemplate.Replace("{templateId}", templateId, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var path = pathTemplate
+            .Replace("{unitId}", unitId.Value.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase)
+            .Replace("{UnitId}", unitId.Value.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
+
+        var query = $"month={Uri.EscapeDataString(month.Trim())}";
+        path = path.Contains('?', StringComparison.Ordinal) ? path + "&" + query : path + "?" + query;
+
+        var cacheKey = string.Join(
+            '|',
+            "report-data",
+            "adequacy-unit-month",
+            tenantCode.Trim().ToLowerInvariant(),
+            templateId.Trim().ToLowerInvariant(),
+            unitId.Value.ToString(CultureInfo.InvariantCulture),
+            month.Trim(),
             AuthFingerprint(authorization));
 
         if (_cache.TryGetValue(cacheKey, out JsonElement cached))

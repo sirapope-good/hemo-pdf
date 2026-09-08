@@ -163,9 +163,10 @@ public sealed class ReportCatalogService : IReportCatalogService
         if (string.Equals(engineId, ClinicalReportCatalog.EpoDrug, StringComparison.OrdinalIgnoreCase)
             || string.Equals(engineId, ClinicalReportCatalog.ProgressNote, StringComparison.OrdinalIgnoreCase)
             || string.Equals(engineId, ClinicalReportCatalog.MarMonth, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(engineId, ClinicalReportCatalog.HdSummary, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(engineId, ClinicalReportCatalog.AdequacySummary, StringComparison.OrdinalIgnoreCase))
+            || string.Equals(engineId, ClinicalReportCatalog.HdSummary, StringComparison.OrdinalIgnoreCase))
             return "patientMonth";
+        if (string.Equals(engineId, ClinicalReportCatalog.AdequacySummary, StringComparison.OrdinalIgnoreCase))
+            return "unitMonth";
         if (string.Equals(engineId, MedicinePreparationRound, StringComparison.OrdinalIgnoreCase))
             return "unitDateRound";
         return "patient";
