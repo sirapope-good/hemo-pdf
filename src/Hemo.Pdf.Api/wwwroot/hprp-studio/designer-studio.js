@@ -1648,6 +1648,24 @@
     first.style.minWidth = px;
   }
 
+  function setGroupSplitAtMm(group, nextMm) {
+    const w = Math.max(40, Number(group.box && group.box.wMm) || 102.5);
+    const min = 8;
+    const max = Math.max(min + 1, w - 20);
+    const split = Math.round(Math.max(min, Math.min(max, Number(nextMm) || min)) * 10) / 10;
+    group.chrome = group.chrome || {};
+    group.chrome.splitAtMm = split;
+    const flex = split / Math.max(8, w - split);
+    (group.children || []).forEach((child) => {
+      if (!child) return;
+      if (child.segments && child.segments.length >= 2 && child.segments[0])
+        child.segments[0].flex = flex;
+      if (child.items && child.items.length >= 2 && child.items[0])
+        child.items[0].flex = flex;
+    });
+    return split;
+  }
+
   function renderCanvas() {
     const host = document.getElementById("designerCanvas");
     if (!host || !isStudioCanvas()) return;
@@ -1791,12 +1809,6 @@
           frame.dataset.groupId = item.el.id;
           frame.dataset.elementId = item.el.id;
           const splitAtMm = Number(item.el.chrome && item.el.chrome.splitAtMm);
-          if (splitAtMm > 0) {
-            const splitLine = document.createElement("div");
-            splitLine.className = "designer-group-split";
-            splitLine.style.left = (splitAtMm * scale) + "px";
-            frame.appendChild(splitLine);
-          }
           frame.title = printBorder
             ? "Section frame (พิมพ์กรอบนอก) · " + (item.el.children || []).length + " items — คลิกเพื่อแก้ขอบ"
             : "Column stack · " + (item.el.children || []).length + " items — เปิดเส้นขอบที่ Inspector เพื่อพิมพ์กรอบนอก";
@@ -1807,6 +1819,21 @@
             renderAll();
           });
           sheet.appendChild(frame);
+          if (splitAtMm > 0) {
+            const splitLine = document.createElement("div");
+            splitLine.className = "designer-group-split";
+            splitLine.style.left = ((item.xMm + splitAtMm) * scale) + "px";
+            splitLine.style.top = item.yMm * scale + "px";
+            splitLine.style.height = item.hMm * scale + "px";
+            splitLine.dataset.groupId = item.el.id;
+            splitLine.title = "ลากเพื่อปรับความกว้างคอลัมน์วันที่ (" + splitAtMm + " mm)";
+            splitLine.addEventListener("pointerdown", (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              startGroupSplitDrag(e, item.el.id, m);
+            });
+            sheet.appendChild(splitLine);
+          }
           return;
         }
         if (item.kind === "stack-split") {
@@ -3821,6 +3848,33 @@
     if (setStatusRef) setStatusRef("ลบ widget แล้ว", "ok");
   }
 
+  function startGroupSplitDrag(e, groupId, metrics) {
+    const gLoc = findElementLocation(groupId);
+    if (!gLoc || !isGroup(gLoc.el)) return;
+    if (canvasTools) canvasTools.pushHistory();
+    const group = gLoc.el;
+    const startX = e.clientX;
+    const startSplit = Number(group.chrome && group.chrome.splitAtMm) || 14;
+    function onMove(ev) {
+      const dx = (ev.clientX - startX) / metrics.scale;
+      setGroupSplitAtMm(group, startSplit + dx);
+      renderCanvas();
+    }
+    function onUp() {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      suppressClick = true;
+      setTimeout(() => { suppressClick = false; }, 0);
+      renderAll();
+      if (setStatusRef) {
+        const mm = Number(group.chrome && group.chrome.splitAtMm) || 0;
+        setStatusRef("ความกว้างคอลัมน์วันที่ " + mm + " mm", "ok");
+      }
+    }
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  }
+
   function startStackSplitDrag(e, groupId, splitIndex, metrics) {
     const gLoc = findElementLocation(groupId);
     if (!gLoc || !isGroup(gLoc.el)) return;
@@ -4147,6 +4201,25 @@
         ((el.children && el.children.length) || 0) +
         " ชิ้น · เปิดเส้นขอบตรงนี้เพื่อตีกรอบนอกสุดแม้ลูกเป็น border:none";
       insp.appendChild(gHint);
+
+      const splitLab = document.createElement("label");
+      splitLab.textContent = "splitAtMm (คอลัมน์วันที่)";
+      const splitIn = document.createElement("input");
+      splitIn.type = "number";
+      splitIn.min = "0";
+      splitIn.step = "0.5";
+      splitIn.value = String((el.chrome && el.chrome.splitAtMm) || 0);
+      splitIn.title = "0 = ไม่มีเส้นแบ่ง · หรือลากเส้นตั้งบนแคนวาส";
+      splitIn.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        el.chrome = el.chrome || {};
+        const v = Number(splitIn.value);
+        if (!(v > 0)) delete el.chrome.splitAtMm;
+        else setGroupSplitAtMm(el, v);
+        renderAll();
+      });
+      splitLab.appendChild(splitIn);
+      insp.appendChild(splitLab);
     }
 
     const wrapBtn = document.createElement("button");

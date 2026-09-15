@@ -286,11 +286,18 @@ button.tb-icon {
 
 .designer-group-split {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+  z-index: 7;
+  pointer-events: auto;
+  box-sizing: border-box;
   border-left: 1.5px solid #222;
-  pointer-events: none;
+}
+
+.designer-group-split:hover {
+  border-left-color: var(--accent, #3d9cf0);
+  background: rgba(61, 156, 240, 0.18);
 }
 
 .stack-split {
