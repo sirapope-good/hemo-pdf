@@ -674,6 +674,204 @@
     };
   }
 
+  function clinical04DateSeg(bind) {
+    if (bind)
+      return { kind: "text", bind: bind, flex: 0.18, align: "center", blankLine: false };
+    return { kind: "text", text: "\u200b", flex: 0.18, align: "center", blankLine: false };
+  }
+
+  function clinical04LineRow(id, widthMm, label, bind, dateBind, blankLine) {
+    const content = { kind: "text", bind: bind, flex: 1, blankLine: blankLine !== false };
+    if (label) content.label = label;
+    return {
+      id: id,
+      type: "field-row",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 6 },
+      segments: [
+        clinical04DateSeg(dateBind),
+        content,
+      ],
+      chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+    };
+  }
+
+  function clinical04ColumnHead(id, widthMm, title) {
+    return {
+      id: id,
+      type: "box-text",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 8 },
+      align: "center",
+      items: [
+        { text: "Date / Time", flex: 0.18, align: "center" },
+        { text: title, flex: 1, align: "center" },
+      ],
+      chrome: { headerFill: "$branding.sectionHeaderBackground", border: "none", fontSize: 7.5 },
+    };
+  }
+
+  function clinical04Sig(id, widthMm, bind, text, hMm) {
+    const el = {
+      id: id,
+      type: "box-text",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: hMm },
+      bind: bind,
+      align: "center",
+      chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+    };
+    if (text) el.text = text;
+    return el;
+  }
+
+  /** Two equal prescription columns as selectable group + field-row stacks. */
+  function clinical04ColumnGroups(contentW, blockH, chrome) {
+    const gap = 1;
+    const colW = Math.max(20, Math.round(((Number(contentW) || 206) - gap) * 10) / 10 / 2);
+    const height = Number(blockH) || 255;
+    const border = (chrome && chrome.border) || "thin";
+    const leftLines = [
+      ["left-hd", "☐ HD", "$.dialysisFields[0].value", "$.orderDate"],
+      ["left-duration", "Duration", "$.dialysisFields[1].value", null],
+      ["left-dialyzer", "Dialyzer", "$.dialysisFields[2].value", null],
+      ["left-access", "Vascular Access", "$.dialysisFields[3].value", null],
+      ["left-dialysate", "Dialysate", "$.dialysisFields[6].value", null],
+      ["left-bfr", "☐ Blood Flow Rate", "$.dialysisFields[7].value", null],
+      ["left-dfr", "☐ Dialysate Flow", "$.dialysisFields[8].value", null],
+      ["left-dw", "☐ Dry Weight", "$.dialysisFields[9].value", null],
+      ["left-anticoag", "☐ Anticoagulant", "$.dialysisFields[10].value", null],
+      ["left-heparin-total", "2. Heparin Total", "$.dialysisFields[12].value", null],
+      ["left-loading", "Loading", "$.dialysisFields[13].value", null],
+      ["left-maint", "Maintenance", "$.dialysisFields[14].value", null],
+      ["left-note", "Note", "$.dialysisFields[15].value", null],
+    ];
+    const leftKids = [clinical04ColumnHead("left-head", colW, "Prescription / Review of Treatment")];
+    leftLines.forEach((row) => leftKids.push(clinical04LineRow(row[0], colW, row[1], row[2], row[3])));
+    leftKids.push(
+      {
+        id: "left-side",
+        type: "field-row",
+        band: "content",
+        place: "below",
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 6 },
+        segments: [
+          clinical04DateSeg(null),
+          {
+            kind: "options",
+            flex: 1,
+            bind: "$.dialysisFields[4].label",
+            options: [
+              { value: "Lt", label: "Lt", match: ["Lt", "Left"] },
+              { value: "Rt", label: "Rt", match: ["Rt", "Right"] },
+            ],
+          },
+        ],
+        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      },
+      {
+        id: "left-fill",
+        type: "box-text",
+        band: "content",
+        place: "below",
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 80 },
+        bind: "$.writingSpace",
+        align: "left",
+        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      },
+      clinical04Sig("left-sig", colW, "$.doctorName", "(นพ/พญ. ........................................)", 12),
+      clinical04Sig("left-sig-date", colW, "$.doctorUpdated", null, 8)
+    );
+    const rightKids = [
+      clinical04ColumnHead("right-head", colW, "Physicians Order"),
+      clinical04LineRow("right-date", colW, "", "$.writingSpace", "$.orderDate", false),
+      {
+        id: "right-med-title",
+        type: "box-text",
+        band: "content",
+        place: "below",
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 6 },
+        text: "Medication",
+        align: "left",
+        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      },
+      clinical04LineRow("right-med-0", colW, "☐", "$.medicinePrescriptionLines[0]", null),
+      clinical04LineRow("right-med-1", colW, "☐", "$.medicinePrescriptionLines[1]", null),
+      clinical04LineRow("right-med-2", colW, "☐", "$.medicinePrescriptionLines[2]", null),
+      {
+        id: "right-hist-title",
+        type: "box-text",
+        band: "content",
+        place: "below",
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 6 },
+        text: "Medication History",
+        align: "left",
+        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      },
+      clinical04LineRow("right-hist-0", colW, "", "$.medHistoryLines[0]", null),
+      clinical04LineRow("right-hist-1", colW, "", "$.medHistoryLines[1]", null),
+      {
+        id: "right-fill",
+        type: "box-text",
+        band: "content",
+        place: "below",
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 90 },
+        bind: "$.writingSpace",
+        align: "left",
+        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      },
+      clinical04Sig("right-sig", colW, "$.doctorName", "(นพ/พญ. ........................................)", 12),
+      clinical04Sig("right-sig-date", colW, "$.doctorUpdated", null, 8),
+    ];
+    return [
+      {
+        id: "col-left",
+        type: "group",
+        direction: "column",
+        band: "content",
+        place: "below",
+        manualWidth: true,
+        box: { xMm: 0, yMm: 0, wMm: colW, hMm: height },
+        chrome: { border: border, headerFill: "#ffffff" },
+        children: leftKids,
+      },
+      {
+        id: "col-right",
+        type: "group",
+        direction: "column",
+        band: "content",
+        place: "beside",
+        manualWidth: true,
+        box: { xMm: colW + gap, yMm: 0, wMm: colW, hMm: height },
+        chrome: { border: border, headerFill: "#ffffff" },
+        children: rightKids,
+      },
+    ];
+  }
+
+  function migrateDensePrescriptionToColumns() {
+    ensureElements();
+    const layout = stateRef.draft.layout;
+    const els = layout.elements || [];
+    const denseIdx = els.findIndex((e) =>
+      e
+      && e.type === "dense"
+      && String(e.widget || "").toLowerCase() === "clinical.prescription-columns");
+    if (denseIdx < 0) return false;
+
+    const dense = els[denseIdx];
+    const w = Number(dense.box && dense.box.wMm) || 206;
+    const h = Number(dense.box && dense.box.hMm) || 255;
+    const cols = clinical04ColumnGroups(w, h, dense.chrome);
+    els.splice(denseIdx, 1, cols[0], cols[1]);
+    layout.elements = els;
+    if (setStatusRef) setStatusRef("แยก prescription เป็นสองคอลัมน์ (field-row) แล้ว — คลิกแถวเพื่อแก้โครง", "ok");
+    return true;
+  }
+
   /** Upgrade legacy dense clinical.soap-table → config-table progress-note-soap-v1. */
   function migrateDenseSoapToConfigTable() {
     ensureElements();
@@ -847,6 +1045,7 @@
       migrateChecklistToThaiUrHeader();
       migrateDenseSoapToConfigTable();
       migrateDenseChecklistGridToConfigTable();
+      migrateDensePrescriptionToColumns();
       migrateChecklistPatientIntoHeaderBottom();
       migrateOmitWhenEmptyOnChecklistNotes();
       reflowElements();
@@ -1055,15 +1254,7 @@
           place: "below",
           box: { xMm: 0, yMm: 0, wMm: contentW, hMm: 27 },
         },
-        {
-          id: "columns",
-          type: "dense",
-          band: "content",
-          widget: "clinical.prescription-columns",
-          place: "below",
-          box: { xMm: 0, yMm: 0, wMm: contentW, hMm: 255 },
-          chrome: JSON.parse(JSON.stringify(columnsChrome)),
-        },
+      ].concat(clinical04ColumnGroups(contentW, 255, columnsChrome)).concat([
         {
           id: "page-of",
           type: "page-of",
@@ -1074,7 +1265,7 @@
           align: "center",
           chrome: { border: "none", fontSize: 8 },
         },
-      ];
+      ]);
     }
 
     if (layout.elements.length === 0) {

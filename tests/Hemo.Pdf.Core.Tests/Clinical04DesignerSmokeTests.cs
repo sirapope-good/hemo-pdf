@@ -40,11 +40,15 @@ public class Clinical04DesignerSmokeTests
         Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
         Assert.Contains(
             package.Layout.Elements,
-            e => string.Equals(e.Type, "dense", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(e.Widget, HprpWidgetIds.ClinicalPrescriptionColumns, StringComparison.OrdinalIgnoreCase));
+            e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
+                && e.Children is { Count: > 0 });
+        Assert.Contains(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Place, "beside", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(
             package.Layout.Elements,
-            e => string.Equals(e.Type, "config-table", StringComparison.OrdinalIgnoreCase));
+            e => string.Equals(e.Type, "dense", StringComparison.OrdinalIgnoreCase));
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, ClinicalReportCatalog.Prescription);
         Assert.NotNull(sample);
