@@ -274,7 +274,7 @@ button.tb-icon {
 .designer-group-frame.print-border {
   border: 1.5px solid #222;
   border-radius: 0;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
   cursor: default;
 }
@@ -562,6 +562,15 @@ button.tb-icon {
   z-index: 2;
 }
 
+.designer-element.in-column-split {
+  border-color: transparent;
+}
+
+.designer-element.in-column-split:hover,
+.designer-element.in-column-split.selected {
+  border-color: var(--accent);
+}
+
 .designer-sheet.has-page-border {
   outline: 2px solid #333;
   outline-offset: -1px;
@@ -845,6 +854,11 @@ button.tb-icon {
 
 .cfg-field-row.cfg-no-border {
   border-color: transparent;
+}
+
+.cfg-group-split-row {
+  gap: 0;
+  padding: 0;
 }
 
 .cfg-field-row.cfg-segment-split,

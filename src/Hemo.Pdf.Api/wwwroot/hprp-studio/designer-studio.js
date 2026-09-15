@@ -379,6 +379,7 @@
 
   function reflowElements() {
     ensureElements();
+    stripGroupChildSegmentBorders();
     const { contentW, contentH, gaps, pageH, margins, scale } = pageMetrics();
     const els = stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData));
     const collapseMm = borderCollapseMm(scale);
@@ -1603,6 +1604,50 @@
     return v === "thin" || v === "medium" || v === "true" || v === "1";
   }
 
+  function lookupLayoutElement(id) {
+    const els = (stateRef.draft && stateRef.draft.layout && stateRef.draft.layout.elements) || [];
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el && el.id === id) return el;
+      const kids = el && el.children;
+      if (!Array.isArray(kids)) continue;
+      for (let k = 0; k < kids.length; k++) {
+        if (kids[k] && kids[k].id === id) return kids[k];
+      }
+    }
+    return null;
+  }
+
+  function groupSplitMm(groupId) {
+    if (!groupId) return 0;
+    const group = lookupLayoutElement(groupId);
+    return Number(group && group.chrome && group.chrome.splitAtMm) || 0;
+  }
+
+  function stripGroupChildSegmentBorders() {
+    const els = (stateRef.draft && stateRef.draft.layout && stateRef.draft.layout.elements) || [];
+    els.forEach((group) => {
+      if (!group || group.type !== "group" || !(Number(group.chrome && group.chrome.splitAtMm) > 0))
+        return;
+      (group.children || []).forEach((child) => {
+        if (child && child.chrome && child.chrome.segmentBorder)
+          delete child.chrome.segmentBorder;
+      });
+    });
+  }
+
+  function applyGroupSplitGutter(root, groupId, scale) {
+    const splitMm = groupSplitMm(groupId);
+    if (!(splitMm > 0) || !root || !root.firstElementChild) return;
+    root.classList.add("cfg-group-split-row");
+    const first = root.firstElementChild;
+    const px = (splitMm * scale).toFixed(2) + "px";
+    first.style.flex = "0 0 " + px;
+    first.style.width = px;
+    first.style.maxWidth = px;
+    first.style.minWidth = px;
+  }
+
   function renderCanvas() {
     const host = document.getElementById("designerCanvas");
     if (!host || !isStudioCanvas()) return;
@@ -1799,6 +1844,7 @@
         wrap.dataset.index = String(index);
         wrap.dataset.band = resolveBand(el);
         if (item.groupId) wrap.dataset.groupId = item.groupId;
+        if (groupSplitMm(item.groupId) > 0) wrap.classList.add("in-column-split");
 
         wrap.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1878,9 +1924,9 @@
             body.innerHTML = `<div class="ph-dense">config-table</div>`;
           }
         } else if (el.type === "box-text") {
-          body.appendChild(renderBoxTextHtml(el, sampleData, scale));
+          body.appendChild(renderBoxTextHtml(el, sampleData, scale, item.groupId));
         } else if (el.type === "field-row") {
-          body.appendChild(renderFieldRowHtml(el, sampleData, scale));
+          body.appendChild(renderFieldRowHtml(el, sampleData, scale, item.groupId));
         } else if (el.type === "page-of") {
           body.appendChild(renderPageOfHtml(el, p + 1, flow.pageCount, scale));
         } else if (el.type === "header") {
@@ -4214,7 +4260,7 @@
     if (!host.childNodes.length) host.textContent = "\u00A0";
   }
 
-  function renderBoxTextHtml(el, data, scale) {
+  function renderBoxTextHtml(el, data, scale, groupId) {
     const root = document.createElement("div");
     root.className = "cfg-box-text" + (borderOn(el.chrome) ? "" : " cfg-no-border");
     const fill = (el.chrome && el.chrome.headerFill) || "#c8b8e8";
@@ -4226,7 +4272,8 @@
 
     if (Array.isArray(el.items) && el.items.length) {
       root.classList.add("cfg-box-text-multi");
-      if (segmentBorderOn(el.chrome)) root.classList.add("cfg-segment-split");
+      if (segmentBorderOn(el.chrome) && !(groupSplitMm(groupId) > 0))
+        root.classList.add("cfg-segment-split");
       el.items.forEach((item) => {
         const seg = document.createElement("div");
         seg.className = "cfg-box-text-item";
@@ -4239,6 +4286,7 @@
         appendBoxTextItemSpans(seg, item, data);
         root.appendChild(seg);
       });
+      applyGroupSplitGutter(root, groupId, scale);
       return root;
     }
 
@@ -4266,7 +4314,7 @@
     return seg.text && String(seg.text).trim() ? String(seg.text) : "";
   }
 
-  function renderFieldRowHtml(el, data, scale) {
+  function renderFieldRowHtml(el, data, scale, groupId) {
     const root = document.createElement("div");
     root.className = "cfg-field-row" + (borderOn(el.chrome) ? "" : " cfg-no-border");
     const fill = (el.chrome && el.chrome.headerFill) || "#ffffff";
@@ -4282,7 +4330,8 @@
       return root;
     }
 
-    if (segmentBorderOn(el.chrome)) root.classList.add("cfg-segment-split");
+    if (segmentBorderOn(el.chrome) && !(groupSplitMm(groupId) > 0))
+      root.classList.add("cfg-segment-split");
 
     segments.forEach((seg) => {
       const cell = document.createElement("div");
@@ -4333,6 +4382,7 @@
       if (!cell.childNodes.length) cell.textContent = "\u00A0";
       root.appendChild(cell);
     });
+    applyGroupSplitGutter(root, groupId, scale);
     return root;
   }
 
