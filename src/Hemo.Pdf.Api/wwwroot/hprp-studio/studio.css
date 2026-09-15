@@ -838,6 +838,32 @@ button.tb-icon {
   border-color: transparent;
 }
 
+.cfg-field-row.cfg-segment-split,
+.cfg-box-text.cfg-segment-split {
+  gap: 0;
+  padding: 0;
+  white-space: normal;
+}
+
+.cfg-segment-split .cfg-field-row-seg,
+.cfg-segment-split .cfg-box-text-item {
+  height: 100%;
+  padding: 0 3px;
+  box-sizing: border-box;
+}
+
+.cfg-segment-split .cfg-box-text-item {
+  white-space: pre-line;
+  overflow: hidden;
+  text-overflow: clip;
+  align-items: center;
+}
+
+.cfg-segment-split .cfg-field-row-seg + .cfg-field-row-seg,
+.cfg-segment-split .cfg-box-text-item + .cfg-box-text-item {
+  border-left: 0.5px solid #333;
+}
+
 .cfg-box-text.cfg-box-text-multi {
   justify-content: stretch;
   gap: 4px;

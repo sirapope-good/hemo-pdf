@@ -27,6 +27,14 @@ public sealed class HprpChrome
     [JsonPropertyName("border")]
     public string? Border { get; init; }
 
+    /// <summary>
+    /// Vertical divider between <c>field-row</c> segments / <c>box-text</c> items.
+    /// Omitted or <c>none</c> = off; <c>thin</c> / <c>medium</c> paint a full-height split
+    /// (clinical-04 Date/Time column). Does not change outer <see cref="Border"/>.
+    /// </summary>
+    [JsonPropertyName("segmentBorder")]
+    public string? SegmentBorder { get; init; }
+
     [JsonPropertyName("fontSize")]
     public float? FontSize { get; init; }
 
@@ -157,6 +165,15 @@ public sealed class HprpChrome
             _ => 0.5f,
         };
 
+    /// <summary>Omitted / unknown / <c>none</c> → 0 (no inner split).</summary>
+    public static float ResolveSegmentBorderWidth(HprpChrome? chrome) =>
+        chrome?.SegmentBorder?.Trim().ToLowerInvariant() switch
+        {
+            "thin" => 0.5f,
+            "medium" => 1f,
+            _ => 0f,
+        };
+
     public static float ResolveFontSize(HprpChrome? chrome, float fallback) =>
         chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : fallback;
 
@@ -208,6 +225,13 @@ public sealed class HprpChrome
             && border is not ("none" or "thin" or "medium"))
         {
             errors.Add($"{path}.border must be none, thin, or medium.");
+        }
+
+        var segmentBorder = chrome.SegmentBorder?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(segmentBorder)
+            && segmentBorder is not ("none" or "thin" or "medium"))
+        {
+            errors.Add($"{path}.segmentBorder must be none, thin, or medium.");
         }
 
         if (chrome.FontSize is <= 0 or >= 48)

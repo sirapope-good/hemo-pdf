@@ -23,15 +23,17 @@ public static class ConfigurableBoxTextComposer
         var bw = string.IsNullOrWhiteSpace(chrome?.Border)
             ? HemosheetThaiUrStyle.BorderWidth
             : HprpChrome.ResolveBorderWidth(chrome);
+        var split = HprpChrome.ResolveSegmentBorderWidth(chrome);
         var fill = HprpChrome.FileHeaderFillOrNull(chrome)
             ?? ReportSectionHeaderChrome.Resolve(HemosheetThaiUrStyle.HeaderBackground);
 
         var box = container
             .Border(bw)
             .Background(fill)
-            .Height(Math.Max(3f, element.Box.HMm), Mm)
-            .PaddingHorizontal(2f)
-            .AlignMiddle();
+            .Height(Math.Max(3f, element.Box.HMm), Mm);
+        if (split <= 0)
+            box = box.PaddingHorizontal(2f);
+        box = box.AlignMiddle();
 
         var style = ThaiUrText.Bold;
         var labelStyle = ThaiUrText.Base;
@@ -45,12 +47,18 @@ public static class ConfigurableBoxTextComposer
         {
             box.Row(row =>
             {
-                foreach (var item in items)
+                for (var i = 0; i < items.Count; i++)
                 {
+                    var item = items[i];
                     var flex = item.Flex is > 0 ? item.Flex.Value : 1f;
-                    var cell = row.RelativeItem(flex).AlignMiddle();
+                    IContainer cell = row.RelativeItem(flex);
+                    if (split > 0 && i < items.Count - 1)
+                        cell = cell.BorderRight(split);
+                    if (split > 0)
+                        cell = cell.PaddingHorizontal(1.2f, Mm);
+                    cell = cell.AlignMiddle();
                     cell = AlignContainer(cell, item.Align ?? "left");
-                    cell.Text(t => WriteItemSpans(t, item, data, labelStyle, style));
+                    ComposeItem(cell, item, data, labelStyle, style);
                 }
             });
             return;
@@ -93,6 +101,38 @@ public static class ConfigurableBoxTextComposer
         AppendLabeledValue(sb, item.Label, ResolveItemValue(item.Bind, item.Text, data));
         AppendLabeledValue(sb, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data));
         return sb.ToString().Trim();
+    }
+
+    private static void ComposeItem(
+        IContainer cell,
+        HprpBoxTextItem item,
+        JsonElement? data,
+        TextStyle labelStyle,
+        TextStyle valueStyle)
+    {
+        var primary = ResolveItemValue(item.Bind, item.Text, data);
+        var stacked = !string.IsNullOrWhiteSpace(primary)
+            && primary.IndexOf('\n') >= 0
+            && string.IsNullOrWhiteSpace(item.Label)
+            && string.IsNullOrWhiteSpace(item.Label2)
+            && string.IsNullOrWhiteSpace(item.Bind2)
+            && string.IsNullOrWhiteSpace(item.Text2);
+        if (stacked)
+        {
+            cell.Column(col =>
+            {
+                foreach (var line in primary!.Split('\n'))
+                {
+                    var text = line.Trim();
+                    if (text.Length == 0)
+                        continue;
+                    col.Item().AlignCenter().Text(text).Style(valueStyle);
+                }
+            });
+            return;
+        }
+
+        cell.Text(t => WriteItemSpans(t, item, data, labelStyle, valueStyle));
     }
 
     private static void WriteItemSpans(

@@ -29,14 +29,16 @@ public static class ConfigurableFieldRowComposer
         var bw = string.IsNullOrWhiteSpace(chrome?.Border)
             ? 0f
             : HprpChrome.ResolveBorderWidth(chrome);
+        var split = HprpChrome.ResolveSegmentBorderWidth(chrome);
         var fill = HprpChrome.FileHeaderFillOrNull(chrome) ?? Colors.White;
 
         var box = container
             .Border(bw)
             .Background(fill)
-            .Height(Math.Max(3f, element.Box.HMm), Mm)
-            .PaddingHorizontal(2f)
-            .AlignMiddle();
+            .Height(Math.Max(3f, element.Box.HMm), Mm);
+        if (split <= 0)
+            box = box.PaddingHorizontal(2f);
+        box = box.AlignMiddle();
 
         var fontSize = chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : 8f;
         var labelStyle = ThaiUrText.Base.FontSize(fontSize);
@@ -51,10 +53,16 @@ public static class ConfigurableFieldRowComposer
 
         box.Row(row =>
         {
-            foreach (var segment in segments)
+            for (var i = 0; i < segments.Count; i++)
             {
+                var segment = segments[i];
                 var flex = segment.Flex is > 0 ? segment.Flex.Value : 1f;
-                var cell = row.RelativeItem(flex).AlignMiddle();
+                IContainer cell = row.RelativeItem(flex);
+                if (split > 0 && i < segments.Count - 1)
+                    cell = cell.BorderRight(split);
+                if (split > 0)
+                    cell = cell.PaddingHorizontal(1.2f, Mm);
+                cell = cell.AlignMiddle();
                 cell = AlignContainer(cell, segment.Align ?? "left");
                 var kind = (segment.Kind ?? HprpFieldRowSegmentKinds.Text).Trim().ToLowerInvariant();
                 if (kind == HprpFieldRowSegmentKinds.Options)

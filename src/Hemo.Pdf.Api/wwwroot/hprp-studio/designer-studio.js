@@ -680,6 +680,14 @@
     return { kind: "text", text: "\u200b", flex: 0.18, align: "center", blankLine: false };
   }
 
+  function clinical04BodyChrome() {
+    return { border: "none", headerFill: "#ffffff", fontSize: 7.5, segmentBorder: "thin" };
+  }
+
+  function clinical04DateItem() {
+    return { text: "\u200b", flex: 0.18, align: "center" };
+  }
+
   function clinical04LineRow(id, widthMm, label, bind, dateBind, blankLine) {
     const content = { kind: "text", bind: bind, flex: 1, blankLine: blankLine !== false };
     if (label) content.label = label;
@@ -693,7 +701,7 @@
         clinical04DateSeg(dateBind),
         content,
       ],
-      chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      chrome: clinical04BodyChrome(),
     };
   }
 
@@ -703,29 +711,64 @@
       type: "box-text",
       band: "content",
       place: "below",
-      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 8 },
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 12 },
       align: "center",
       items: [
-        { text: "Date / Time", flex: 0.18, align: "center" },
+        { text: "Date\nTime", flex: 0.18, align: "center" },
         { text: title, flex: 1, align: "center" },
       ],
-      chrome: { headerFill: "$branding.sectionHeaderBackground", border: "none", fontSize: 7.5 },
+      chrome: {
+        headerFill: "$branding.sectionHeaderBackground",
+        border: "none",
+        fontSize: 7.5,
+        segmentBorder: "thin",
+      },
     };
   }
 
-  function clinical04Sig(id, widthMm, bind, text, hMm) {
-    const el = {
+  function clinical04TitleRow(id, widthMm, title) {
+    return {
+      id: id,
+      type: "box-text",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 6 },
+      items: [
+        clinical04DateItem(),
+        { text: title, flex: 1, align: "left" },
+      ],
+      chrome: clinical04BodyChrome(),
+    };
+  }
+
+  function clinical04Fill(id, widthMm, hMm) {
+    return {
       id: id,
       type: "box-text",
       band: "content",
       place: "below",
       box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: hMm },
-      bind: bind,
-      align: "center",
-      chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+      items: [
+        clinical04DateItem(),
+        { bind: "$.writingSpace", flex: 1, align: "left" },
+      ],
+      chrome: clinical04BodyChrome(),
     };
-    if (text) el.text = text;
-    return el;
+  }
+
+  function clinical04Sig(id, widthMm, bind, text, hMm) {
+    const content = { flex: 1, align: "center" };
+    if (bind) content.bind = bind;
+    if (text) content.text = text;
+    return {
+      id: id,
+      type: "box-text",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: hMm },
+      items: [clinical04DateItem(), content],
+      chrome: clinical04BodyChrome(),
+    };
   }
 
   /** Two equal prescription columns as selectable group + field-row stacks. */
@@ -749,7 +792,7 @@
       ["left-maint", "Maintenance", "$.dialysisFields[14].value", null],
       ["left-note", "Note", "$.dialysisFields[15].value", null],
     ];
-    const leftKids = [clinical04ColumnHead("left-head", colW, "Prescription / Review of Treatment")];
+    const leftKids = [clinical04ColumnHead("left-head", colW, "Prescription\nReview of Treatment")];
     leftLines.forEach((row) => leftKids.push(clinical04LineRow(row[0], colW, row[1], row[2], row[3])));
     leftKids.push(
       {
@@ -770,59 +813,23 @@
             ],
           },
         ],
-        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
+        chrome: clinical04BodyChrome(),
       },
-      {
-        id: "left-fill",
-        type: "box-text",
-        band: "content",
-        place: "below",
-        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 80 },
-        bind: "$.writingSpace",
-        align: "left",
-        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
-      },
+      clinical04Fill("left-fill", colW, 80),
       clinical04Sig("left-sig", colW, "$.doctorName", "(นพ/พญ. ........................................)", 12),
       clinical04Sig("left-sig-date", colW, "$.doctorUpdated", null, 8)
     );
     const rightKids = [
       clinical04ColumnHead("right-head", colW, "Physicians Order"),
       clinical04LineRow("right-date", colW, "", "$.writingSpace", "$.orderDate", false),
-      {
-        id: "right-med-title",
-        type: "box-text",
-        band: "content",
-        place: "below",
-        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 6 },
-        text: "Medication",
-        align: "left",
-        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
-      },
+      clinical04TitleRow("right-med-title", colW, "Medication"),
       clinical04LineRow("right-med-0", colW, "☐", "$.medicinePrescriptionLines[0]", null),
       clinical04LineRow("right-med-1", colW, "☐", "$.medicinePrescriptionLines[1]", null),
       clinical04LineRow("right-med-2", colW, "☐", "$.medicinePrescriptionLines[2]", null),
-      {
-        id: "right-hist-title",
-        type: "box-text",
-        band: "content",
-        place: "below",
-        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 6 },
-        text: "Medication History",
-        align: "left",
-        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
-      },
+      clinical04TitleRow("right-hist-title", colW, "Medication History"),
       clinical04LineRow("right-hist-0", colW, "", "$.medHistoryLines[0]", null),
       clinical04LineRow("right-hist-1", colW, "", "$.medHistoryLines[1]", null),
-      {
-        id: "right-fill",
-        type: "box-text",
-        band: "content",
-        place: "below",
-        box: { xMm: 0, yMm: 0, wMm: colW, hMm: 90 },
-        bind: "$.writingSpace",
-        align: "left",
-        chrome: { border: "none", headerFill: "#ffffff", fontSize: 7.5 },
-      },
+      clinical04Fill("right-fill", colW, 90),
       clinical04Sig("right-sig", colW, "$.doctorName", "(นพ/พญ. ........................................)", 12),
       clinical04Sig("right-sig-date", colW, "$.doctorUpdated", null, 8),
     ];
@@ -869,6 +876,57 @@
     els.splice(denseIdx, 1, cols[0], cols[1]);
     layout.elements = els;
     if (setStatusRef) setStatusRef("แยก prescription เป็นสองคอลัมน์ (field-row) แล้ว — คลิกแถวเพื่อแก้โครง", "ok");
+    return true;
+  }
+
+  function migratePrescriptionDateColumnSplit() {
+    ensureElements();
+    const layout = stateRef.draft.layout;
+    const groups = (layout.elements || []).filter((e) =>
+      e && (e.id === "col-left" || e.id === "col-right") && Array.isArray(e.children));
+    if (groups.length < 2) return false;
+    const already = groups.every((g) =>
+      (g.children || []).some((c) => c && c.chrome && c.chrome.segmentBorder));
+    if (already) return false;
+
+    groups.forEach((g) => {
+      (g.children || []).forEach((child) => {
+        if (!child) return;
+        child.chrome = child.chrome || {};
+        child.chrome.segmentBorder = "thin";
+        if (child.type === "field-row" && Array.isArray(child.segments) && child.segments.length === 1) {
+          child.segments = [clinical04DateSeg(null), child.segments[0]];
+        }
+        if (child.type !== "box-text") return;
+        if (Array.isArray(child.items) && child.items.length >= 2) {
+          if (String(child.id || "").endsWith("-head")) {
+            child.items[0].text = "Date\nTime";
+            child.box = child.box || {};
+            child.box.hMm = Math.max(Number(child.box.hMm) || 8, 12);
+          }
+          return;
+        }
+        const isHead = String(child.id || "").endsWith("-head");
+        const content = { flex: 1, align: isHead ? "center" : (child.align || "left") };
+        if (child.bind) content.bind = child.bind;
+        if (child.text) content.text = child.text;
+        else if (Array.isArray(child.items) && child.items[0] && child.items[0].text) content.text = child.items[0].text;
+        child.items = isHead
+          ? [
+              { text: "Date\nTime", flex: 0.18, align: "center" },
+              { text: content.text || "", flex: 1, align: "center" },
+            ]
+          : [clinical04DateItem(), content];
+        if (isHead) {
+          child.box = child.box || {};
+          child.box.hMm = Math.max(Number(child.box.hMm) || 8, 12);
+        }
+        delete child.bind;
+        delete child.text;
+      });
+    });
+    if (layout.page) layout.page.spacingBelowMm = 0;
+    if (setStatusRef) setStatusRef("เติมคอลัมน์ Date/Time ให้ใบสั่งยาแล้ว", "ok");
     return true;
   }
 
@@ -1046,6 +1104,7 @@
       migrateDenseSoapToConfigTable();
       migrateDenseChecklistGridToConfigTable();
       migrateDensePrescriptionToColumns();
+      migratePrescriptionDateColumnSplit();
       migrateChecklistPatientIntoHeaderBottom();
       migrateOmitWhenEmptyOnChecklistNotes();
       reflowElements();
@@ -1537,6 +1596,11 @@
   function borderOn(chrome) {
     const b = String((chrome && chrome.border) || "thin").toLowerCase();
     return b !== "none" && b !== "off" && b !== "false";
+  }
+
+  function segmentBorderOn(chrome) {
+    const v = String((chrome && chrome.segmentBorder) || "").toLowerCase();
+    return v === "thin" || v === "medium" || v === "true" || v === "1";
   }
 
   function renderCanvas() {
@@ -4155,6 +4219,7 @@
 
     if (Array.isArray(el.items) && el.items.length) {
       root.classList.add("cfg-box-text-multi");
+      if (segmentBorderOn(el.chrome)) root.classList.add("cfg-segment-split");
       el.items.forEach((item) => {
         const seg = document.createElement("div");
         seg.className = "cfg-box-text-item";
@@ -4209,6 +4274,8 @@
       root.textContent = "\u00A0";
       return root;
     }
+
+    if (segmentBorderOn(el.chrome)) root.classList.add("cfg-segment-split");
 
     segments.forEach((seg) => {
       const cell = document.createElement("div");

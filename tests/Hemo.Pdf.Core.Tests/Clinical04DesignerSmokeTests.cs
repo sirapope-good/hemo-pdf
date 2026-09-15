@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Text.Json;
 using Hemo.Pdf.Application.Hprp;
 using Hemo.Pdf.Core.Constants;
@@ -49,6 +50,23 @@ public class Clinical04DesignerSmokeTests
         Assert.DoesNotContain(
             package.Layout.Elements,
             e => string.Equals(e.Type, "dense", StringComparison.OrdinalIgnoreCase));
+
+        var groups = package.Layout.Elements
+            .Where(e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Equal(2, groups.Count);
+        foreach (var group in groups)
+        {
+            Assert.NotNull(group.Children);
+            foreach (var child in group.Children!)
+            {
+                Assert.Equal("thin", child.Chrome?.SegmentBorder, StringComparer.OrdinalIgnoreCase);
+                if (string.Equals(child.Type, "field-row", StringComparison.OrdinalIgnoreCase))
+                    Assert.True(child.Segments is { Count: >= 2 }, child.Id + " needs a date column segment");
+                if (string.Equals(child.Type, "box-text", StringComparison.OrdinalIgnoreCase))
+                    Assert.True(child.Items is { Count: >= 2 }, child.Id + " needs a date column item");
+            }
+        }
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, ClinicalReportCatalog.Prescription);
         Assert.NotNull(sample);
