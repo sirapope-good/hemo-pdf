@@ -26,7 +26,7 @@
       "place": "below",
       "manualWidth": true,
       "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 255 },
-      "chrome": { "border": "thin", "headerFill": "#ffffff" },
+      "chrome": { "border": "thin", "headerFill": "#ffffff", "splitAtMm": 14 },
       "children": [
         {
           "id": "left-head",
@@ -36,10 +36,10 @@
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 12 },
           "align": "center",
           "items": [
-            { "text": "Date\nTime", "flex": 0.18, "align": "center" },
+            { "text": "Date\nTime", "flex": 0.158, "align": "center" },
             { "text": "Prescription\nReview of Treatment", "flex": 1, "align": "center" }
           ],
-          "chrome": { "headerFill": "$branding.sectionHeaderBackground", "border": "none", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "headerFill": "$branding.sectionHeaderBackground", "border": "none", "fontSize": 7.5 }
         },
         {
           "id": "left-hd",
@@ -48,10 +48,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "bind": "$.orderDate", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "bind": "$.orderDate", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐ HD", "bind": "$.dialysisFields[0].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-duration",
@@ -60,10 +60,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Duration", "bind": "$.dialysisFields[1].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-dialyzer",
@@ -72,10 +72,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Dialyzer", "bind": "$.dialysisFields[2].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-access",
@@ -84,10 +84,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Vascular Access", "bind": "$.dialysisFields[3].value", "flex": 1, "blankLine": false }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-side",
@@ -96,7 +96,7 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             {
               "kind": "options",
               "flex": 1,
@@ -107,7 +107,7 @@
               ]
             }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-access-type",
@@ -116,7 +116,7 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 10 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             {
               "kind": "options",
               "flex": 1,
@@ -131,7 +131,7 @@
               ]
             }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-dialysate",
@@ -140,10 +140,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Dialysate", "bind": "$.dialysisFields[6].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-bfr",
@@ -152,10 +152,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐ Blood Flow Rate", "bind": "$.dialysisFields[7].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-dfr",
@@ -164,10 +164,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐ Dialysate Flow", "bind": "$.dialysisFields[8].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-dw",
@@ -176,10 +176,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐ Dry Weight", "bind": "$.dialysisFields[9].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-anticoag",
@@ -188,10 +188,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐ Anticoagulant", "bind": "$.dialysisFields[10].value", "flex": 1, "blankLine": false }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-heparin-kind",
@@ -200,7 +200,7 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             {
               "kind": "options",
               "flex": 1,
@@ -211,7 +211,7 @@
               ]
             }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-heparin-total",
@@ -220,10 +220,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "2. Heparin Total", "bind": "$.dialysisFields[12].value", "flex": 1, "blankLine": false }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-loading",
@@ -232,10 +232,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Loading", "bind": "$.dialysisFields[13].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-maint",
@@ -244,10 +244,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Maintenance", "bind": "$.dialysisFields[14].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-note",
@@ -256,10 +256,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "Note", "bind": "$.dialysisFields[15].value", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-fill",
@@ -268,10 +268,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 127 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.writingSpace", "flex": 1, "align": "left" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-sig",
@@ -280,10 +280,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 12 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.doctorName", "text": "(นพ/พญ. ........................................)", "flex": 1, "align": "center" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "left-sig-date",
@@ -292,10 +292,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 8 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.doctorUpdated", "flex": 1, "align": "center" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7 }
         }
       ]
     },
@@ -307,7 +307,7 @@
       "place": "beside",
       "manualWidth": true,
       "box": { "xMm": 103.5, "yMm": 0, "wMm": 102.5, "hMm": 255 },
-      "chrome": { "border": "thin", "headerFill": "#ffffff" },
+      "chrome": { "border": "thin", "headerFill": "#ffffff", "splitAtMm": 14 },
       "children": [
         {
           "id": "right-head",
@@ -317,10 +317,10 @@
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 12 },
           "align": "center",
           "items": [
-            { "text": "Date\nTime", "flex": 0.18, "align": "center" },
+            { "text": "Date\nTime", "flex": 0.158, "align": "center" },
             { "text": "Physicians Order", "flex": 1, "align": "center" }
           ],
-          "chrome": { "headerFill": "$branding.sectionHeaderBackground", "border": "none", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "headerFill": "$branding.sectionHeaderBackground", "border": "none", "fontSize": 7.5 }
         },
         {
           "id": "right-date",
@@ -329,10 +329,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "bind": "$.orderDate", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "bind": "$.orderDate", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "text": "\u200b", "flex": 1, "blankLine": false }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-med-title",
@@ -341,10 +341,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "text": "Medication", "flex": 1, "align": "left" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-med-0",
@@ -353,10 +353,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 8 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐", "bind": "$.medicinePrescriptionLines[0]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-med-1",
@@ -365,10 +365,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 8 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐", "bind": "$.medicinePrescriptionLines[1]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-med-2",
@@ -377,10 +377,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 8 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "label": "☐", "bind": "$.medicinePrescriptionLines[2]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-hist-title",
@@ -389,10 +389,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "text": "Medication History", "flex": 1, "align": "left" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-hist-0",
@@ -401,10 +401,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "bind": "$.medHistoryLines[0]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-hist-1",
@@ -413,10 +413,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "bind": "$.medHistoryLines[1]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-hist-2",
@@ -425,10 +425,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 6 },
           "segments": [
-            { "kind": "text", "text": "\u200b", "flex": 0.18, "align": "center", "blankLine": false },
+            { "kind": "text", "text": "\u200b", "flex": 0.158, "align": "center", "blankLine": false },
             { "kind": "text", "bind": "$.medHistoryLines[2]", "flex": 1, "blankLine": true }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-fill",
@@ -437,10 +437,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 165 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.writingSpace", "flex": 1, "align": "left" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-sig",
@@ -449,10 +449,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 12 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.doctorName", "text": "(นพ/พญ. ........................................)", "flex": 1, "align": "center" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7.5 }
         },
         {
           "id": "right-sig-date",
@@ -461,10 +461,10 @@
           "place": "below",
           "box": { "xMm": 0, "yMm": 0, "wMm": 102.5, "hMm": 8 },
           "items": [
-            { "text": "\u200b", "flex": 0.18, "align": "center" },
+            { "text": "\u200b", "flex": 0.158, "align": "center" },
             { "bind": "$.doctorUpdated", "flex": 1, "align": "center" }
           ],
-          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7, "segmentBorder": "thin" }
+          "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 7 }
         }
       ]
     },

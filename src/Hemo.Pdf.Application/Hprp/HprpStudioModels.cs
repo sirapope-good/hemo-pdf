@@ -86,6 +86,7 @@ public static class HprpStudioCatalog
             headerFill = "#RRGGBB or $branding.sectionHeaderBackground",
             border = new[] { "none", "thin", "medium" },
             segmentBorder = new[] { "none", "thin", "medium" },
+            splitAtMm = "group vertical divider from left edge (mm)",
             fontSize = "number",
             rowHeightMm = "number",
             headerHeightMm = "number",

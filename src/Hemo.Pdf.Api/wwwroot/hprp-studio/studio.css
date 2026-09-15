@@ -284,6 +284,15 @@ button.tb-icon {
   outline-offset: 1px;
 }
 
+.designer-group-split {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1.5px solid #222;
+  pointer-events: none;
+}
+
 .stack-split {
   position: absolute;
   height: 10px;

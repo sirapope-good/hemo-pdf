@@ -137,18 +137,44 @@ public static class DesignerPageComposer
     /// <summary>
     /// Outer section frame only — children are already expanded as sibling paintables by flow.
     /// Must fill the layer box; an empty bordered container collapses and looks like stray edge ticks.
+    /// Optional <c>chrome.splitAtMm</c> draws one full-height vertical divider (Date/Time column).
     /// </summary>
     private static void DrawGroupFrame(IContainer container, HprpDesignerElement element)
     {
-        var bw = HprpChrome.ResolveBorderWidth(element.Chrome);
-        if (bw <= 0)
+        var bw = string.IsNullOrWhiteSpace(element.Chrome?.Border)
+            ? 0f
+            : HprpChrome.ResolveBorderWidth(element.Chrome);
+        var splitMm = HprpChrome.ResolveSplitAtMm(element.Chrome);
+        if (bw <= 0 && splitMm <= 0)
             return;
 
-        container
-            .Border(bw)
-            .BorderColor(Colors.Black)
-            .ExtendHorizontal()
-            .ExtendVertical();
+        container.Layers(layers =>
+        {
+            layers.PrimaryLayer().Element(c =>
+            {
+                if (bw > 0)
+                {
+                    c.Border(bw)
+                        .BorderColor(Colors.Black)
+                        .ExtendHorizontal()
+                        .ExtendVertical();
+                    return;
+                }
+
+                c.ExtendHorizontal().ExtendVertical();
+            });
+
+            if (splitMm <= 0)
+                return;
+
+            var line = bw > 0 ? bw : 0.5f;
+            layers.Layer()
+                .TranslateX(splitMm, Unit.Millimetre)
+                .Width(1f, Unit.Millimetre)
+                .ExtendVertical()
+                .BorderLeft(line)
+                .BorderColor(Colors.Black);
+        });
     }
 
     private static void DrawDataGrid(

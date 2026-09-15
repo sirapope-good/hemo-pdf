@@ -57,14 +57,15 @@ public class Clinical04DesignerSmokeTests
         Assert.Equal(2, groups.Count);
         foreach (var group in groups)
         {
+            Assert.Equal(14f, group.Chrome?.SplitAtMm);
             Assert.NotNull(group.Children);
             foreach (var child in group.Children!)
             {
-                Assert.Equal("thin", child.Chrome?.SegmentBorder, StringComparer.OrdinalIgnoreCase);
+                Assert.True(string.IsNullOrEmpty(child.Chrome?.SegmentBorder), child.Id + " must not draw per-row ticks");
                 if (string.Equals(child.Type, "field-row", StringComparison.OrdinalIgnoreCase))
-                    Assert.True(child.Segments is { Count: >= 2 }, child.Id + " needs a date column segment");
+                    Assert.True(child.Segments is { Count: >= 2 }, child.Id + " needs a date column spacer");
                 if (string.Equals(child.Type, "box-text", StringComparison.OrdinalIgnoreCase))
-                    Assert.True(child.Items is { Count: >= 2 }, child.Id + " needs a date column item");
+                    Assert.True(child.Items is { Count: >= 2 }, child.Id + " needs a date column spacer");
             }
         }
 

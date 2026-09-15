@@ -29,8 +29,8 @@ public sealed class HprpChrome
 
     /// <summary>
     /// Vertical divider between <c>field-row</c> segments / <c>box-text</c> items.
-    /// Omitted or <c>none</c> = off; <c>thin</c> / <c>medium</c> paint a full-height split
-    /// (clinical-04 Date/Time column). Does not change outer <see cref="Border"/>.
+    /// Omitted or <c>none</c> = off; <c>thin</c> / <c>medium</c> paint a split inside that row.
+    /// Prefer <see cref="SplitAtMm"/> on a <c>group</c> when the line must run the full column height.
     /// </summary>
     [JsonPropertyName("segmentBorder")]
     public string? SegmentBorder { get; init; }
@@ -40,6 +40,14 @@ public sealed class HprpChrome
 
     [JsonPropertyName("rowHeightMm")]
     public float? RowHeightMm { get; init; }
+
+    /// <summary>
+    /// Full-height vertical divider, millimetres from the left of this block.
+    /// Drawn once on a <c>group</c> frame (clinical-04 Date/Time column) so the line
+    /// is continuous — not a per-row segment tick. 0 / omitted = none.
+    /// </summary>
+    [JsonPropertyName("splitAtMm")]
+    public float? SplitAtMm { get; init; }
 
     /// <summary>Relative weights per column; <c>*</c> = 1. Tokens ending in <c>mm</c> are constant mm.</summary>
     [JsonPropertyName("columnWidths")]
@@ -174,6 +182,10 @@ public sealed class HprpChrome
             _ => 0f,
         };
 
+    /// <summary>Omitted / 0 → no group-level vertical divider.</summary>
+    public static float ResolveSplitAtMm(HprpChrome? chrome) =>
+        chrome?.SplitAtMm is > 0 and <= HprpBox.MaxMm ? chrome.SplitAtMm.Value : 0f;
+
     public static float ResolveFontSize(HprpChrome? chrome, float fallback) =>
         chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : fallback;
 
@@ -239,6 +251,9 @@ public sealed class HprpChrome
 
         if (chrome.RowHeightMm is <= 0 or > 200)
             errors.Add($"{path}.rowHeightMm must be between 0 and 200.");
+
+        if (chrome.SplitAtMm is < 0 or > HprpBox.MaxMm)
+            errors.Add($"{path}.splitAtMm must be between 0 and {HprpBox.MaxMm}.");
 
         if (chrome.HeaderHeightMm is <= 0 or > HprpBox.MaxMm)
             errors.Add($"{path}.headerHeightMm must be between 0 and {HprpBox.MaxMm}.");
@@ -432,8 +447,10 @@ public sealed class HprpChrome
         {
             HeaderFill = overlay.HeaderFill ?? bas.HeaderFill,
             Border = overlay.Border ?? bas.Border,
+            SegmentBorder = overlay.SegmentBorder ?? bas.SegmentBorder,
             FontSize = overlay.FontSize ?? bas.FontSize,
             RowHeightMm = overlay.RowHeightMm ?? bas.RowHeightMm,
+            SplitAtMm = overlay.SplitAtMm ?? bas.SplitAtMm,
             ColumnWidths = overlay.ColumnWidths ?? bas.ColumnWidths,
             BandWeights = overlay.BandWeights ?? bas.BandWeights,
             HeaderHeightMm = overlay.HeaderHeightMm ?? bas.HeaderHeightMm,

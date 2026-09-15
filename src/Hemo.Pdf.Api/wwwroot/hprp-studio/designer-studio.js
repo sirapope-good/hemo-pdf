@@ -676,16 +676,16 @@
 
   function clinical04DateSeg(bind) {
     if (bind)
-      return { kind: "text", bind: bind, flex: 0.18, align: "center", blankLine: false };
-    return { kind: "text", text: "\u200b", flex: 0.18, align: "center", blankLine: false };
+      return { kind: "text", bind: bind, flex: 0.158, align: "center", blankLine: false };
+    return { kind: "text", text: "\u200b", flex: 0.158, align: "center", blankLine: false };
   }
 
   function clinical04BodyChrome() {
-    return { border: "none", headerFill: "#ffffff", fontSize: 7.5, segmentBorder: "thin" };
+    return { border: "none", headerFill: "#ffffff", fontSize: 7.5 };
   }
 
   function clinical04DateItem() {
-    return { text: "\u200b", flex: 0.18, align: "center" };
+    return { text: "\u200b", flex: 0.158, align: "center" };
   }
 
   function clinical04LineRow(id, widthMm, label, bind, dateBind, blankLine) {
@@ -714,14 +714,13 @@
       box: { xMm: 0, yMm: 0, wMm: widthMm, hMm: 12 },
       align: "center",
       items: [
-        { text: "Date\nTime", flex: 0.18, align: "center" },
+        { text: "Date\nTime", flex: 0.158, align: "center" },
         { text: title, flex: 1, align: "center" },
       ],
       chrome: {
         headerFill: "$branding.sectionHeaderBackground",
         border: "none",
         fontSize: 7.5,
-        segmentBorder: "thin",
       },
     };
   }
@@ -842,7 +841,7 @@
         place: "below",
         manualWidth: true,
         box: { xMm: 0, yMm: 0, wMm: colW, hMm: height },
-        chrome: { border: border, headerFill: "#ffffff" },
+        chrome: { border: border, headerFill: "#ffffff", splitAtMm: 14 },
         children: leftKids,
       },
       {
@@ -853,7 +852,7 @@
         place: "beside",
         manualWidth: true,
         box: { xMm: colW + gap, yMm: 0, wMm: colW, hMm: height },
-        chrome: { border: border, headerFill: "#ffffff" },
+        chrome: { border: border, headerFill: "#ffffff", splitAtMm: 14 },
         children: rightKids,
       },
     ];
@@ -885,15 +884,16 @@
     const groups = (layout.elements || []).filter((e) =>
       e && (e.id === "col-left" || e.id === "col-right") && Array.isArray(e.children));
     if (groups.length < 2) return false;
-    const already = groups.every((g) =>
-      (g.children || []).some((c) => c && c.chrome && c.chrome.segmentBorder));
-    if (already) return false;
+    const needs = groups.some((g) => !(Number(g.chrome && g.chrome.splitAtMm) > 0))
+      || groups.some((g) => (g.children || []).some((c) => c && c.chrome && c.chrome.segmentBorder));
+    if (!needs) return false;
 
     groups.forEach((g) => {
+      g.chrome = g.chrome || {};
+      g.chrome.splitAtMm = 14;
       (g.children || []).forEach((child) => {
         if (!child) return;
-        child.chrome = child.chrome || {};
-        child.chrome.segmentBorder = "thin";
+        if (child.chrome && child.chrome.segmentBorder) delete child.chrome.segmentBorder;
         if (child.type === "field-row" && Array.isArray(child.segments) && child.segments.length === 1) {
           child.segments = [clinical04DateSeg(null), child.segments[0]];
         }
@@ -901,6 +901,7 @@
         if (Array.isArray(child.items) && child.items.length >= 2) {
           if (String(child.id || "").endsWith("-head")) {
             child.items[0].text = "Date\nTime";
+            child.items[0].flex = 0.158;
             child.box = child.box || {};
             child.box.hMm = Math.max(Number(child.box.hMm) || 8, 12);
           }
@@ -913,7 +914,7 @@
         else if (Array.isArray(child.items) && child.items[0] && child.items[0].text) content.text = child.items[0].text;
         child.items = isHead
           ? [
-              { text: "Date\nTime", flex: 0.18, align: "center" },
+              { text: "Date\nTime", flex: 0.158, align: "center" },
               { text: content.text || "", flex: 1, align: "center" },
             ]
           : [clinical04DateItem(), content];
@@ -925,8 +926,7 @@
         delete child.text;
       });
     });
-    if (layout.page) layout.page.spacingBelowMm = 0;
-    if (setStatusRef) setStatusRef("เติมคอลัมน์ Date/Time ให้ใบสั่งยาแล้ว", "ok");
+    if (setStatusRef) setStatusRef("เส้น Date/Time เป็นเส้นเดียวตลอดคอลัมน์แล้ว", "ok");
     return true;
   }
 
@@ -1745,6 +1745,13 @@
           frame.style.height = item.hMm * scale + "px";
           frame.dataset.groupId = item.el.id;
           frame.dataset.elementId = item.el.id;
+          const splitAtMm = Number(item.el.chrome && item.el.chrome.splitAtMm);
+          if (splitAtMm > 0) {
+            const splitLine = document.createElement("div");
+            splitLine.className = "designer-group-split";
+            splitLine.style.left = (splitAtMm * scale) + "px";
+            frame.appendChild(splitLine);
+          }
           frame.title = printBorder
             ? "Section frame (พิมพ์กรอบนอก) · " + (item.el.children || []).length + " items — คลิกเพื่อแก้ขอบ"
             : "Column stack · " + (item.el.children || []).length + " items — เปิดเส้นขอบที่ Inspector เพื่อพิมพ์กรอบนอก";
