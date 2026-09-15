@@ -1066,6 +1066,80 @@ button.tb-icon {
 .dense-soap-letter { font-weight: 700; flex: 0 0 auto; }
 .dense-soap-text { flex: 1 1 auto; overflow: hidden; }
 
+.dense-prescription {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  color: #222;
+  overflow: hidden;
+}
+.dense-prescription-col {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0.5px solid #333;
+  display: flex;
+  flex-direction: column;
+}
+.dense-prescription-head {
+  display: flex;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.dense-prescription-date {
+  flex: 0 0 14%;
+  border-right: 0.5px solid #333;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1px 2px;
+  white-space: pre-wrap;
+}
+.dense-prescription-title {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1px 3px;
+}
+.dense-prescription-body {
+  flex: 1 1 auto;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+.dense-prescription-date-body {
+  align-items: flex-start;
+  padding-top: 4px;
+}
+.dense-prescription-lines {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.dense-prescription-line {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 0 3px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+}
+.dense-prescription-line.section { font-weight: 700; }
+.dense-prescription-sig {
+  flex: 0 0 auto;
+  border-top: 0.5px solid #333;
+  text-align: center;
+  padding: 4px 2px;
+  line-height: 1.25;
+}
+
 /* config-table cellKind: soap-progress (library-style editable SOAP) */
 .cfg-table td.soap-progress-cell {
   padding: 0;

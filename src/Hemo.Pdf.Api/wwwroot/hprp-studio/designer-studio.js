@@ -873,6 +873,10 @@
       packId.indexOf("clinical-07-lab") === 0
       || adapter === "clinical-07-lab"
       || body.some((n) => n && n.type === "data-grid" && n.bindRows);
+    const isClinical04 =
+      packId.indexOf("clinical-04-prescription") === 0
+      || adapter === "clinical-04-prescription"
+      || body.some((n) => n && n.widget === "clinical.prescription-columns");
 
     if (isClinical01 && layout.elements.length === 0) {
       layout.elements = [
@@ -1021,6 +1025,54 @@
           columnHeadersBind: gridNode.columnHeadersBind || "$.columnHeaders",
           box: { xMm: 0, yMm: 0, wMm: contentW, hMm: 254 },
           chrome: JSON.parse(JSON.stringify(gridChrome)),
+        },
+      ];
+    } else if (isClinical04 && layout.elements.length === 0) {
+      const columnsNode = body.find((n) => n && n.widget === "clinical.prescription-columns") || {};
+      const columnsChrome = columnsNode.chrome || {
+        headerFill: "$branding.sectionHeaderBackground",
+        border: "thin",
+        fontSize: 7.5,
+      };
+      const marginMm = Number((layout.page && layout.page.marginMm) || 2);
+      const contentW = Math.max(10, 210 - 2 * marginMm);
+      layout.page = Object.assign({
+        size: "A4",
+        orientation: "portrait",
+        marginMm: marginMm,
+        spacingMode: "custom",
+        spacingMm: 2,
+        spacingBelowMm: 2,
+        spacingBesideMm: 1,
+        border: "none",
+      }, layout.page || {});
+      layout.elements = [
+        {
+          id: "hdr",
+          type: "header",
+          band: "header",
+          preset: "clinical-header-thaiur",
+          place: "below",
+          box: { xMm: 0, yMm: 0, wMm: contentW, hMm: 27 },
+        },
+        {
+          id: "columns",
+          type: "dense",
+          band: "content",
+          widget: "clinical.prescription-columns",
+          place: "below",
+          box: { xMm: 0, yMm: 0, wMm: contentW, hMm: 255 },
+          chrome: JSON.parse(JSON.stringify(columnsChrome)),
+        },
+        {
+          id: "page-of",
+          type: "page-of",
+          band: "super-footer",
+          place: "below",
+          box: { xMm: 2, yMm: 292, wMm: contentW, hMm: 5 },
+          text: "{current} / {total}",
+          align: "center",
+          chrome: { border: "none", fontSize: 8 },
         },
       ];
     }
@@ -2179,10 +2231,142 @@
       return renderChecklistTextNotesHtml(data, scale);
     if (widget === "clinical.consent-narrative")
       return renderConsentDenseHtml(el, data, scale);
+    if (widget === "clinical.prescription-columns")
+      return renderPrescriptionColumnsHtml(el, data, scale, packLabels);
 
     const root = document.createElement("div");
     root.className = "ph-dense";
     root.textContent = "dense: " + (el.widget || el.id);
+    return root;
+  }
+
+  function prescriptionLabel(packLabels, key, fallback) {
+    if (packLabels && packLabels[key]) return String(packLabels[key]);
+    return fallback;
+  }
+
+  function prescriptionLineText(field) {
+    const label = String((field && field.label) || "").trim();
+    const value = String((field && field.value) || "").trim();
+    if (!label) return value;
+    if (!value) return label;
+    return label + " " + value;
+  }
+
+  function renderPrescriptionColumn(opts) {
+    const col = document.createElement("div");
+    col.className = "dense-prescription-col";
+    const head = document.createElement("div");
+    head.className = "dense-prescription-head";
+    head.style.background = opts.headerFill;
+    head.style.minHeight = opts.headerPx.toFixed(1) + "px";
+    const dateHead = document.createElement("div");
+    dateHead.className = "dense-prescription-date";
+    dateHead.textContent = opts.dateTitle;
+    const titleHead = document.createElement("div");
+    titleHead.className = "dense-prescription-title";
+    titleHead.textContent = opts.title;
+    head.appendChild(dateHead);
+    head.appendChild(titleHead);
+    col.appendChild(head);
+
+    const body = document.createElement("div");
+    body.className = "dense-prescription-body";
+    const dateCell = document.createElement("div");
+    dateCell.className = "dense-prescription-date dense-prescription-date-body";
+    dateCell.textContent = opts.dateLabel || "";
+    const linesWrap = document.createElement("div");
+    linesWrap.className = "dense-prescription-lines";
+    const lines = opts.lines.slice();
+    const minLines = Math.max(lines.length, 18);
+    while (lines.length < minLines) lines.push({ text: "", kind: "blank", indent: 0 });
+    lines.forEach((line) => {
+      const row = document.createElement("div");
+      row.className = "dense-prescription-line" + (line.kind === "section" ? " section" : "");
+      if (line.indent) row.style.paddingLeft = (3 + line.indent * 8) + "px";
+      row.textContent = line.kind === "check" ? ("☐  " + line.text) : (line.text || "\u00A0");
+      linesWrap.appendChild(row);
+    });
+    body.appendChild(dateCell);
+    body.appendChild(linesWrap);
+    col.appendChild(body);
+
+    const sig = document.createElement("div");
+    sig.className = "dense-prescription-sig";
+    const namedTpl = opts.namedSignature || "(นพ/พญ. {0})";
+    const blankTpl = opts.blankSignature || "(นพ/พญ. ........................................)";
+    sig.appendChild(document.createTextNode(
+      opts.doctorName ? namedTpl.replace("{0}", opts.doctorName) : blankTpl));
+    if (opts.doctorUpdated) {
+      sig.appendChild(document.createElement("br"));
+      sig.appendChild(document.createTextNode(opts.doctorUpdated));
+    }
+    col.appendChild(sig);
+    return col;
+  }
+
+  function renderPrescriptionColumnsHtml(el, data, scale, packLabels) {
+    const root = document.createElement("div");
+    root.className = "dense-prescription";
+    const chrome = el.chrome || {};
+    const fillRaw = chrome.headerFill || "#c8b8e8";
+    const headerFill = String(fillRaw).indexOf("$") !== 0 ? fillRaw : "#c8b8e8";
+    const headerPx = Math.max(14, (Number(chrome.headerHeightMm) || 8) * (scale || 2.5));
+    const fontPx = Math.max(7, (Number(chrome.fontSize) || 7.5) * (scale / 2.5));
+    root.style.fontSize = fontPx.toFixed(1) + "px";
+
+    const fields = (data && Array.isArray(data.dialysisFields)) ? data.dialysisFields : [];
+    const leftLines = fields
+      .map((f) => ({
+        text: prescriptionLineText(f),
+        kind: "text",
+        indent: Math.max(0, Number(f && f.indent) || 0),
+      }))
+      .filter((l) => l.text);
+
+    const med = (data && Array.isArray(data.medicinePrescriptionLines))
+      ? data.medicinePrescriptionLines.filter((s) => String(s || "").trim())
+      : [];
+    const hist = (data && Array.isArray(data.medHistoryLines))
+      ? data.medHistoryLines.filter((s) => String(s || "").trim())
+      : [];
+    const rightLines = [];
+    if (med.length) {
+      rightLines.push({
+        text: prescriptionLabel(packLabels, "sectionMedPresc", "Medication"),
+        kind: "section",
+        indent: 0,
+      });
+      med.forEach((s) => rightLines.push({ text: String(s).trim(), kind: "check", indent: 0 }));
+    }
+    if (hist.length) {
+      if (rightLines.length) rightLines.push({ text: "", kind: "blank", indent: 0 });
+      rightLines.push({
+        text: prescriptionLabel(packLabels, "sectionMedHist", "Medication History"),
+        kind: "section",
+        indent: 0,
+      });
+      hist.forEach((s) => rightLines.push({ text: String(s).trim(), kind: "text", indent: 0 }));
+    }
+
+    const shared = {
+      headerFill: headerFill,
+      headerPx: headerPx,
+      dateTitle: prescriptionLabel(packLabels, "colDateTime", "Date / Time"),
+      dateLabel: (data && data.orderDate) || "",
+      doctorName: data && data.isSigned ? (data.doctorName || "") : "",
+      doctorUpdated: data && data.isSigned ? (data.doctorUpdated || "") : "",
+      namedSignature: prescriptionLabel(packLabels, "doctorSignatureNamed", "(นพ/พญ. {0})"),
+      blankSignature: prescriptionLabel(packLabels, "doctorSignatureBlank", "(นพ/พญ. ........................................)"),
+    };
+    root.appendChild(renderPrescriptionColumn(Object.assign({}, shared, {
+      title: prescriptionLabel(packLabels, "colPrescription", "Prescription / Review of Treatment"),
+      lines: leftLines,
+    })));
+    root.appendChild(renderPrescriptionColumn(Object.assign({}, shared, {
+      title: prescriptionLabel(packLabels, "colPhysiciansOrder", "Physicians Order"),
+      lines: rightLines,
+    })));
     return root;
   }
 

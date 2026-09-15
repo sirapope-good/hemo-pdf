@@ -3,6 +3,7 @@ using Hemo.Pdf.Core.Models;
 using Hemo.Pdf.Core.Models.Clinical;
 using Hemo.Pdf.Core.Models.Hemosheet;
 using Hemo.Pdf.Layouts.Clinical.Clinical01_HctEpo;
+using Hemo.Pdf.Layouts.Clinical.Clinical04_Prescription;
 using Hemo.Pdf.Layouts.Clinical.Clinical05_ProgressNote;
 using Hemo.Pdf.Layouts.Clinical.Clinical08_Consent;
 using Hemo.Pdf.Sections.ThaiUr;
@@ -24,6 +25,7 @@ public static class AbsoluteDenseWidgetHost
     private static readonly HctEpoAnnualTableSection AnnualTable = new();
     private static readonly HctEpoCoPayCriteriaSection CoPayCriteria = new();
     private static readonly Clinical05SoapTableSection SoapTable = new();
+    private static readonly Clinical04PrescriptionColumnsSection PrescriptionColumns = new();
 
     /// <summary>Clinical-01 dense widgets available on the absolute canvas (extend per template).</summary>
     public static readonly IReadOnlySet<string> Clinical01WidgetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -41,6 +43,13 @@ public static class AbsoluteDenseWidgetHost
         HprpWidgetIds.ClinicalChecklistPatient,
         HprpWidgetIds.ClinicalChecklistGrid,
         HprpWidgetIds.ClinicalChecklistTextNotes,
+    };
+
+    /// <summary>Clinical-04 Hemodialysis Prescription dense widgets.</summary>
+    public static readonly IReadOnlySet<string> Clinical04WidgetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        HprpWidgetIds.ThaiUrHeader,
+        HprpWidgetIds.ClinicalPrescriptionColumns,
     };
 
     /// <summary>Clinical-08/09 consent dense widgets.</summary>
@@ -86,6 +95,9 @@ public static class AbsoluteDenseWidgetHost
         if (string.Equals(widgetId, HprpWidgetIds.ClinicalConsentNarrative, StringComparison.OrdinalIgnoreCase))
             return TryComposeConsentNarrative(container, canvas, widget);
 
+        if (string.Equals(widgetId, HprpWidgetIds.ClinicalPrescriptionColumns, StringComparison.OrdinalIgnoreCase))
+            return TryComposePrescriptionColumns(container, canvas, widget, node, labels);
+
         return false;
     }
 
@@ -94,6 +106,12 @@ public static class AbsoluteDenseWidgetHost
         if (canvas.BoundModel is Clinical05ProgressNoteReportViewModel soap)
         {
             ThaiUrReportHeader.Compose(container, soap.Header, soap.Title);
+            return true;
+        }
+
+        if (canvas.BoundModel is Clinical04PrescriptionReportViewModel prescription)
+        {
+            ThaiUrReportHeader.Compose(container, prescription.Header, prescription.Title);
             return true;
         }
 
@@ -128,6 +146,20 @@ public static class AbsoluteDenseWidgetHost
         var vm = canvas.BoundModel as ConsentReportViewModel
             ?? new ConsentReportViewModel { Title = canvas.Title };
         ConsentReportComposer.ComposeDenseNarrative(container, vm, widget.Chrome?.ContentMode);
+        return true;
+    }
+
+    private static bool TryComposePrescriptionColumns(
+        IContainer container,
+        AbsoluteCanvasViewModel canvas,
+        HprpAbsoluteWidget widget,
+        HprpLayoutNode node,
+        IReadOnlyDictionary<string, string> labels)
+    {
+        var vm = canvas.BoundModel as Clinical04PrescriptionReportViewModel
+            ?? new Clinical04PrescriptionReportViewModel { Title = canvas.Title };
+        var heightMm = widget.HMm > 0 ? widget.HMm : 255f;
+        PrescriptionColumns.Compose(container, vm, heightMm, labels, node);
         return true;
     }
 

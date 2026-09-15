@@ -1,0 +1,94 @@
+using System.Text.Json;
+using Hemo.Pdf.Application.Hprp;
+using Hemo.Pdf.Core.Constants;
+using Hemo.Pdf.Core.Context;
+using Hemo.Pdf.Core.Hprp;
+using Hemo.Pdf.Core.Models;
+using Hemo.Pdf.Layouts.Clinical.Clinical04_Prescription;
+using Hemo.Pdf.Rendering;
+using Microsoft.Extensions.Options;
+using QuestPDF.Infrastructure;
+
+namespace Hemo.Pdf.Core.Tests;
+
+public class Clinical04DesignerSmokeTests
+{
+    static Clinical04DesignerSmokeTests()
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+    }
+
+    [Fact]
+    public async Task DesignerPackage_ValidatesAndRendersPdf()
+    {
+        var templatesRoot = HprpTestAssets.TemplatesRoot();
+        var options = Options.Create(new HprpTemplateOptions
+        {
+            RootPath = templatesRoot,
+            PackagesRootPath = Path.Combine(templatesRoot, "_no-packages"),
+        });
+        var store = new FileHprpTemplateStore(options);
+        var presetStore = new HprpTablePresetStore(options);
+        var presets = new HprpTablePresetCatalog(presetStore);
+        var headerStore = new HprpHeaderPresetStore(options);
+        var headers = new HprpHeaderPresetCatalog(headerStore);
+        var pack = new HprpPackService(options, store);
+        var package = LoadPackage(templatesRoot);
+
+        var validation = pack.Validate(package);
+        Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
+        Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
+        Assert.Contains(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, "dense", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Widget, HprpWidgetIds.ClinicalPrescriptionColumns, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, "config-table", StringComparison.OrdinalIgnoreCase));
+
+        var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, ClinicalReportCatalog.Prescription);
+        Assert.NotNull(sample);
+
+        var renderer = new Clinical04PrescriptionReportRenderer(
+            new Clinical04PrescriptionDataProvider(),
+            new Clinical04PrescriptionComposer(store, presets, headers),
+            new QuestPdfRenderer());
+
+        var context = new PdfReportContext
+        {
+            ReportTemplateId = ClinicalReportCatalog.Prescription,
+            TenantCode = "local",
+            Metadata = new ReportMetadata { Title = package.Manifest.DisplayName },
+            Data = sample.Value.Clone(),
+            LayoutPackage = package,
+        };
+
+        var bytes = await renderer.RenderReportAsync(context, CancellationToken.None);
+        Assert.True(bytes.Length > 500);
+        Assert.Equal((byte)'%', bytes[0]);
+    }
+
+    private static HprpPackage LoadPackage(string templatesRoot)
+    {
+        var dir = Path.Combine(templatesRoot, "reports", ClinicalReportCatalog.Prescription);
+        var labels = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
+        var th = Path.Combine(dir, "labels.th.json");
+        if (File.Exists(th))
+        {
+            labels["th"] = JsonSerializer.Deserialize<Dictionary<string, string>>(
+                File.ReadAllText(th),
+                HprpJson.Options)!;
+        }
+
+        return new HprpPackage
+        {
+            Manifest = JsonSerializer.Deserialize<HprpManifest>(
+                File.ReadAllText(Path.Combine(dir, "manifest.json")),
+                HprpJson.Options)!,
+            Layout = JsonSerializer.Deserialize<HprpLayout>(
+                File.ReadAllText(Path.Combine(dir, "layout.json")),
+                HprpJson.Options)!,
+            LabelsByLanguage = labels,
+        };
+    }
+}

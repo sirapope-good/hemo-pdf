@@ -210,6 +210,12 @@ public static class DesignerPageComposer
             return consent.Title;
         }
 
+        if (vm.BoundModel is Clinical04PrescriptionReportViewModel prescription
+            && !string.IsNullOrWhiteSpace(prescription.Title))
+        {
+            return prescription.Title;
+        }
+
         var fromHct = vm.ReadHctEpo()?.Title;
         if (!string.IsNullOrWhiteSpace(fromHct))
             return fromHct!;

@@ -1,7 +1,10 @@
+using System.Text.Json;
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Context;
 using Hemo.Pdf.Core.Hprp;
+using Hemo.Pdf.Core.Models;
 using Hemo.Pdf.Core.Models.Clinical;
+using Hemo.Pdf.Layouts.Designer;
 using Hemo.Pdf.Layouts.Hprp;
 using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.ThaiUr;
@@ -12,7 +15,8 @@ namespace Hemo.Pdf.Layouts.Clinical.Clinical04_Prescription;
 
 /// <summary>
 /// Dense QuestPDF layout for clinical-04: ThaiUr header + equal 50/50 prescription columns
-/// that fill remaining A4 height (blank-print friendly).
+/// that fill remaining A4 height (blank-print friendly). Designer packs use
+/// <see cref="DesignerPageComposer"/> (header preset + dense prescription-columns).
 /// </summary>
 public sealed class Clinical04PrescriptionComposer : ILayoutComposer
 {
@@ -25,16 +29,42 @@ public sealed class Clinical04PrescriptionComposer : ILayoutComposer
 
     private readonly Clinical04PrescriptionColumnsSection _columns = new();
     private readonly IHprpTemplateStore? _templates;
+    private readonly IHprpTablePresetCatalog? _presets;
+    private readonly IHprpHeaderPresetCatalog? _headerPresets;
 
     public Clinical04PrescriptionComposer(IHprpTemplateStore? templates = null)
+        : this(templates, null, null)
+    {
+    }
+
+    public Clinical04PrescriptionComposer(
+        IHprpTemplateStore? templates,
+        IHprpTablePresetCatalog? presets,
+        IHprpHeaderPresetCatalog? headerPresets)
     {
         _templates = templates;
+        _presets = presets;
+        _headerPresets = headerPresets;
     }
 
     public object Compose(object dataModel, PdfReportContext context)
     {
         var vm = (Clinical04PrescriptionReportViewModel)dataModel;
         var package = HprpLayoutPlan.TryGetPackage(_templates, context);
+
+        if (package is not null && HprpLayoutModes.IsDesigner(package.Manifest))
+        {
+            JsonElement? data = context.Data is JsonElement je ? je : null;
+            var designerVm = DesignerCanvasViewModel.FromPackage(
+                package,
+                data,
+                HprpLabelResolver.Resolve(_templates, context),
+                _presets?.LoadAll(),
+                _headerPresets?.LoadAll(),
+                boundModel: vm);
+            return DesignerPageComposer.Compose(designerVm, context);
+        }
+
         var page = HprpPageLayout.FromPackage(
             package,
             HprpPageFallback.Uniform(HemosheetThaiUrStyle.PageMarginMm, SectionSpacingMm));
