@@ -21,7 +21,7 @@
     }
   },
   "dialysisFields": [
-    { "key": "hd", "label": "☐ HD", "value": "3 Time/Wks", "indent": 0 },
+    { "key": "hd", "label": "☐ HD", "value": "3 Time/Wks", "indent": 0, "dateLabel": "26/08/2026" },
     { "key": "duration", "label": "Duration", "value": "4H 0M Hrs.", "indent": 0 },
     { "key": "dialyzer", "label": "Dialyzer", "value": "FX80", "indent": 0 },
     { "key": "vascularAccess", "label": "Vascular Access", "value": "", "indent": 0 },
@@ -77,6 +77,15 @@
   "medHistoryLines": [
     "ASA (mg) : 1 x OD (PC)",
     "Folic Acid (mg) : 1 x OD (AC)"
+  ],
+  "physicianOrderLines": [
+    { "key": "med-section", "label": "Medication", "value": "", "indent": 0, "dateLabel": "26/08/2026" },
+    { "key": "med-0", "label": "☐  Eprex (IU) : 4000 IU x 1 (= 4000 IU) (1 dose) within 1 week.", "value": "", "indent": 0 },
+    { "key": "med-1", "label": "☐  Iron sucrose (mg) : 100 mg x 1 (= 100 mg) (1 dose) within 1 session.", "value": "", "indent": 0 },
+    { "key": "hist-gap", "label": "", "value": "", "indent": 0 },
+    { "key": "hist-section", "label": "Medication History", "value": "", "indent": 0 },
+    { "key": "hist-0", "label": "ASA (mg) : 1 x OD (PC)", "value": "", "indent": 0 },
+    { "key": "hist-1", "label": "Folic Acid (mg) : 1 x OD (AC)", "value": "", "indent": 0 }
   ],
   "isSigned": true,
   "doctorName": "Dr. Sample",

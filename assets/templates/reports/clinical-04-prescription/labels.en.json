@@ -1,6 +1,7 @@
 {
   "colDateTime": "Date / Time",
   "colPrescription": "Prescription / Review of Treatment",
+  "colValue": " ",
   "colPhysiciansOrder": "Physicians Order",
   "sectionMedPresc": "Medication",
   "sectionMedHist": "Medication History",

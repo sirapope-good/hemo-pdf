@@ -91,11 +91,13 @@ public static class HprpJsonPath
             if (arrayEl.ValueKind != JsonValueKind.Array)
                 return null;
 
-            var arrIndex = seg.Wildcard
-                ? seg.Name.Contains("entries", StringComparison.OrdinalIgnoreCase)
+            var arrIndex = !seg.Wildcard
+                ? seg.ArrayIndex
+                : seg.Name.Contains("entries", StringComparison.OrdinalIgnoreCase)
                     ? slotIndex
-                    : groupIndex
-                : seg.ArrayIndex;
+                    : freedomRowIndex >= 0
+                        ? freedomRowIndex
+                        : groupIndex;
 
             if (arrIndex < 0)
                 return null;

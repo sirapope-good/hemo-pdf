@@ -39,37 +39,32 @@ public class Clinical04DesignerSmokeTests
         var validation = pack.Validate(package);
         Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
         Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
-        Assert.Contains(
-            package.Layout.Elements,
-            e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
-                && e.Children is { Count: > 0 }
-                && e.Children.Any(c =>
-                    c.Segments?.Any(s =>
-                        s.Bind != null
-                        && s.Bind.Contains("$.dialysis.", StringComparison.Ordinal)) == true));
-        Assert.Contains(
-            package.Layout.Elements,
-            e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(e.Place, "beside", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(
             package.Layout.Elements,
             e => string.Equals(e.Type, "dense", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            package.Layout.Elements,
+            e => string.Equals(e.Type, "field-row", StringComparison.OrdinalIgnoreCase));
 
-        var groups = package.Layout.Elements
-            .Where(e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase))
+        var tables = package.Layout.Elements
+            .Where(e => string.Equals(e.Type, "config-table", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var dataGroups = groups
-            .Where(e => string.Equals(e.Band, "content", StringComparison.OrdinalIgnoreCase))
+        Assert.Equal(2, tables.Count);
+        Assert.Contains(tables, t => t.PresetId == "prescription-review-v1");
+        Assert.Contains(tables, t => t.PresetId == "physicians-order-v1");
+        Assert.Contains(tables, t => string.Equals(t.Place, "beside", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            tables.SelectMany(t => t.Bindings),
+            b => b.Path.Contains("dialysisFields[].label", StringComparison.Ordinal));
+        Assert.Contains(
+            tables.SelectMany(t => t.Bindings),
+            b => b.Path.Contains("physicianOrderLines[].label", StringComparison.Ordinal));
+
+        var signGroups = package.Layout.Elements
+            .Where(e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Band, "footer", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        var signGroups = groups
-            .Where(e => string.Equals(e.Band, "footer", StringComparison.OrdinalIgnoreCase))
-            .ToList();
-        Assert.Equal(2, dataGroups.Count);
         Assert.Equal(2, signGroups.Count);
-        Assert.All(dataGroups, g => Assert.DoesNotContain(
-            g.Children!,
-            c => (c.Id ?? "").Contains("sign", StringComparison.OrdinalIgnoreCase)
-                || (c.Id ?? "").Contains("-sig", StringComparison.OrdinalIgnoreCase)));
         Assert.All(signGroups, g =>
         {
             Assert.True(g.Box.HMm >= 32f, g.Id + " needs sign space");
@@ -78,19 +73,6 @@ public class Clinical04DesignerSmokeTests
                 c => c.Items?.Any(i => i.Bind != null
                     && i.Bind.Contains("doctorName", StringComparison.Ordinal)) == true);
         });
-        foreach (var group in groups)
-        {
-            Assert.Equal(14f, group.Chrome?.SplitAtMm);
-            Assert.NotNull(group.Children);
-            foreach (var child in group.Children!)
-            {
-                Assert.True(string.IsNullOrEmpty(child.Chrome?.SegmentBorder), child.Id + " must not draw per-row ticks");
-                if (string.Equals(child.Type, "field-row", StringComparison.OrdinalIgnoreCase))
-                    Assert.True(child.Segments is { Count: >= 2 }, child.Id + " needs a date column spacer");
-                if (string.Equals(child.Type, "box-text", StringComparison.OrdinalIgnoreCase))
-                    Assert.True(child.Items is { Count: >= 2 }, child.Id + " needs a date column spacer");
-            }
-        }
 
         var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, ClinicalReportCatalog.Prescription);
         Assert.NotNull(sample);
@@ -127,8 +109,37 @@ public class Clinical04DesignerSmokeTests
         Assert.NotNull(package);
         Assert.Contains(
             package!.Layout.Elements,
+            e => string.Equals(e.Type, "config-table", StringComparison.OrdinalIgnoreCase)
+                && e.PresetId == "prescription-review-v1");
+        Assert.Contains(
+            package.Layout.Elements,
             e => string.Equals(e.Band, "footer", StringComparison.OrdinalIgnoreCase)
                 && string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task PackClinical04_WritesPackageFile()
+    {
+        var templatesRoot = HprpTestAssets.TemplatesRoot();
+        var packages = HprpTestAssets.RepoPackagesRoot();
+        Directory.CreateDirectory(packages);
+        var options = Options.Create(new HprpTemplateOptions
+        {
+            RootPath = templatesRoot,
+            PackagesRootPath = packages,
+            PackagesWritePath = packages,
+            EnableHprpStudioWrite = true,
+        });
+        var store = new FileHprpTemplateStore(options);
+        var pack = new HprpPackService(options, store);
+        var packed = await pack.PackTemplateIdAsync(ClinicalReportCatalog.Prescription);
+        Assert.Single(packed);
+        Assert.True(File.Exists(packed[0].OutputPath));
+        Assert.Equal(
+            Path.GetFullPath(Path.Combine(packages, "clinical-04-prescription.hprp")),
+            Path.GetFullPath(packed[0].OutputPath),
+            ignoreCase: true);
+        Assert.True(new FileInfo(packed[0].OutputPath).Length > 1500);
     }
 
     private static HprpPackage LoadPackage(string templatesRoot)
