@@ -21,7 +21,7 @@ public sealed class Clinical04PrescriptionColumnsSection
     private const float SignatureMm = 22f;
     private const float LinePadMm = 1.2f;
     private const float IndentStepMm = 3.5f;
-    private const float MinLineMm = 6.5f;
+    private const float MinLineMm = 9f;
     private const float MinHeaderMm = 8f;
 
     /// <summary>Minimum content lines per column when printing blank / sparse data.</summary>
