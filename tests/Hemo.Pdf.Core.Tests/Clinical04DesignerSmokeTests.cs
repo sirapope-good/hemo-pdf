@@ -58,7 +58,26 @@ public class Clinical04DesignerSmokeTests
         var groups = package.Layout.Elements
             .Where(e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase))
             .ToList();
-        Assert.Equal(2, groups.Count);
+        var dataGroups = groups
+            .Where(e => string.Equals(e.Band, "content", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var signGroups = groups
+            .Where(e => string.Equals(e.Band, "footer", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.Equal(2, dataGroups.Count);
+        Assert.Equal(2, signGroups.Count);
+        Assert.All(dataGroups, g => Assert.DoesNotContain(
+            g.Children!,
+            c => (c.Id ?? "").Contains("sign", StringComparison.OrdinalIgnoreCase)
+                || (c.Id ?? "").Contains("-sig", StringComparison.OrdinalIgnoreCase)));
+        Assert.All(signGroups, g =>
+        {
+            Assert.True(g.Box.HMm >= 32f, g.Id + " needs sign space");
+            Assert.Contains(
+                g.Children!,
+                c => c.Items?.Any(i => i.Bind != null
+                    && i.Bind.Contains("doctorName", StringComparison.Ordinal)) == true);
+        });
         foreach (var group in groups)
         {
             Assert.Equal(14f, group.Chrome?.SplitAtMm);

@@ -18,7 +18,7 @@ public sealed class Clinical04PrescriptionColumnsSection
     private const Unit Mm = Unit.Millimetre;
     private const float DefaultBorder = HemosheetThaiUrStyle.BorderWidth;
     private const float DateStripMm = 14f;
-    private const float SignatureMm = 22f;
+    private const float SignatureMm = 36f;
     private const float LinePadMm = 1.2f;
     private const float IndentStepMm = 3.5f;
     private const float MinLineMm = 9f;
@@ -256,7 +256,7 @@ public sealed class Clinical04PrescriptionColumnsSection
         container
             .BorderTop(border)
             .Padding(2, Mm)
-            .AlignMiddle()
+            .AlignBottom()
             .Column(col =>
             {
                 col.Item().AlignCenter().Text(nameLine)

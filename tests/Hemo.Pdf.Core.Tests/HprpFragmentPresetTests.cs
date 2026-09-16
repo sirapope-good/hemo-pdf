@@ -68,6 +68,27 @@ public class HprpFragmentPresetTests
     }
 
     [Fact]
+    public void Store_LoadsPrescriptionSignDuo()
+    {
+        var options = Options.Create(new HprpTemplateOptions
+        {
+            RootPath = HprpTestAssets.TemplatesRoot(),
+            PackagesRootPath = Path.Combine(HprpTestAssets.TemplatesRoot(), "_no-packages"),
+        });
+        var store = new HprpFragmentPresetStore(options);
+        var frag = store.TryGet("prescription-sign-duo-v1");
+        Assert.NotNull(frag);
+        Assert.Equal(2, frag!.Elements.Count);
+        Assert.Empty(HprpFragmentValidator.Validate(frag));
+        Assert.All(frag.Elements, e =>
+        {
+            Assert.Equal(HprpDesignerElementTypes.Group, e.Type);
+            Assert.Equal(HprpDesignerBands.Footer, e.Band);
+            Assert.True(e.Box.HMm >= 32f);
+        });
+    }
+
+    [Fact]
     public void Store_LoadsSeedCopayDuo()
     {
         var options = Options.Create(new HprpTemplateOptions

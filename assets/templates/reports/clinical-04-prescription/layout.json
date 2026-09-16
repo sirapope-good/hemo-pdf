@@ -34,12 +34,13 @@
         "xMm": 0,
         "yMm": 0,
         "wMm": 102.5,
-        "hMm": 255
+        "hMm": 218
       },
       "chrome": {
         "border": "thin",
         "headerFill": "#ffffff",
-        "splitAtMm": 14
+        "splitAtMm": 14,
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -800,7 +801,7 @@
             "xMm": 0,
             "yMm": 0,
             "wMm": 102.5,
-            "hMm": 42
+            "hMm": 28
           },
           "items": [
             {
@@ -819,65 +820,6 @@
             "headerFill": "#ffffff",
             "fontSize": 7.5
           }
-        },
-        {
-          "id": "left-sig",
-          "type": "box-text",
-          "band": "content",
-          "place": "below",
-          "box": {
-            "xMm": 0,
-            "yMm": 0,
-            "wMm": 102.5,
-            "hMm": 12
-          },
-          "items": [
-            {
-              "text": "​",
-              "flex": 0.158,
-              "align": "center"
-            },
-            {
-              "bind": "$.doctorName",
-              "text": "(นพ/พญ. ........................................)",
-              "flex": 1,
-              "align": "center"
-            }
-          ],
-          "chrome": {
-            "border": "none",
-            "headerFill": "#ffffff",
-            "fontSize": 7.5
-          }
-        },
-        {
-          "id": "left-sig-date",
-          "type": "box-text",
-          "band": "content",
-          "place": "below",
-          "box": {
-            "xMm": 0,
-            "yMm": 0,
-            "wMm": 102.5,
-            "hMm": 8
-          },
-          "items": [
-            {
-              "text": "​",
-              "flex": 0.158,
-              "align": "center"
-            },
-            {
-              "bind": "$.doctorUpdated",
-              "flex": 1,
-              "align": "center"
-            }
-          ],
-          "chrome": {
-            "border": "none",
-            "headerFill": "#ffffff",
-            "fontSize": 7
-          }
         }
       ]
     },
@@ -892,12 +834,13 @@
         "xMm": 103.5,
         "yMm": 0,
         "wMm": 102.5,
-        "hMm": 255
+        "hMm": 218
       },
       "chrome": {
         "border": "thin",
         "headerFill": "#ffffff",
-        "splitAtMm": 14
+        "splitAtMm": 14,
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -1485,7 +1428,7 @@
             "xMm": 0,
             "yMm": 0,
             "wMm": 102.5,
-            "hMm": 48
+            "hMm": 55
           },
           "items": [
             {
@@ -1504,17 +1447,67 @@
             "headerFill": "#ffffff",
             "fontSize": 7.5
           }
-        },
+        }
+      ]
+    },
+    {
+      "id": "sign-left",
+      "type": "group",
+      "direction": "column",
+      "band": "footer",
+      "place": "below",
+      "manualWidth": true,
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 102.5,
+        "hMm": 36
+      },
+      "chrome": {
+        "border": "thin",
+        "headerFill": "#ffffff",
+        "splitAtMm": 14
+      },
+      "children": [
         {
-          "id": "right-sig",
+          "id": "sign-left-space",
           "type": "box-text",
-          "band": "content",
+          "band": "footer",
           "place": "below",
           "box": {
             "xMm": 0,
             "yMm": 0,
             "wMm": 102.5,
-            "hMm": 12
+            "hMm": 20
+          },
+          "items": [
+            {
+              "text": "​",
+              "flex": 0.158,
+              "align": "center"
+            },
+            {
+              "text": "​",
+              "flex": 1,
+              "align": "center"
+            }
+          ],
+          "chrome": {
+            "border": "none",
+            "headerFill": "#ffffff",
+            "fontSize": 7.5
+          }
+        },
+        {
+          "id": "sign-left-name",
+          "type": "box-text",
+          "band": "footer",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 102.5,
+            "hMm": 9
           },
           "items": [
             {
@@ -1536,15 +1529,124 @@
           }
         },
         {
-          "id": "right-sig-date",
+          "id": "sign-left-date",
           "type": "box-text",
-          "band": "content",
+          "band": "footer",
           "place": "below",
           "box": {
             "xMm": 0,
             "yMm": 0,
             "wMm": 102.5,
-            "hMm": 8
+            "hMm": 7
+          },
+          "items": [
+            {
+              "text": "​",
+              "flex": 0.158,
+              "align": "center"
+            },
+            {
+              "bind": "$.doctorUpdated",
+              "flex": 1,
+              "align": "center"
+            }
+          ],
+          "chrome": {
+            "border": "none",
+            "headerFill": "#ffffff",
+            "fontSize": 7
+          }
+        }
+      ]
+    },
+    {
+      "id": "sign-right",
+      "type": "group",
+      "direction": "column",
+      "band": "footer",
+      "place": "beside",
+      "manualWidth": true,
+      "box": {
+        "xMm": 103.5,
+        "yMm": 0,
+        "wMm": 102.5,
+        "hMm": 36
+      },
+      "chrome": {
+        "border": "thin",
+        "headerFill": "#ffffff",
+        "splitAtMm": 14
+      },
+      "children": [
+        {
+          "id": "sign-right-space",
+          "type": "box-text",
+          "band": "footer",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 102.5,
+            "hMm": 20
+          },
+          "items": [
+            {
+              "text": "​",
+              "flex": 0.158,
+              "align": "center"
+            },
+            {
+              "text": "​",
+              "flex": 1,
+              "align": "center"
+            }
+          ],
+          "chrome": {
+            "border": "none",
+            "headerFill": "#ffffff",
+            "fontSize": 7.5
+          }
+        },
+        {
+          "id": "sign-right-name",
+          "type": "box-text",
+          "band": "footer",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 102.5,
+            "hMm": 9
+          },
+          "items": [
+            {
+              "text": "​",
+              "flex": 0.158,
+              "align": "center"
+            },
+            {
+              "bind": "$.doctorName",
+              "text": "(นพ/พญ. ........................................)",
+              "flex": 1,
+              "align": "center"
+            }
+          ],
+          "chrome": {
+            "border": "none",
+            "headerFill": "#ffffff",
+            "fontSize": 7.5
+          }
+        },
+        {
+          "id": "sign-right-date",
+          "type": "box-text",
+          "band": "footer",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 102.5,
+            "hMm": 7
           },
           "items": [
             {
