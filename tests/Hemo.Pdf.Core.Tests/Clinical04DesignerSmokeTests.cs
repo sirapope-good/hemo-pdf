@@ -114,6 +114,23 @@ public class Clinical04DesignerSmokeTests
         Assert.Equal((byte)'%', bytes[0]);
     }
 
+    [Fact]
+    public void Store_UsesUnpackedLayoutWithFooterSign()
+    {
+        var templatesRoot = HprpTestAssets.TemplatesRoot();
+        var store = new FileHprpTemplateStore(Options.Create(new HprpTemplateOptions
+        {
+            RootPath = templatesRoot,
+            PackagesRootPath = HprpTestAssets.RepoPackagesRoot(),
+        }));
+        var package = store.TryGetCached("local", ClinicalReportCatalog.Prescription);
+        Assert.NotNull(package);
+        Assert.Contains(
+            package!.Layout.Elements,
+            e => string.Equals(e.Band, "footer", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static HprpPackage LoadPackage(string templatesRoot)
     {
         var dir = Path.Combine(templatesRoot, "reports", ClinicalReportCatalog.Prescription);

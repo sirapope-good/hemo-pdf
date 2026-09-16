@@ -115,7 +115,7 @@ public class HprpPackAndStoreTests
     }
 
     [Fact]
-    public async Task Store_PrefersPackedHprpOverFolder()
+    public async Task Store_PrefersUnpackedFolderOverStaleHprp()
     {
         var temp = NewTemp("prefer");
         var templates = Path.Combine(temp, "templates");
@@ -145,8 +145,7 @@ public class HprpPackAndStoreTests
 
         store.Invalidate();
         var loaded = store.TryGetCached("local", ClinicalReportCatalog.HctEpo);
-        Assert.Equal("Hemodialysis Review Hct and EPO", loaded!.Manifest.DisplayName);
-        Assert.EndsWith(".hprp", loaded.SourcePath, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("FROM FOLDER ONLY", loaded!.Manifest.DisplayName);
     }
 
     [Fact]

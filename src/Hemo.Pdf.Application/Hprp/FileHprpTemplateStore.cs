@@ -182,6 +182,7 @@ public sealed class FileHprpTemplateStore : IHprpTemplateStore
 
     private void LoadUnpackedFolders()
     {
+        // Folder templates overwrite a stale packages/*.hprp with the same id.
         var scanRoot = ResolveScanRoot();
         if (!Directory.Exists(scanRoot))
         {
@@ -207,7 +208,7 @@ public sealed class FileHprpTemplateStore : IHprpTemplateStore
             if (!File.Exists(manifestPath))
                 continue;
 
-            TryAddPackage(() => HprpPackageReader.ReadDirectory(dir), dir, overwrite: false);
+            TryAddPackage(() => HprpPackageReader.ReadDirectory(dir), dir, overwrite: true);
         }
     }
 
@@ -223,7 +224,7 @@ public sealed class FileHprpTemplateStore : IHprpTemplateStore
                 () => HprpPackageReader.ReadDirectory(variantDir),
                 variantDir,
                 Path.GetFileName(variantDir),
-                overwrite: false);
+                overwrite: true);
         }
 
         var reportId = Path.GetFileName(reportDir);

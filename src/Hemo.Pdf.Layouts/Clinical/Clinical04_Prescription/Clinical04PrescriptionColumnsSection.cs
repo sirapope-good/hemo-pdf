@@ -99,37 +99,46 @@ public sealed class Clinical04PrescriptionColumnsSection
             lineCount = maxFit;
         var lineHeightMm = contentHeightMm / lineCount;
 
-        container.Height(blockHeightMm, Mm).Row(row =>
+        container.Height(blockHeightMm, Mm).Column(outer =>
         {
-            row.RelativeItem().Element(c => ComposeColumn(
-                c,
-                dateLabel: vm.OrderDate,
-                title: HprpLabels.Get(labels, "colPrescription", "Prescription / Review of Treatment"),
-                lines: PadLines(leftLines, lineCount, LineKind.Blank),
-                lineHeightMm,
-                headerHeightMm,
-                contentHeightMm,
-                border,
-                headerFill,
-                fontSize,
-                doctorName: vm.IsSigned ? vm.DoctorName : string.Empty,
-                doctorUpdated: vm.IsSigned ? vm.DoctorUpdated : string.Empty,
-                labels));
+            outer.Item().Height(blockHeightMm - SignatureMm, Mm).Row(row =>
+            {
+                row.RelativeItem().Element(c => ComposeColumn(
+                    c,
+                    dateLabel: vm.OrderDate,
+                    title: HprpLabels.Get(labels, "colPrescription", "Prescription / Review of Treatment"),
+                    lines: PadLines(leftLines, lineCount, LineKind.Blank),
+                    lineHeightMm,
+                    headerHeightMm,
+                    contentHeightMm,
+                    border,
+                    headerFill,
+                    fontSize,
+                    labels));
 
-            row.RelativeItem().Element(c => ComposeColumn(
-                c,
-                dateLabel: vm.OrderDate,
-                title: HprpLabels.Get(labels, "colPhysiciansOrder", "Physicians Order"),
-                lines: PadLines(rightLines, lineCount, LineKind.Blank),
-                lineHeightMm,
-                headerHeightMm,
-                contentHeightMm,
-                border,
-                headerFill,
-                fontSize,
-                doctorName: vm.IsSigned ? vm.DoctorName : string.Empty,
-                doctorUpdated: vm.IsSigned ? vm.DoctorUpdated : string.Empty,
-                labels));
+                row.RelativeItem().Element(c => ComposeColumn(
+                    c,
+                    dateLabel: vm.OrderDate,
+                    title: HprpLabels.Get(labels, "colPhysiciansOrder", "Physicians Order"),
+                    lines: PadLines(rightLines, lineCount, LineKind.Blank),
+                    lineHeightMm,
+                    headerHeightMm,
+                    contentHeightMm,
+                    border,
+                    headerFill,
+                    fontSize,
+                    labels));
+            });
+
+            var doctorName = vm.IsSigned ? vm.DoctorName : string.Empty;
+            var doctorUpdated = vm.IsSigned ? vm.DoctorUpdated : string.Empty;
+            outer.Item().Height(SignatureMm, Mm).Row(row =>
+            {
+                row.RelativeItem().Element(c =>
+                    ComposeSignature(c, doctorName, doctorUpdated, border, fontSize, labels));
+                row.RelativeItem().Element(c =>
+                    ComposeSignature(c, doctorName, doctorUpdated, border, fontSize, labels));
+            });
         });
     }
 
@@ -144,8 +153,6 @@ public sealed class Clinical04PrescriptionColumnsSection
         float border,
         string headerFill,
         float fontSize,
-        string doctorName,
-        string doctorUpdated,
         IReadOnlyDictionary<string, string>? labels)
     {
         container.Border(border).Column(col =>
@@ -155,9 +162,6 @@ public sealed class Clinical04PrescriptionColumnsSection
 
             col.Item().Height(contentHeightMm, Mm).Element(c =>
                 ComposeBody(c, dateLabel, lines, lineHeightMm, contentHeightMm, border, fontSize));
-
-            col.Item().Height(SignatureMm, Mm).Element(c =>
-                ComposeSignature(c, doctorName, doctorUpdated, border, fontSize, labels));
         });
     }
 
@@ -254,26 +258,31 @@ public sealed class Clinical04PrescriptionColumnsSection
             : doctorName.Trim();
 
         container
-            .BorderTop(border)
-            .Padding(2, Mm)
-            .AlignBottom()
-            .Column(col =>
+            .Border(border)
+            .Row(row =>
             {
-                col.Item().AlignCenter().Text(nameLine)
-                    .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
-                    .FontSize(fontSize);
-                if (!string.IsNullOrWhiteSpace(doctorUpdated))
-                {
-                    col.Item().AlignCenter().Text(doctorUpdated)
-                        .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
-                        .FontSize(Math.Max(fontSize - 1f, 6f));
-                }
-                else
-                {
-                    col.Item().AlignCenter().Text("........................................")
-                        .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
-                        .FontSize(fontSize);
-                }
+                row.ConstantItem(DateStripMm, Mm).BorderRight(border);
+                row.RelativeItem()
+                    .Padding(2, Mm)
+                    .AlignBottom()
+                    .Column(col =>
+                    {
+                        col.Item().AlignCenter().Text(nameLine)
+                            .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
+                            .FontSize(fontSize);
+                        if (!string.IsNullOrWhiteSpace(doctorUpdated))
+                        {
+                            col.Item().AlignCenter().Text(doctorUpdated)
+                                .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
+                                .FontSize(Math.Max(fontSize - 1f, 6f));
+                        }
+                        else
+                        {
+                            col.Item().AlignCenter().Text("........................................")
+                                .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
+                                .FontSize(fontSize);
+                        }
+                    });
             });
     }
 
