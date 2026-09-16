@@ -2,6 +2,7 @@ namespace Hemo.Pdf.Core.Models.Preview;
 
 public sealed class LabelValue
 {
+    public string Key { get; init; } = "";
     public string Label { get; init; } = "";
     public string Value { get; init; } = "";
 

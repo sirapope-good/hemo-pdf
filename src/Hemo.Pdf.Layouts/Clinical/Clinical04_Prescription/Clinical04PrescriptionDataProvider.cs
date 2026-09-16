@@ -47,6 +47,7 @@ public sealed class Clinical04PrescriptionDataProvider : IReportDataProvider
             DialysisFields = (wire.DialysisFields ?? [])
                 .Select(f => new LabelValue
                 {
+                    Key = f.Key ?? string.Empty,
                     Label = f.Label ?? string.Empty,
                     Value = f.Value ?? string.Empty,
                     Indent = f.Indent,
@@ -108,6 +109,7 @@ public sealed class Clinical04PrescriptionDataProvider : IReportDataProvider
 
     private sealed class Clinical04FieldWire
     {
+        public string? Key { get; set; }
         public string? Label { get; set; }
         public string? Value { get; set; }
         public int Indent { get; set; }

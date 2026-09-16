@@ -35,7 +35,35 @@ public sealed class Clinical04PrescriptionColumnsSection
         CheckItem,
     }
 
-    private readonly record struct ContentLine(string Text, LineKind Kind, int Indent = 0);
+    private readonly record struct ContentLine(string Label, string Value, LineKind Kind, int Indent = 0);
+
+    private static string FormatLine(ContentLine line)
+    {
+        var label = line.Label ?? string.Empty;
+        var value = line.Value ?? string.Empty;
+        if (line.Kind == LineKind.Section)
+            return label;
+        if (line.Kind == LineKind.CheckItem)
+        {
+            var body = string.IsNullOrWhiteSpace(value) ? label : $"{label}  {value}";
+            return string.IsNullOrWhiteSpace(body) ? "☐" : "☐  " + body;
+        }
+
+        if (line.Kind == LineKind.Blank || (label.Length == 0 && value.Length == 0))
+            return "........................";
+
+        if (LooksLikeOptionMarks(label))
+            return label;
+
+        if (label.Length == 0)
+            return value;
+        if (value.Length == 0)
+            return $"{label}  ........................";
+        return $"{label}  {value}";
+    }
+
+    private static bool LooksLikeOptionMarks(string label) =>
+        label.Contains('○') || label.Contains('●') || label.Contains("( )") || label.Contains("(●)");
 
     public void Compose(
         IContainer container,
@@ -64,8 +92,11 @@ public sealed class Clinical04PrescriptionColumnsSection
 
         var leftLines = BuildDialysisLines(vm.DialysisFields);
         var rightLines = BuildMedicineLines(vm.MedicinePrescriptionLines, vm.MedHistoryLines, labels);
-        var lineCount = Math.Max(Math.Max(leftLines.Count, rightLines.Count), MinEmptyLines);
-        // Fit exactly into the content band so blank prints still fill the page.
+        var maxFit = Math.Max(4, (int)Math.Floor(contentHeightMm / MinLineMm));
+        var natural = Math.Max(leftLines.Count, rightLines.Count);
+        var lineCount = Math.Min(maxFit, Math.Max(natural, MinEmptyLines));
+        if (natural > maxFit)
+            lineCount = maxFit;
         var lineHeightMm = contentHeightMm / lineCount;
 
         container.Height(blockHeightMm, Mm).Row(row =>
@@ -187,11 +218,7 @@ public sealed class Clinical04PrescriptionColumnsSection
                 for (var i = 0; i < lines.Count; i++)
                 {
                     var line = lines[i];
-                    var display = line.Kind switch
-                    {
-                        LineKind.CheckItem => "☐  " + line.Text,
-                        _ => line.Text,
-                    };
+                    var display = FormatLine(line);
                     // Last line absorbs float remainder so sum == parent Height exactly.
                     var h = i == lines.Count - 1
                         ? Math.Max(contentHeightMm - usedMm, MinLineMm)
@@ -224,8 +251,7 @@ public sealed class Clinical04PrescriptionColumnsSection
     {
         var nameLine = string.IsNullOrWhiteSpace(doctorName)
             ? HprpLabels.Get(labels, "doctorSignatureBlank", "(นพ/พญ. ........................................)")
-            : HprpLabels.Get(labels, "doctorSignatureNamed", "(นพ/พญ. {0})")
-                .Replace("{0}", doctorName.Trim(), StringComparison.Ordinal);
+            : doctorName.Trim();
 
         container
             .BorderTop(border)
@@ -261,15 +287,7 @@ public sealed class Clinical04PrescriptionColumnsSection
             if (label.Length == 0 && value.Length == 0)
                 continue;
 
-            string text;
-            if (label.Length == 0)
-                text = value;
-            else if (value.Length == 0)
-                text = label;
-            else
-                text = $"{label} {value}";
-
-            lines.Add(new ContentLine(text, LineKind.Text, Math.Max(field.Indent, 0)));
+            lines.Add(new ContentLine(label, value, LineKind.Text, Math.Max(field.Indent, 0)));
         }
 
         return lines;
@@ -284,25 +302,23 @@ public sealed class Clinical04PrescriptionColumnsSection
         var presc = (prescription ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
         var hist = (history ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Select(s => s.Trim()).ToList();
 
-        if (presc.Count > 0)
-        {
-            lines.Add(new ContentLine(
-                HprpLabels.Get(labels, "sectionMedPresc", "Medication"),
-                LineKind.Section));
-            foreach (var item in presc)
-                lines.Add(new ContentLine(item, LineKind.CheckItem));
-        }
+        lines.Add(new ContentLine(
+            HprpLabels.Get(labels, "sectionMedPresc", "Medication"),
+            string.Empty,
+            LineKind.Section));
+        foreach (var item in presc)
+            lines.Add(new ContentLine(item, string.Empty, LineKind.CheckItem));
 
-        if (hist.Count > 0)
-        {
-            if (lines.Count > 0)
-                lines.Add(new ContentLine(string.Empty, LineKind.Blank));
-            lines.Add(new ContentLine(
-                HprpLabels.Get(labels, "sectionMedHist", "Medication History"),
-                LineKind.Section));
-            foreach (var item in hist)
-                lines.Add(new ContentLine(item, LineKind.Text));
-        }
+        if (presc.Count == 0)
+            lines.Add(new ContentLine(string.Empty, string.Empty, LineKind.CheckItem));
+
+        lines.Add(new ContentLine(string.Empty, string.Empty, LineKind.Blank));
+        lines.Add(new ContentLine(
+            HprpLabels.Get(labels, "sectionMedHist", "Medication History"),
+            string.Empty,
+            LineKind.Section));
+        foreach (var item in hist)
+            lines.Add(new ContentLine(item, string.Empty, LineKind.Text));
 
         return lines;
     }
@@ -318,7 +334,7 @@ public sealed class Clinical04PrescriptionColumnsSection
         var padded = new List<ContentLine>(count);
         padded.AddRange(lines);
         while (padded.Count < count)
-            padded.Add(new ContentLine(string.Empty, blankKind));
+            padded.Add(new ContentLine(string.Empty, string.Empty, blankKind));
         return padded;
     }
 }

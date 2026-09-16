@@ -36,15 +36,15 @@ public class Clinical04PrescriptionSmokeTests
             }
           },
           "dialysisFields": [
-            { "label": "☐ HD", "value": "3 time/week Time/Wks", "indent": 0 },
-            { "label": "Duration", "value": "4H 0M Hrs.", "indent": 0 },
-            { "label": "Vascular Access", "value": "", "indent": 0 },
-            { "label": "● Lt    ○ Rt", "value": "", "indent": 1 },
-            { "label": "(●) Avf  ( ) Avg  ( ) Double Lumen  ( ) Permanent Catheter", "value": "", "indent": 2 },
-            { "label": "☐ Dry Weight", "value": "62.5 kg", "indent": 0 },
-            { "label": "☐ Anticoagulant", "value": "", "indent": 0 },
-            { "label": "( ) Non Heparin    (●) Heparin", "value": "Heparin", "indent": 1 },
-            { "label": "Loading", "value": "1000 unit", "indent": 3 }
+            { "key": "hd", "label": "☐ HD", "value": "3 Time/Wks", "indent": 0 },
+            { "key": "duration", "label": "Duration", "value": "4H 0M Hrs.", "indent": 0 },
+            { "key": "vascularAccess", "label": "Vascular Access", "value": "", "indent": 0 },
+            { "key": "accessSide", "label": "● Lt    ○ Rt", "value": "Lt", "indent": 1 },
+            { "key": "accessType", "label": "(●) Avf  ( ) Avg  ( ) Double Lumen  ( ) Permanent Catheter", "value": "Avf", "indent": 2 },
+            { "key": "dryWeight", "label": "☐ Dry Weight", "value": "62.5 kg", "indent": 0 },
+            { "key": "anticoagulant", "label": "☐ Anticoagulant", "value": "", "indent": 0 },
+            { "key": "heparinKind", "label": "( ) Non Heparin    (●) Heparin", "value": "Heparin", "indent": 1 },
+            { "key": "loading", "label": "Loading", "value": "1000 unit", "indent": 3 }
           ],
           "medicinePrescriptionLines": [
             "Eprex (IU) : 4000 IU x 1"
@@ -83,8 +83,11 @@ public class Clinical04PrescriptionSmokeTests
         Assert.Equal(Clinical04PrescriptionDataProvider.ReportTitle, vm.Title);
         Assert.Equal("Sample Patient", vm.Header.Patient.Name);
         Assert.Equal(9, vm.DialysisFields.Count);
+        Assert.Equal("hd", vm.DialysisFields[0].Key);
         Assert.Equal(1, vm.DialysisFields[3].Indent);
+        Assert.Equal("Lt", vm.DialysisFields[3].Value);
         Assert.Equal(2, vm.DialysisFields[4].Indent);
+        Assert.Equal("Avf", vm.DialysisFields[4].Value);
         Assert.Equal(3, vm.DialysisFields[8].Indent);
         Assert.Single(vm.MedicinePrescriptionLines);
         Assert.Single(vm.MedHistoryLines);

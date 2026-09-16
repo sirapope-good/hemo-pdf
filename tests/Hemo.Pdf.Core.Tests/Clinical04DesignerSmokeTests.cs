@@ -42,7 +42,11 @@ public class Clinical04DesignerSmokeTests
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
-                && e.Children is { Count: > 0 });
+                && e.Children is { Count: > 0 }
+                && e.Children.Any(c =>
+                    c.Segments?.Any(s =>
+                        s.Bind != null
+                        && s.Bind.Contains("$.dialysis.", StringComparison.Ordinal)) == true));
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, "group", StringComparison.OrdinalIgnoreCase)
