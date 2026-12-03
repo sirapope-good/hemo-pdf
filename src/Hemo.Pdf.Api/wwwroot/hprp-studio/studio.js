@@ -2058,7 +2058,9 @@ async function save() {
   else renderDesigner();
   const fill = firstFileHeaderFill(state.draft.layout);
   setStatus(
-    "Packed " + result.outputPath + (fill ? " · headerFill " + fill : " · headerFill uses tenant branding"),
+    "Saved " + result.outputPath
+      + (result.packagePath ? " · packed " + result.packagePath : "")
+      + (fill ? " · headerFill " + fill : " · headerFill uses tenant branding"),
     "ok"
   );
   await loadList();

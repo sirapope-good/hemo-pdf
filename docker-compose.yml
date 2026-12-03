@@ -28,7 +28,8 @@ services:
       HemoPdf__CorsOrigins__6: "http://127.0.0.1:5090"
     volumes:
       - ./assets/branding:/app/assets/branding
-      - ./assets/templates:/app/assets/templates:ro
+      # Read-write: Studio Save writes the unpacked template folder (the loader's source of truth).
+      - ./assets/templates:/app/assets/templates
       - ./packages:/app/packages
       # Live Studio JS/CSS without rebuild (parity fixes land immediately).
       - ./src/Hemo.Pdf.Api/wwwroot:/app/wwwroot

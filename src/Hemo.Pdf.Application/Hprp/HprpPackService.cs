@@ -1,3 +1,7 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Hemo.Pdf.Core.Exceptions;
 using Hemo.Pdf.Core.Hprp;
 using Microsoft.Extensions.Options;
 
@@ -10,8 +14,29 @@ public sealed class HprpPackResult
     public required string OutputPath { get; init; }
 }
 
+/// <summary>Result of a Studio Save: the source folder (what the loader reads) plus the derived packed copy.</summary>
+public sealed class HprpSaveResult
+{
+    public required string TemplateId { get; init; }
+    public required string Variant { get; init; }
+
+    /// <summary>Unpacked template folder that was written (single source of truth).</summary>
+    public required string OutputPath { get; init; }
+
+    /// <summary>Derived <c>packages/*.hprp</c> regenerated from the same package.</summary>
+    public required string PackagePath { get; init; }
+}
+
 public sealed class HprpPackService
 {
+    private static readonly Regex SafeSegment = new("^[A-Za-z0-9][A-Za-z0-9_-]*$", RegexOptions.CultureInvariant);
+
+    private static readonly JsonSerializerOptions SourceJsonOptions = new(HprpJson.Options)
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     private readonly HprpTemplateOptions _options;
     private readonly IHprpTemplateStore _store;
 
@@ -169,6 +194,97 @@ public sealed class HprpPackService
         return packed;
     }
 
+    /// <summary>
+    /// Studio Save. Writes the package to the unpacked template folder the loader reads
+    /// (<c>reports/{id}</c> or <c>reports/{id}/variants/{variant}</c>), then regenerates the
+    /// packed <c>packages/*.hprp</c> copy so both stay in sync.
+    /// </summary>
+    public async Task<HprpSaveResult> SaveToSourceAsync(
+        HprpPackage package,
+        string? variant,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(package);
+        var validation = HprpValidator.Validate(package);
+        if (!validation.IsValid)
+        {
+            throw new InvalidOperationException(
+                "Invalid .hprp package: " + string.Join(" ", validation.Errors));
+        }
+
+        var templateId = package.Manifest.Id?.Trim() ?? "";
+        EnsureSafeSegment(templateId, "templateId");
+        var normalizedVariant = HprpTemplatePaths.NormalizeVariant(
+            string.IsNullOrWhiteSpace(variant) ? package.Manifest.Variant : variant);
+        EnsureSafeSegment(normalizedVariant, "variant");
+
+        var (targetDir, includeVariantSegment) = ResolveSourceDirectory(templateId, normalizedVariant);
+        Directory.CreateDirectory(targetDir);
+        WriteSourceFiles(targetDir, package);
+
+        var packageResult = await WritePackageAsync(
+            package,
+            PackageOutputPath(templateId, normalizedVariant, includeVariantSegment),
+            cancellationToken);
+        _store.Invalidate();
+
+        return new HprpSaveResult
+        {
+            TemplateId = templateId,
+            Variant = normalizedVariant,
+            OutputPath = targetDir,
+            PackagePath = packageResult.OutputPath,
+        };
+    }
+
+    /// <summary>
+    /// Source folder for a template/variant. Reports that already use <c>variants/</c> keep it;
+    /// single-folder reports save the default variant in place. A new report gets a single folder
+    /// for <c>default</c>, or <c>variants/{variant}</c> otherwise.
+    /// </summary>
+    public (string Directory, bool IncludeVariantSegment) ResolveSourceDirectory(
+        string templateId,
+        string? variant)
+    {
+        EnsureSafeSegment(templateId, "templateId");
+        var normalizedVariant = HprpTemplatePaths.NormalizeVariant(variant);
+        EnsureSafeSegment(normalizedVariant, "variant");
+
+        var reportsRoot = Path.GetFullPath(HprpTemplatePaths.ReportsRoot(TemplatesRoot));
+        var reportDir = Path.GetFullPath(Path.Combine(reportsRoot, templateId));
+        var variantsDir = Path.Combine(reportDir, HprpTemplatePaths.VariantsFolder);
+
+        string target;
+        bool includeVariant;
+        if (Directory.Exists(variantsDir))
+        {
+            target = Path.Combine(variantsDir, normalizedVariant);
+            includeVariant = true;
+        }
+        else if (HprpTemplatePaths.IsDefaultVariant(normalizedVariant))
+        {
+            target = reportDir;
+            includeVariant = false;
+        }
+        else if (File.Exists(Path.Combine(reportDir, HprpPackageReader.ManifestFileName)))
+        {
+            throw new PdfGenerationBadRequestException(
+                $"Template '{templateId}' is a single-folder report; saving variant '{normalizedVariant}' "
+                + "requires moving it to variants/ first.");
+        }
+        else
+        {
+            target = Path.Combine(variantsDir, normalizedVariant);
+            includeVariant = true;
+        }
+
+        target = Path.GetFullPath(target);
+        if (!target.StartsWith(reportsRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new PdfGenerationBadRequestException("Refusing to write outside the templates reports folder.");
+
+        return (target, includeVariant);
+    }
+
     public void Unpack(string zipPath, string targetDir)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(zipPath);
@@ -235,6 +351,40 @@ public sealed class HprpPackService
             throw new InvalidOperationException($"Output must use {HprpEngine.FileExtension}.");
         if (new FileInfo(fullPath).Exists && new FileInfo(fullPath).Length > HprpEngine.MaxPackageBytes)
             throw new InvalidOperationException($"Existing package exceeds {HprpEngine.MaxPackageBytes} bytes.");
+    }
+
+    private static void WriteSourceFiles(string targetDir, HprpPackage package)
+    {
+        WriteSourceJson(Path.Combine(targetDir, HprpPackageReader.ManifestFileName), package.Manifest);
+        WriteSourceJson(Path.Combine(targetDir, HprpPackageReader.LayoutFileName), package.Layout);
+
+        var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (language, labels) in package.LabelsByLanguage)
+        {
+            EnsureSafeSegment(language, "label language");
+            var fileName = $"labels.{language}.json";
+            keep.Add(fileName);
+            WriteSourceJson(Path.Combine(targetDir, fileName), labels);
+        }
+
+        // Labels removed in Studio must not reappear from a stale file on the next load.
+        foreach (var file in Directory.GetFiles(targetDir, "labels.*.json"))
+        {
+            if (!keep.Contains(Path.GetFileName(file)))
+                File.Delete(file);
+        }
+    }
+
+    private static void WriteSourceJson<T>(string path, T value)
+    {
+        var json = JsonSerializer.Serialize(value, SourceJsonOptions);
+        File.WriteAllText(path, json + "\n", new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+    }
+
+    private static void EnsureSafeSegment(string value, string name)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !SafeSegment.IsMatch(value))
+            throw new PdfGenerationBadRequestException($"Invalid {name}: '{value}'.");
     }
 
     private static void WriteJson<T>(string path, T value)

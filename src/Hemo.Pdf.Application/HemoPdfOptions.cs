@@ -16,10 +16,16 @@ public sealed class HemoPdfOptions
     /// <summary>Root of unpacked HPRP templates (<c>reports/{id}/</c> and <c>reports/{id}/variants/</c>).</summary>
     public string TemplatesRootPath { get; set; } = "assets/templates";
 
-    /// <summary>Packed <c>.hprp</c> files (<c>{id}.hprp</c> / <c>{id}.{variant}.hprp</c>). Scanned before unpacked JSON.</summary>
+    /// <summary>
+    /// Packed <c>.hprp</c> files (<c>{id}.hprp</c> / <c>{id}.{variant}.hprp</c>). Scanned first; an unpacked
+    /// folder with the same id/variant overrides the packed copy.
+    /// </summary>
     public string PackagesRootPath { get; set; } = "packages";
 
-    /// <summary>When true, HPRP Studio may write packed files. Defaults on in Development.</summary>
+    /// <summary>
+    /// When true, HPRP Studio Save writes the unpacked template folder under <see cref="TemplatesRootPath"/>
+    /// and regenerates the packed copy under packages/. Defaults on in Development.
+    /// </summary>
     public bool EnableHprpStudioWrite { get; set; }
 
     public JwtOptions Jwt { get; set; } = new();

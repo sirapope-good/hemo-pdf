@@ -264,19 +264,10 @@ public sealed class HprpStudioController : ControllerBase
         if (!validation.IsValid)
             return BadRequest(new { errors = validation.Errors });
 
-        var includeVariant = ShouldUseVariantFileName(templateId, resolvedVariant);
-        var output = _pack.PackageOutputPath(templateId, resolvedVariant, includeVariant);
-        var result = await _pack.WritePackageAsync(package, output, cancellationToken);
+        // Single source of truth: write the unpacked folder the store loads (folder wins over
+        // packages/*.hprp), then regenerate the packed copy from the same package.
+        var result = await _pack.SaveToSourceAsync(package, resolvedVariant, cancellationToken);
         return Ok(result);
-    }
-
-    private bool ShouldUseVariantFileName(string templateId, string? variant)
-    {
-        if (!HprpTemplatePaths.IsDefaultVariant(variant))
-            return true;
-
-        var withVariant = _pack.PackageOutputPath(templateId, variant, includeVariantSegment: true);
-        return System.IO.File.Exists(withVariant);
     }
 
     [HttpGet("packages/{templateId}/samples")]

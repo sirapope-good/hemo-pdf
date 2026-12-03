@@ -6,10 +6,10 @@ See also: [PDF-REPORT-SYSTEM.md §6](../.cursor/docs/PDF-REPORT-SYSTEM.md) (main
 
 ## Package layout
 
-Runtime composition prefers packed files in `packages/`, then falls back to unpacked JSON.
+Runtime loads packed files in `packages/` first, then the unpacked folders in `assets/templates/reports/`. **An unpacked folder overrides a packed file with the same id/variant**, so the folder is the single source of truth; `packages/` is a derived artifact.
 
 ```
-packages/                         # SoT for packed .hprp (scanned first)
+packages/                         # derived packed .hprp (scanned first, overridden by folders)
   clinical-01-hct-epo.hprp
   clinical-03-hemodialysis-record.default.hprp
   clinical-03-hemodialysis-record.rama.hprp
@@ -18,7 +18,7 @@ packages/                         # SoT for packed .hprp (scanned first)
 assets/templates/
   schema/                 # JSON schema
   _shared/                # copy-paste layout reference (not loaded)
-  reports/                # unpacked source + fallback
+  reports/                # unpacked source of truth (wins over packages/)
     clinical-01-hct-epo/
       manifest.json
       layout.json
@@ -32,10 +32,23 @@ assets/templates/
 
 - `packages/{id}.hprp` → single-package report (ZIP of the JSON files)
 - `packages/{id}.{variant}.hprp` → hospital layout of the same report
-- `reports/{id}/` remains the editable source; HPRP Studio / `POST /api/hprp/pack-from-templates` regenerates `packages/`
+- `reports/{id}/` is the editable source. Studio **Save** writes it (and regenerates the matching `packages/` file); `POST /api/hprp/pack-from-templates` regenerates all of `packages/`
 - Scan of unpacked folders skips `schema`, `_shared`, `tenants`
 
-Changing `layout.json` / labels in the unpacked folder does **not** require a C# rebuild, but **does not affect runtime** until you pack again (packed files win). Rebuild C# only when adding a widget id or a new `layoutKind`.
+Changing `layout.json` / labels in the unpacked folder does **not** require a C# rebuild and takes effect on the next load (the store watches file timestamps). Re-pack to keep `packages/` in sync for distribution. Rebuild C# only when adding a widget id or a new `layoutKind`.
+
+**Where Save writes** (`PUT /api/hprp/packages/{id}?variant=`):
+
+| Report shape | Variant | Folder written |
+|---|---|---|
+| has `variants/` | any | `reports/{id}/variants/{variant}/` |
+| single folder | `default` | `reports/{id}/` |
+| single folder | other | rejected (400) — move the report to `variants/` first |
+| new id | `default` / other | `reports/{id}/` / `reports/{id}/variants/{variant}/` |
+
+Save writes `manifest.json`, `layout.json` and `labels.{lang}.json` (indented, UTF-8), removes `labels.*.json` no longer in the package, leaves other files (e.g. `sample.json`) untouched, then writes `packages/{id}[.variant].hprp`. The response has `outputPath` (folder) and `packagePath` (packed copy). The first Save of a hand-written folder may reformat JSON and add default fields.
+
+**Path resolution:** relative `TemplatesRootPath` / `PackagesRootPath` resolve against the repo root first when `Hemo.Pdf.sln` is found above the working or app directory (`dotnet run`, tests), so Studio never reads the stale copy under `bin/`. In Docker (`/app`, no solution file) the configured absolute paths are used; `docker-compose.yml` mounts `assets/templates` read-write so Save can write it (recreate the container after changing the mount).
 
 Open **HPRP Studio** (Visual Designer) at `http://localhost:5090/` or `http://localhost:5090/hprp-studio/` (Development). Use Bearer `dev` with mock auth. Writes require `HemoPdf:EnableHprpStudioWrite=true`.
 
@@ -117,7 +130,7 @@ Hemosheet **Place beside stays off** — sections remain a vertical stack.
 
 | Studio button | Writes / action |
 |---------------|-----------------|
-| **Save and pack** | Editor draft → `packages/{id}.hprp` |
+| **Save and pack** | Editor draft → `reports/{id}[/variants/{v}]/` + regenerated `packages/{id}[.variant].hprp` |
 | **Pack this from disk** | `assets/templates/reports/{id}/` → that `.hprp`, then reloads the editor |
 | **Pack all from disk** | every unpacked report folder → `packages/` |
 | **Export .hprp** | Download validated draft ZIP (does not write server disk) |
@@ -390,9 +403,9 @@ Resolve order: packed `.hprp` → unpacked folder → `HprpCatalog.TryGetDefinit
 | `GET` | `/api/templates/{id}?variant=` | Manifest for that variant |
 | `POST` / `DELETE` | `/api/templates/{id}` | **410 Gone** — tenant uploads disabled |
 | `GET` | `/api/hprp/catalog` | Widget / adapter / entryMode lists for Studio |
-| `GET` | `/api/hprp/packages` | Cached packages (packed + folder fallback) |
+| `GET` | `/api/hprp/packages` | Cached packages (packed, overridden by folders) |
 | `GET` | `/api/hprp/packages/{id}?variant=` | Full manifest + layout + labels |
-| `PUT` | `/api/hprp/packages/{id}` | Validate and write `packages/{id}[.variant].hprp` (Studio write flag) |
+| `PUT` | `/api/hprp/packages/{id}` | Validate, write the unpacked folder (source of truth), then `packages/{id}[.variant].hprp` (Studio write flag) |
 | `POST` | `/api/hprp/validate` | Dry-run `HprpValidator` |
 | `POST` | `/api/hprp/pack-from-templates` | Pack every unpacked report into `packages/` |
 | `POST` | `/api/hprp/pack-from-templates/{id}` | Pack one report (all variants) |
@@ -403,7 +416,7 @@ Config:
 
 - `HemoPdf:TemplatesRootPath` (default `assets/templates`)
 - `HemoPdf:PackagesRootPath` (default `packages`)
-- `HemoPdf:EnableHprpStudioWrite` (Development `true`; production `false`)
+- `HemoPdf:EnableHprpStudioWrite` (Development `true`; production `false`) — Save writes `TemplatesRootPath/reports/...` and the packed copy
 
 ### Adding a new report (after dynamic catalog)
 
@@ -415,7 +428,7 @@ Config:
 
 ```
 GeneratePdfRequest
-  → FileHprpTemplateStore (packages/*.hprp first, then reports/{id})
+  → FileHprpTemplateStore (packages/*.hprp, then reports/{id} overrides same id/variant)
   → ReportPipeline (metadata, signature guard from manifest)
   → Renderer factory
       Form (04,06,07,10-16): ClinicalDefaultDataProvider → HprpBinder → ReportBlock[]

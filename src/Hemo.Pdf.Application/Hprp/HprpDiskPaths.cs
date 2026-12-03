@@ -4,6 +4,12 @@ namespace Hemo.Pdf.Application.Hprp;
 
 internal static class HprpDiskPaths
 {
+    /// <summary>
+    /// Resolves a relative template/package path. When running from a source checkout
+    /// (<c>Hemo.Pdf.sln</c> found above CWD or the app base directory, e.g. <c>dotnet run</c>
+    /// or tests), the repo copy wins over the build-output copy under <c>bin/</c>, so the
+    /// loader reads the same files Studio Save writes. Containers (no solution file) are unchanged.
+    /// </summary>
     public static string ResolveExistingOrConfigured(string configuredPath)
     {
         if (string.IsNullOrWhiteSpace(configuredPath))
@@ -39,9 +45,17 @@ internal static class HprpDiskPaths
             : resolved;
     }
 
-    private static string[] Candidates(string configuredPath) =>
-    [
-        Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, configuredPath)),
-        Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), configuredPath)),
-    ];
+    private static string[] Candidates(string configuredPath)
+    {
+        var candidates = new List<string>(3);
+        var repo = HprpTemplatePaths.FindRepoRoot(
+            Directory.GetCurrentDirectory(),
+            AppContext.BaseDirectory);
+        if (!string.IsNullOrWhiteSpace(repo))
+            candidates.Add(Path.GetFullPath(Path.Combine(repo, configuredPath)));
+
+        candidates.Add(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, configuredPath)));
+        candidates.Add(Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), configuredPath)));
+        return candidates.ToArray();
+    }
 }
