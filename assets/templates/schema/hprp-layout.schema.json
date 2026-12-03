@@ -13,7 +13,13 @@
         "marginMm": { "type": "number", "minimum": 0, "maximum": 80 },
         "margin": { "$ref": "#/$defs/sides" },
         "spacingMm": { "type": "number", "minimum": 0, "maximum": 80 },
-        "fontSize": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 48 }
+        "fontSize": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 48 },
+        "spacingMode": { "type": "string", "enum": ["margin", "custom", "none"] },
+        "spacingBelowMm": { "type": "number", "minimum": 0, "maximum": 80 },
+        "spacingBesideMm": { "type": "number", "minimum": 0, "maximum": 80 },
+        "orientation": { "type": "string", "enum": ["portrait", "landscape"] },
+        "border": { "type": "string", "enum": ["none", "thin"] },
+        "contentBorder": { "type": "string", "enum": ["none", "thin"] }
       }
     },
     "header": { "$ref": "#/$defs/node" },
@@ -24,6 +30,16 @@
     "sections": {
       "type": "array",
       "items": { "$ref": "#/$defs/section" }
+    },
+    "widgets": {
+      "type": "array",
+      "description": "layoutMode absolute only",
+      "items": { "$ref": "#/$defs/absoluteWidget" }
+    },
+    "elements": {
+      "type": "array",
+      "description": "layoutMode designer only",
+      "items": { "$ref": "#/$defs/designerElement" }
     }
   },
   "$defs": {
@@ -156,6 +172,106 @@
           "type": "array",
           "items": { "type": "number" }
         }
+      }
+    },
+    "designerElement": {
+      "type": "object",
+      "description": "layoutMode designer: one element on the A4 canvas (HprpDesignerElement). Generated from the C# model; keep in sync (HprpSchemaCoverageTests).",
+      "additionalProperties": false,
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": {
+          "type": "string",
+          "enum": [
+            "header",
+            "config-table",
+            "box-text",
+            "page-of",
+            "dense",
+            "data-grid",
+            "narrative",
+            "field-row",
+            "group"
+          ]
+        },
+        "box": { "$ref": "#/$defs/designerBox" },
+        "preset": {
+          "type": "string",
+          "description": "header preset id (library headers/…)"
+        },
+        "headerPreset": {},
+        "bottomMode": { "type": "string" },
+        "presetId": {
+          "type": "string",
+          "description": "table preset id (library tables/…); an inline tablePreset with id or columns wins"
+        },
+        "tablePreset": {},
+        "columnOverrides": { "type": "array" },
+        "bindings": { "type": "array" },
+        "widget": { "type": "string" },
+        "chrome": {},
+        "place": { "type": "string" },
+        "manualWidth": { "type": "boolean" },
+        "text": { "type": "string" },
+        "bind": { "type": "string" },
+        "items": { "type": "array" },
+        "segments": { "type": "array" },
+        "band": { "type": "string" },
+        "align": { "type": "string" },
+        "direction": { "type": "string" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/designerElement" } },
+        "omitWhenEmpty": { "type": "string" },
+        "bindRows": { "type": "string" },
+        "columnHeaders": { "type": "array", "items": { "type": "string" } },
+        "columnHeadersBind": { "type": "string" },
+        "paragraphs": { "type": "array" },
+        "bindParagraphs": { "type": "string" },
+        "libraryRef": { "$ref": "#/$defs/libraryRef" }
+      }
+    },
+    "designerBox": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "xMm": { "type": "number" },
+        "yMm": { "type": "number" },
+        "wMm": { "type": "number" },
+        "hMm": { "type": "number" }
+      }
+    },
+    "libraryRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id"],
+      "description": "Shared library item the element came from (usage tracking; fragments are copied inline).",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["tables", "headers", "fragments", "table", "header", "fragment"]
+        },
+        "id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "absoluteWidget": {
+      "type": "object",
+      "description": "layoutMode absolute: freeform mm widget (HprpAbsoluteWidget).",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": { "type": "string", "enum": ["text", "frame", "table", "dense"] },
+        "widget": { "type": "string" },
+        "xMm": { "type": "number" },
+        "yMm": { "type": "number" },
+        "wMm": { "type": "number" },
+        "hMm": { "type": "number" },
+        "zIndex": { "type": "integer" },
+        "style": {},
+        "chrome": {},
+        "columnPlan": { "type": "array" },
+        "data": {}
       }
     }
   }

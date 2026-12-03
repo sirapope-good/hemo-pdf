@@ -31,7 +31,7 @@ public class HprpTemplateDbTests
     {
         using var db = TestDb.Create(provider);
         var first = db.Migrator.Migrate();
-        Assert.Equal(new[] { 1, 2 }, first);
+        Assert.Equal(new[] { 1, 2, 3 }, first);
 
         var saved = db.Edits.Save(Global(Prescription), WithLabel(db.Seed(Prescription), "en", "doctorUpdated", "A"), "alice");
 
@@ -109,7 +109,10 @@ public class HprpTemplateDbTests
         Assert.Equal(3, r3.Revision);
         Assert.Equal(HprpRevisionActions.Revert, r3.Action);
         Assert.Equal(1, r3.SourceRevision);
-        Assert.Equal(r1.ContentSha256, r3.ContentSha256);
+        // Phase 4: a revert is a new write, so manifest.version moves on (content = r1 + bumped version).
+        Assert.NotEqual(r1.ContentSha256, r3.ContentSha256);
+        Assert.Equal(HprpPackageVersion.BumpPatch(HprpPackageVersion.FromChangeSummary(r2.ChangeSummary)),
+            HprpPackageVersion.FromChangeSummary(r3.ChangeSummary));
         Assert.StartsWith("revert to r1:", r3.ChangeSummary);
         Assert.Equal("ONE", Label(db.Layers.TryGetCached("any", Prescription), "doctorUpdated"));
 

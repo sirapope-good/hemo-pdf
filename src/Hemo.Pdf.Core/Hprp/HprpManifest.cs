@@ -26,7 +26,7 @@ public sealed class HprpManifest
     public string DisplayName { get; init; } = "";
 
     [JsonPropertyName("engineVersion")]
-    public int EngineVersion { get; init; } = HprpEngine.CurrentVersion;
+    public int EngineVersion { get; init; } = HprpEngine.DefaultManifestVersion;
 
     [JsonPropertyName("dataAdapter")]
     public string DataAdapter { get; init; } = HprpDataAdapterIds.FlattenDto;

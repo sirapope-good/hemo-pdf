@@ -156,6 +156,33 @@ public sealed class LayeredHprpTemplateStore : IHprpTemplateStore
             .ToList();
     }
 
+    /// <summary>
+    /// Every stored layer: file packages (default and variants) plus every active DB head, global and tenant
+    /// (HEM-1074 Phase 4 library usage tracking). Invalid DB revisions are skipped like at render time.
+    /// </summary>
+    public IReadOnlyList<HprpResolvedTemplate> ListAllLayers()
+    {
+        var list = new List<HprpResolvedTemplate>();
+        foreach (var package in _files.ListCachedPackages())
+        {
+            list.Add(new HprpResolvedTemplate
+            {
+                Package = package,
+                Layer = FileLayer,
+                Variant = HprpTemplatePaths.NormalizeVariant(package.Manifest.Variant),
+            });
+        }
+
+        foreach (var head in ActiveHeads())
+        {
+            var resolved = TryHead(head.Key);
+            if (resolved is not null)
+                list.Add(resolved);
+        }
+
+        return list;
+    }
+
     public bool HasTenantOverride(string tenantCode, string templateId)
     {
         var tenant = TenantCodeNormalizer.Normalize(tenantCode);

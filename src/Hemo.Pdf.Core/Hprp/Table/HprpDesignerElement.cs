@@ -210,6 +210,10 @@ public sealed class HprpDesignerElement
     [JsonPropertyName("bindParagraphs")]
     public string? BindParagraphs { get; init; }
 
+    /// <summary>Library provenance (HEM-1074 Phase 4): set when the element was inserted from the shared library.</summary>
+    [JsonPropertyName("libraryRef")]
+    public Hprp.Library.HprpLibraryRef? LibraryRef { get; init; }
+
     /// <summary>Maps designer <c>data-grid</c> onto a composition layout node for <see cref="HprpBinder"/>.</summary>
     public HprpLayoutNode ToLayoutNode() => new()
     {
@@ -261,5 +265,6 @@ public sealed class HprpDesignerElement
         ColumnHeadersBind = ColumnHeadersBind,
         Paragraphs = Paragraphs,
         BindParagraphs = BindParagraphs,
+        LibraryRef = LibraryRef,
     };
 }

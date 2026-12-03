@@ -67,6 +67,11 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<Hprp.Studio.HprpTemplateEnablementService>();
             services.AddSingleton<Hprp.Studio.HprpTenantDirectory>();
             services.AddSingleton<Hprp.Studio.HprpStudioTemplateService>();
+            // Phase 4: shared library (DB over file seeds) + portable .hprp / seed export.
+            services.AddSingleton<Hprp.Store.IHprpLibraryStore, Hprp.Store.SqlHprpLibraryStore>();
+            services.AddSingleton<Hprp.Library.IHprpLibraryOverlay, Hprp.Library.HprpLibraryHeadCache>();
+            services.AddSingleton<Hprp.Library.HprpLibraryService>();
+            services.AddSingleton<Hprp.Library.HprpPortablePackageService>();
         }
         else
         {

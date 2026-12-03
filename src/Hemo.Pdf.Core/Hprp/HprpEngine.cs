@@ -7,7 +7,17 @@ namespace Hemo.Pdf.Core.Hprp;
 /// </summary>
 public static class HprpEngine
 {
-    public const int CurrentVersion = 1;
+    /// <summary>
+    /// 2 = portable packages (HEM-1074 Phase 4): <c>library/</c> embedded presets, <c>sample.json</c> and
+    /// <c>libraryRef</c> on designer elements. Packages without those features still declare 1.
+    /// </summary>
+    public const int CurrentVersion = 2;
+
+    /// <summary>Engine version stamped on exports that embed library items (older engines refuse them).</summary>
+    public const int EmbeddedLibraryVersion = 2;
+
+    /// <summary>Default for manifests without <c>engineVersion</c> (kept at 1 so ordinary packs stay readable by older engines).</summary>
+    public const int DefaultManifestVersion = 1;
     public const int MinSupportedVersion = 1;
     public const string FileExtension = ".hprp";
 

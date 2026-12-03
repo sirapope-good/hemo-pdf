@@ -59,8 +59,79 @@ public static class HprpPackageJson
         return dto.ToPackage(sourcePath);
     }
 
+    /// <summary>Copy of <paramref name="package"/> with <c>manifest.version</c> replaced.</summary>
+    public static HprpPackage WithVersion(HprpPackage package, string version)
+    {
+        var node = JsonSerializer.SerializeToNode(HprpStudioPackageDto.FromPackage(package), Options)!.AsObject();
+        node["manifest"]!.AsObject()["version"] = version;
+        var dto = node.Deserialize<HprpStudioPackageDto>(Options)
+            ?? throw new InvalidOperationException("Could not copy the package.");
+        return dto.ToPackage(package.SourcePath);
+    }
+
     public static JsonNode? ToNode(HprpPackage? package) =>
         package is null ? null : JsonSerializer.SerializeToNode(HprpStudioPackageDto.FromPackage(package), Options);
+}
+
+/// <summary>Semantic-ish <c>major.minor.patch</c> handling for <c>manifest.version</c>.</summary>
+public static class HprpPackageVersion
+{
+    public const string Initial = "1.0.0";
+
+    public static int[] Parse(string? version)
+    {
+        var parts = (version ?? "").Trim().TrimStart('v', 'V').Split('.', StringSplitOptions.RemoveEmptyEntries);
+        var numbers = new int[3];
+        for (var i = 0; i < 3; i++)
+            numbers[i] = i < parts.Length && int.TryParse(new string(parts[i].TakeWhile(char.IsDigit).ToArray()), out var n) ? n : 0;
+        return numbers;
+    }
+
+    public static int Compare(string? a, string? b)
+    {
+        var x = Parse(a);
+        var y = Parse(b);
+        for (var i = 0; i < 3; i++)
+        {
+            var c = x[i].CompareTo(y[i]);
+            if (c != 0)
+                return c;
+        }
+
+        return 0;
+    }
+
+    public static string Max(string? a, string? b)
+    {
+        if (string.IsNullOrWhiteSpace(a))
+            return string.IsNullOrWhiteSpace(b) ? Initial : Normalize(b);
+        if (string.IsNullOrWhiteSpace(b))
+            return Normalize(a);
+        return Compare(a, b) >= 0 ? Normalize(a) : Normalize(b);
+    }
+
+    public static string BumpPatch(string? version)
+    {
+        var v = Parse(Normalize(version));
+        return $"{v[0]}.{v[1]}.{v[2] + 1}";
+    }
+
+    /// <summary>Version recorded in an edit-log summary ("…; version 1.0.3 → 1.0.4" / "…; version 1.0.0").</summary>
+    public static string? FromChangeSummary(string? summary)
+    {
+        if (string.IsNullOrEmpty(summary))
+            return null;
+        var match = System.Text.RegularExpressions.Regex.Match(summary, @"version (?:\S+ → )?(\d+\.\d+\.\d+)\s*$");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    public static string Normalize(string? version)
+    {
+        if (string.IsNullOrWhiteSpace(version))
+            return Initial;
+        var v = Parse(version);
+        return $"{v[0]}.{v[1]}.{v[2]}";
+    }
 }
 
 /// <summary>Short, human-readable diff for the edit log (what changed, not the full content).</summary>
@@ -76,7 +147,8 @@ public static class HprpChangeSummary
             return "created" + (string.IsNullOrWhiteSpace(baseline) ? "" : " (no " + baseline + ")");
 
         var parts = new List<string>();
-        var manifest = ChangedKeys(a["manifest"] as JsonObject, b["manifest"] as JsonObject);
+        // manifest.version is bumped on every write and reported separately.
+        var manifest = ChangedKeys(a["manifest"] as JsonObject, b["manifest"] as JsonObject, ignore: "version");
         if (manifest.Count > 0)
             parts.Add("manifest: " + Names(manifest));
 

@@ -21,9 +21,11 @@ public sealed class HprpHeaderPresetStore
 
     private readonly string _seedRoot;
     private readonly string _libraryRoot;
+    private readonly Library.IHprpLibraryOverlay? _overlay;
 
-    public HprpHeaderPresetStore(IOptions<HprpTemplateOptions> options)
+    public HprpHeaderPresetStore(IOptions<HprpTemplateOptions> options, Library.IHprpLibraryOverlay? overlay = null)
     {
+        _overlay = overlay;
         var templatesRoot = HprpDiskPaths.ResolveExistingOrConfigured(options.Value.RootPath);
         _seedRoot = HprpTemplatePaths.HeaderPresetsRoot(templatesRoot);
         _libraryRoot = HprpTemplatePaths.LibraryHeadersRoot(
@@ -32,20 +34,70 @@ public sealed class HprpHeaderPresetStore
 
     public string LibraryRoot => _libraryRoot;
 
+    /// <summary>Picker list: file seeds, then the shared library DB (active items replace, archived hide).</summary>
     public IReadOnlyList<HprpHeaderPreset> ListAll()
+    {
+        var map = FileMap();
+        Library.HprpLibraryOverlayMerge.ApplyActive(map, _overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Headers, ParseDb);
+        return Sorted(map);
+    }
+
+    /// <summary>File seeds only (<c>assets/templates/presets</c> overridden by <c>packages/library</c>).</summary>
+    public IReadOnlyList<HprpHeaderPreset> ListFiles() => Sorted(FileMap());
+
+    /// <summary>File path a preset id is read from when no DB item exists (library file wins over seed).</summary>
+    public string? FileSourcePath(string presetId)
+    {
+        if (string.IsNullOrWhiteSpace(presetId))
+            return null;
+        var id = CanonicalId(presetId.Trim());
+        var libraryPath = Path.Combine(_libraryRoot, id + ".json");
+        if (File.Exists(libraryPath))
+            return libraryPath;
+        var seedPath = Path.Combine(_seedRoot, id + ".json");
+        return File.Exists(seedPath) ? seedPath : null;
+    }
+
+    private Dictionary<string, HprpHeaderPreset> FileMap()
     {
         var map = new Dictionary<string, HprpHeaderPreset>(StringComparer.OrdinalIgnoreCase);
         foreach (var preset in ReadDir(_seedRoot))
             map[CanonicalId(preset.Id)] = WithCanonicalId(preset)!;
         foreach (var preset in ReadDir(_libraryRoot))
             map[CanonicalId(preset.Id)] = WithCanonicalId(preset)!;
+        return map;
+    }
 
-        return map.Values
+    private static IReadOnlyList<HprpHeaderPreset> Sorted(Dictionary<string, HprpHeaderPreset> map) =>
+        map.Values
             .OrderBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    private static HprpHeaderPreset? ParseDb(string json)
+    {
+        try
+        {
+            return WithCanonicalId(JsonSerializer.Deserialize<HprpHeaderPreset>(json, HprpJson.Options));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public HprpHeaderPreset? TryGet(string presetId)
+    {
+        if (string.IsNullOrWhiteSpace(presetId))
+            return null;
+
+        if (Library.HprpLibraryOverlayMerge.TryGet(_overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Headers, CanonicalId(presetId.Trim()), ParseDb) is { } fromDb)
+            return fromDb;
+
+        return TryGetFile(presetId);
+    }
+
+    /// <summary>File seed lookup without the DB layer.</summary>
+    public HprpHeaderPreset? TryGetFile(string presetId)
     {
         if (string.IsNullOrWhiteSpace(presetId))
             return null;
@@ -70,9 +122,12 @@ public sealed class HprpHeaderPresetStore
         return null;
     }
 
+    /// <summary>Render lookup: like <see cref="ListAll"/> but archived DB items still resolve (soft delete).</summary>
     public IReadOnlyDictionary<string, HprpHeaderPreset> LoadDictionary()
     {
-        return ListAll().ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var map = FileMap();
+        Library.HprpLibraryOverlayMerge.ApplyAll(map, _overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Headers, ParseDb);
+        return map;
     }
 
     public async Task SaveAsync(HprpHeaderPreset preset, CancellationToken cancellationToken = default)

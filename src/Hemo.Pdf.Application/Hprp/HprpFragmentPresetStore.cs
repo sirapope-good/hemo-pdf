@@ -12,9 +12,11 @@ public sealed class HprpFragmentPresetStore
 {
     private readonly string _seedRoot;
     private readonly string _libraryRoot;
+    private readonly Library.IHprpLibraryOverlay? _overlay;
 
-    public HprpFragmentPresetStore(IOptions<HprpTemplateOptions> options)
+    public HprpFragmentPresetStore(IOptions<HprpTemplateOptions> options, Library.IHprpLibraryOverlay? overlay = null)
     {
+        _overlay = overlay;
         var templatesRoot = HprpDiskPaths.ResolveExistingOrConfigured(options.Value.RootPath);
         _seedRoot = HprpTemplatePaths.FragmentPresetsRoot(templatesRoot);
         _libraryRoot = HprpTemplatePaths.LibraryFragmentsRoot(
@@ -23,20 +25,70 @@ public sealed class HprpFragmentPresetStore
 
     public string LibraryRoot => _libraryRoot;
 
+    /// <summary>Picker list: file seeds, then the shared library DB (active items replace, archived hide).</summary>
     public IReadOnlyList<HprpFragmentPreset> ListAll()
+    {
+        var map = FileMap();
+        Library.HprpLibraryOverlayMerge.ApplyActive(map, _overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Fragments, ParseDb);
+        return Sorted(map);
+    }
+
+    /// <summary>File seeds only (<c>assets/templates/presets</c> overridden by <c>packages/library</c>).</summary>
+    public IReadOnlyList<HprpFragmentPreset> ListFiles() => Sorted(FileMap());
+
+    /// <summary>File path a preset id is read from when no DB item exists (library file wins over seed).</summary>
+    public string? FileSourcePath(string presetId)
+    {
+        if (string.IsNullOrWhiteSpace(presetId))
+            return null;
+        var id = presetId.Trim();
+        var libraryPath = Path.Combine(_libraryRoot, id + ".json");
+        if (File.Exists(libraryPath))
+            return libraryPath;
+        var seedPath = Path.Combine(_seedRoot, id + ".json");
+        return File.Exists(seedPath) ? seedPath : null;
+    }
+
+    private Dictionary<string, HprpFragmentPreset> FileMap()
     {
         var map = new Dictionary<string, HprpFragmentPreset>(StringComparer.OrdinalIgnoreCase);
         foreach (var preset in ReadDir(_seedRoot))
             map[preset.Id] = preset;
         foreach (var preset in ReadDir(_libraryRoot))
             map[preset.Id] = preset;
+        return map;
+    }
 
-        return map.Values
+    private static IReadOnlyList<HprpFragmentPreset> Sorted(Dictionary<string, HprpFragmentPreset> map) =>
+        map.Values
             .OrderBy(p => p.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    private static HprpFragmentPreset? ParseDb(string json)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<HprpFragmentPreset>(json, HprpJson.Options);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public HprpFragmentPreset? TryGet(string presetId)
+    {
+        if (string.IsNullOrWhiteSpace(presetId))
+            return null;
+
+        if (Library.HprpLibraryOverlayMerge.TryGet(_overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Fragments, presetId.Trim(), ParseDb) is { } fromDb)
+            return fromDb;
+
+        return TryGetFile(presetId);
+    }
+
+    /// <summary>File seed lookup without the DB layer.</summary>
+    public HprpFragmentPreset? TryGetFile(string presetId)
     {
         if (string.IsNullOrWhiteSpace(presetId))
             return null;
@@ -50,9 +102,12 @@ public sealed class HprpFragmentPresetStore
         return File.Exists(seedPath) ? TryReadFile(seedPath) : null;
     }
 
+    /// <summary>Render lookup: like <see cref="ListAll"/> but archived DB items still resolve (soft delete).</summary>
     public IReadOnlyDictionary<string, HprpFragmentPreset> LoadDictionary()
     {
-        return ListAll().ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var map = FileMap();
+        Library.HprpLibraryOverlayMerge.ApplyAll(map, _overlay, Hemo.Pdf.Core.Hprp.Library.HprpLibraryKinds.Fragments, ParseDb);
+        return map;
     }
 
     public async Task SaveAsync(HprpFragmentPreset preset, CancellationToken cancellationToken = default)

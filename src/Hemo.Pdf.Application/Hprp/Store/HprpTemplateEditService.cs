@@ -66,18 +66,43 @@ public sealed class HprpTemplateEditService
             throw new PdfGenerationBadRequestException("manifest.id must match the templateId.");
 
         var current = Current(key);
+        var summary = HprpChangeSummary.Describe(current?.Package, package, Baseline(key));
+        var (versioned, versionNote) = WithNextVersion(package, current?.Package);
         var revision = _revisions.Append(new HprpNewRevision
         {
             Key = key,
             Action = HprpRevisionActions.Save,
-            Content = HprpPackageJson.Serialize(package, sample ?? HprpPackageJson.ReadSample(current?.Revision?.Content)),
-            ChangeSummary = HprpChangeSummary.Describe(current?.Package, package, Baseline(key))
-                + (sample is null ? "" : "; sample data updated"),
+            Content = HprpPackageJson.Serialize(versioned, sample ?? HprpPackageJson.ReadSample(current?.Revision?.Content)),
+            ChangeSummary = summary
+                + (sample is null ? "" : "; sample data updated")
+                + versionNote,
             Note = note,
             CreatedBy = User(user),
         });
         _store.InvalidateLayer(key);
         return revision;
+    }
+
+    /// <summary>
+    /// Package version (HEM-1074 Phase 4): every DB write records a <c>manifest.version</c> higher than what
+    /// renders today. When the sent version is already higher (a deliberate bump in the editor, or an imported
+    /// .hprp / seed from a newer revision) it is kept as-is; otherwise the patch number of the current version is
+    /// bumped. Versions therefore only go up per layer, also across reverts. The first DB write of a layer starts
+    /// from the file seed / global version.
+    /// </summary>
+    public static (HprpPackage Package, string Note) WithNextVersion(HprpPackage package, HprpPackage? current)
+    {
+        if (current is null)
+        {
+            var initial = HprpPackageVersion.Max(null, package.Manifest.Version);
+            return (HprpPackageJson.WithVersion(package, initial), $"; version {initial}");
+        }
+
+        var next = HprpPackageVersion.Compare(package.Manifest.Version, current.Manifest.Version) > 0
+            ? HprpPackageVersion.Normalize(package.Manifest.Version)
+            : HprpPackageVersion.BumpPatch(current.Manifest.Version);
+        var note = $"; version {HprpPackageVersion.Normalize(current.Manifest.Version)} → {next}";
+        return (HprpPackageJson.WithVersion(package, next), note);
     }
 
     /// <summary>Restores the content of <paramref name="revisionId"/> as a new revision on the same layer.</summary>
@@ -96,13 +121,15 @@ public sealed class HprpTemplateEditService
                 $"Revision {revisionId} is not valid for this engine: " + string.Join(" ", validation.Errors));
 
         var current = Current(target.Key);
+        var (versioned, versionNote) = WithNextVersion(package, current?.Package);
         var revision = _revisions.Append(new HprpNewRevision
         {
             Key = target.Key,
             Action = HprpRevisionActions.Revert,
-            Content = target.Content,
+            Content = HprpPackageJson.Serialize(versioned, HprpPackageJson.ReadSample(target.Content)),
             SourceRevision = target.Revision,
-            ChangeSummary = $"revert to r{target.Revision}: " + HprpChangeSummary.Describe(current?.Package, package, Baseline(target.Key)),
+            ChangeSummary = $"revert to r{target.Revision}: " + HprpChangeSummary.Describe(current?.Package, package, Baseline(target.Key))
+                + versionNote,
             Note = note,
             CreatedBy = User(user),
         });

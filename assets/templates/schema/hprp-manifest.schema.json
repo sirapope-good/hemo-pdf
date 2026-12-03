@@ -13,9 +13,18 @@
       "enum": ["DefaultForm", "ThaiUrForm", "UniquePlanner"]
     },
     "layoutProfile": { "type": "string" },
-    "version": { "type": "string" },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Package version; every template DB write bumps the patch number (or keeps a higher version that was sent)."
+    },
     "displayName": { "type": "string", "minLength": 1 },
-    "engineVersion": { "type": "integer", "minimum": 1, "maximum": 1 },
+    "engineVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2,
+      "description": "1 = any engine; 2 = needs Phase 4 features (embedded library/, sample.json). Exports with embedded library items are stamped 2."
+    },
     "dataAdapter": {
       "type": "string",
       "enum": [
@@ -26,11 +35,18 @@
         "clinical-05-progress-note",
         "clinical-05-progress-note-checklist",
         "consent",
-        "medicine-preparation-round"
+        "medicine-preparation-round",
+        "clinical-04-prescription",
+        "absolute-sample"
       ]
     },
     "requiresSignature": { "type": "boolean" },
     "language": { "type": "string" },
+    "layoutMode": {
+      "type": "string",
+      "enum": ["composition", "designer", "absolute"],
+      "description": "omitted = composition (body/sections)"
+    },
     "ui": {
       "type": "object",
       "additionalProperties": false,
