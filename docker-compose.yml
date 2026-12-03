@@ -19,6 +19,9 @@ services:
       HemoPdf__PackagesRootPath: "/app/packages"
       HemoPdf__PackagesWritePath: "/app/packages"
       HemoPdf__EnableHprpStudioWrite: "true"
+      # Template DB (owned by Hemo-PDF): edited revisions + tenant overrides. assets/templates stays the seed.
+      HemoPdf__TemplateDb__Provider: "Postgres"
+      HemoPdf__TemplateDb__ConnectionString: "Host=hemo-pdf-db;Port=5432;Database=hemo_pdf;Username=hemo_pdf;Password=hemo_pdf_dev"
       HemoPdf__CorsOrigins__0: "http://localhost:4200"
       HemoPdf__CorsOrigins__1: "http://localhost:4500"
       HemoPdf__CorsOrigins__2: "http://127.0.0.1:4200"
@@ -26,10 +29,33 @@ services:
       HemoPdf__CorsOrigins__4: "http://localhost:5000"
       HemoPdf__CorsOrigins__5: "http://localhost:5090"
       HemoPdf__CorsOrigins__6: "http://127.0.0.1:5090"
+    depends_on:
+      hemo-pdf-db:
+        condition: service_healthy
     volumes:
       - ./assets/branding:/app/assets/branding
-      # Read-write: Studio Save writes the unpacked template folder (the loader's source of truth).
+      # Seed templates. Read-write is only needed when TemplateDb Provider=None (Save writes folders).
       - ./assets/templates:/app/assets/templates
       - ./packages:/app/packages
       # Live Studio JS/CSS without rebuild (parity fixes land immediately).
       - ./src/Hemo.Pdf.Api/wwwroot:/app/wwwroot
+
+  hemo-pdf-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: hemo_pdf
+      POSTGRES_USER: hemo_pdf
+      POSTGRES_PASSWORD: hemo_pdf_dev
+    # 5433 on the host so it does not clash with the Hemopro "db" container on 5432.
+    ports:
+      - "5433:5432"
+    volumes:
+      - hemo-pdf-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hemo_pdf -d hemo_pdf"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  hemo-pdf-db-data:

@@ -52,6 +52,44 @@ Save writes `manifest.json`, `layout.json` and `labels.{lang}.json` (indented, U
 
 Open **HPRP Studio** (Visual Designer) at `http://localhost:5090/` or `http://localhost:5090/hprp-studio/` (Development). Use Bearer `dev` with mock auth. Writes require `HemoPdf:EnableHprpStudioWrite=true`.
 
+## Template DB (server store, HEM-1074 Phase 2)
+
+When `HemoPdf:TemplateDb:Provider` is `Postgres` (docker-compose) or `Sqlite`, edits live in a database owned by Hemo-PDF and the files stay the **seed**:
+
+```
+render / Studio GET  →  tenant override (DB)  >  edited default/variant (DB, "global")  >  file seed (reports/ + packages/)
+```
+
+Each step is tried for the requested variant, then for `default` (same fallback as the file store). A file variant (e.g. `rama`) therefore still beats an edited `default`, while a tenant override of `rama` beats both. With `Provider=None` (default in appsettings) nothing changes: Save writes the unpacked folder as described above.
+
+**Table `hprp_template_revisions`** (append-only; the highest `revision` per layer is the head that renders):
+
+| column | meaning |
+|---|---|
+| `id` | identity, used by `GET/POST /api/hprp/revisions/{id}` |
+| `template_id`, `variant` | engine id + normalised variant (`default`, `rama`, …) |
+| `tenant_code` | `''` = global layer; otherwise the tenant override |
+| `revision` | 1..n per (template, variant, tenant); unique |
+| `action` | `save` · `revert` (content copied from `source_revision`) · `reset` (layer removed, content null) |
+| `content`, `content_sha256` | `{manifest, layout, labels}` JSON |
+| `change_summary`, `note` | auto diff (manifest/layout keys, element ids, label keys) + optional `?note=` |
+| `created_by`, `created_at` | user claim (`name`/`sub`) and UTC time |
+
+Migrations are additive and idempotent (`hprp_schema_migrations`, `IF NOT EXISTS`, Postgres advisory lock) and run at startup (`TemplateDb:AutoMigrate`). File templates are never copied into the DB, so there is no seed step and nothing to lose. Invalid DB content (e.g. newer engine) is skipped with a warning and the next layer renders. Each instance caches DB heads for `TemplateDb:CacheSeconds` (default 15); writes invalidate the writing instance immediately.
+
+**API** (writes and the edit log require the `HprpStudioAdmin` policy — a role in `HemoPdf:StudioAdminRoles`; empty = nobody; Development: `SuperAdministrator`, which the mock `Bearer dev` token carries. `Bearer dev-viewer` = no admin role, `Bearer dev:alice` = admin named alice):
+
+| Method | Route | Notes |
+|---|---|---|
+| `PUT` | `/api/hprp/packages/{id}?variant=&scope=global\|tenant&tenant=&note=` | Save → new revision. `scope=tenant` uses `tenant` or the request tenant |
+| `GET` | `/api/hprp/packages/{id}?variant=&scope=&tenant=` | scope: (empty) what renders for the tenant · `global` · `tenant` · `file`. Headers `X-Hprp-Layer`, `X-Hprp-Revision`, `X-Hprp-Revision-Id` |
+| `GET` | `/api/hprp/revisions?templateId=&variant=&tenant=&scope=&user=&from=&to=&skip=&take=` | Edit log, newest first, `{total, items}` (no content) |
+| `GET` | `/api/hprp/revisions/{id}` | One revision + its package |
+| `POST` | `/api/hprp/revisions/{id}/revert?note=` | Copies that content into a **new** revision on the same layer |
+| `POST` | `/api/hprp/packages/{id}/reset?variant=&scope=&tenant=&note=` | Removes the layer (reset revision) → falls back |
+
+Revision endpoints return `501` when the DB is disabled. Preset/library writes and `pack-from-templates` also require the admin policy (they still write files).
+
 ### Experimental: `layoutMode: absolute`
 
 Spike path (QuestPDF freeform mm) — **does not replace** composition packs.
