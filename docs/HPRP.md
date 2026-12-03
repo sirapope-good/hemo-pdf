@@ -73,11 +73,11 @@ Each step is tried for the requested variant, then for `default` (same fallback 
 | `action` | `save` · `revert` (content copied from `source_revision`) · `reset` (layer removed, content null) |
 | `content`, `content_sha256` | `{manifest, layout, labels}` JSON |
 | `change_summary`, `note` | auto diff (manifest/layout keys, element ids, label keys) + optional `?note=` |
-| `created_by`, `created_at` | user claim (`name`/`sub`) and UTC time |
+| `created_by`, `created_at` | editor user name (HemoAdmin `ClaimTypes.Name` = username) and UTC time |
 
 Migrations are additive and idempotent (`hprp_schema_migrations`, `IF NOT EXISTS`, Postgres advisory lock) and run at startup (`TemplateDb:AutoMigrate`). File templates are never copied into the DB, so there is no seed step and nothing to lose. Invalid DB content (e.g. newer engine) is skipped with a warning and the next layer renders. Each instance caches DB heads for `TemplateDb:CacheSeconds` (default 15); writes invalidate the writing instance immediately.
 
-**API** (writes and the edit log require the `HprpStudioAdmin` policy — a role in `HemoPdf:StudioAdminRoles`; empty = nobody; Development: `SuperAdministrator`, which the mock `Bearer dev` token carries. `Bearer dev-viewer` = no admin role, `Bearer dev:alice` = admin named alice):
+**API** (writes and the edit log require the `HprpStudioAdmin` policy — see *Who may write* below):
 
 | Method | Route | Notes |
 |---|---|---|
@@ -89,6 +89,21 @@ Migrations are additive and idempotent (`hprp_schema_migrations`, `IF NOT EXISTS
 | `POST` | `/api/hprp/packages/{id}/reset?variant=&scope=&tenant=&note=` | Removes the layer (reset revision) → falls back |
 
 Revision endpoints return `501` when the DB is disabled. Preset/library writes and `pack-from-templates` also require the admin policy (they still write files).
+
+### Who may write (system admin, HEM-1074 Phase 2b)
+
+The "system admin" is a **HemoAdmin platform admin**, not a Hemopro user role. Hemo-PDF accepts two bearer schemes:
+
+| Scheme | Token | Used for |
+|---|---|---|
+| `Bearer` (default) | Hemopro access token (`HemoPdf:Jwt`, requires `tenant_code`) — or the Development mock | everything; Studio/template **reads** only |
+| `HemoAdmin` | HemoAdmin.Api access token (`HemoPdf:HemoAdminJwt`): HS256, `iss = aud = Authentication:Issuer`, claims `ClaimTypes.Name` (username), `ClaimTypes.NameIdentifier` (admin id), `ClaimTypes.Role` (staff role), `Permission`; no tenant claim | `api/hprp/*` and `api/templates` only (other endpoints answer 401) |
+
+`HprpStudioAdmin` = an identity authenticated by the `HemoAdmin` scheme whose role is `PlatformAdmin` or `SuperPlatformAdmin` (the same pair as HemoAdmin's own `backend-admin-platform` policy). Hemopro tokens never qualify, whatever their role. HemoAdmin tokens are cross-tenant, so `X-Tenant-Code` (optional) selects the request tenant; `scope=tenant&tenant=` targets an override explicitly.
+
+Configuration (`HemoPdf:HemoAdminJwt`): `Issuer` (HemoAdmin `Authentication:Issuer`, e.g. `hemo-admin-local`), `Key` (HemoAdmin `Authentication:Key`, min 16 chars — supply via env `HemoPdf__HemoAdminJwt__Key` or a secret, never commit), optional `Audience` (defaults to `Issuer`). **Issuer or Key empty = scheme disabled = nobody can write** (production default). Development ships `Issuer=hemo-admin-local` with an empty key, so real HemoAdmin tokens work locally once the key is set.
+
+Development mock (`UseMockServices=true`, Development only): `Bearer dev` = mock platform admin `mock-user`, `Bearer dev:alice` = platform admin named `alice`, `Bearer dev-viewer` = ordinary user (reads only). A real HemoAdmin JWT is passed through to the `HemoAdmin` scheme, so its username is logged.
 
 ### Experimental: `layoutMode: absolute`
 
