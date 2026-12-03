@@ -88,7 +88,7 @@ Migrations are additive and idempotent (`hprp_schema_migrations`, `IF NOT EXISTS
 | `POST` | `/api/hprp/revisions/{id}/revert?note=` | Copies that content into a **new** revision on the same layer |
 | `POST` | `/api/hprp/packages/{id}/reset?variant=&scope=&tenant=&note=` | Removes the layer (reset revision) → falls back |
 
-Revision endpoints return `501` when the DB is disabled. Preset/library writes and `pack-from-templates` also require the admin policy (they still write files).
+Revision endpoints return `501` when the DB is disabled (as do the Phase 3 overview/enablement/tenant endpoints). Preset/library writes and `pack-from-templates` also require the admin policy (they still write files).
 
 ### Who may write (system admin, HEM-1074 Phase 2b)
 
@@ -104,6 +104,25 @@ The "system admin" is a **HemoAdmin platform admin**, not a Hemopro user role. H
 Configuration (`HemoPdf:HemoAdminJwt`): `Issuer` (HemoAdmin `Authentication:Issuer`, e.g. `hemo-admin-local`), `Key` (HemoAdmin `Authentication:Key`, min 16 chars — supply via env `HemoPdf__HemoAdminJwt__Key` or a secret, never commit), optional `Audience` (defaults to `Issuer`). **Issuer or Key empty = scheme disabled = nobody can write** (production default). Development ships `Issuer=hemo-admin-local` with an empty key, so real HemoAdmin tokens work locally once the key is set.
 
 Development mock (`UseMockServices=true`, Development only): `Bearer dev` = mock platform admin `mock-user`, `Bearer dev:alice` = platform admin named `alice`, `Bearer dev-viewer` = ordinary user (reads only). A real HemoAdmin JWT is passed through to the `HemoAdmin` scheme, so its username is logged.
+
+### Studio home, new templates and tenant enablement (HEM-1074 Phase 3)
+
+`/hprp-studio/` is now the **Studio home**; the canvas/JSON editor moved to `/hprp-studio/editor.html` (unchanged, plus deep links and an edit-target bar). The home has three tabs (Thai labels): **แม่แบบรายงาน** (every default, variant and Studio-created template with layer, tenant overrides, last revision/editor/time, data source; search + filters; open / tenant override / duplicate / reset / history), **เปิดใช้ตาม tenant** (template × tenant matrix + tenant registry + enablement log) and **ประวัติการแก้ไข** (edit log over `api/hprp/revisions` with template/scope/tenant/user/date filters, view, revert with confirm). Admin-only controls are hidden for read-only users (`GET /api/hprp/me`); the server still enforces `HprpStudioAdmin`. The edit log is admin-only (Phase 2 policy).
+
+Editor deep link: `editor.html?id=&variant=&scope=global|tenant&tenant=`. With the template DB the editor shows which layer it opened (`X-Hprp-Layer`) and saves to the selected target (`scope=global` = all tenants, `scope=tenant` = override for the *Tenant* box). Non-admins get a read-only badge and disabled Save/Pack/Import/library-write buttons.
+
+**New blank template** (`POST /api/hprp/templates/blank`, admin): `{templateId, displayName, paperSize: "A4", orientation: portrait|landscape, language: th|en, headerPreset?, dataSourceTemplateId?}` → a `layoutMode: designer` package saved as revision 1 of the global DB layer: optional library header + title box (`$.title`), a content placeholder box, a footer box and `page-of` in the super-footer. Only A4 (the designer page composer supports A4 portrait/landscape only). Data source:
+
+- *sample only* (default): `dataAdapter: flatten-dto`, no `ui.reportDataPath`, `ui.visibleInMenu: false`. A generic sample payload is stored with the revision. HemoPro **cannot print it with real data** — an unknown id with `flatten-dto` maps to `api/Patients/{patientId}/reports/{id}/report-data`, which Web.Api does not have. A real data source needs a Web.Api endpoint (or a new adapter) — out of scope here.
+- *reuse an existing patient-form report* (`GET /api/hprp/templates/data-sources`: reports whose fetch kind is `FormPatientByAdapter`, e.g. 04, 06, 07, 10–15): `ui.reportDataPath` is set to that report's literal Web.Api path and its `sample.json` is copied, so the new template prints the same data.
+
+**Duplicate** (`POST /api/hprp/templates/{id}/duplicate {newTemplateId, displayName?, sourceVariant?}`, admin): designer-mode templates only (other layouts are rendered by id-specific code). Patient-form sources keep their data endpoint via a literal `ui.reportDataPath`; others become sample-only and hidden. New and duplicated templates start **disabled for all tenants**.
+
+**Sample data in the DB**: revision content may carry an extra `sample` object next to `{manifest, layout, labels}`. Saves without a `sample` carry the current one forward; revert restores the sample of that revision. `GET packages/{id}/sample-data`, `GET packages/{id}/samples` and Studio preview fall back to it when there is no `sample.json`. `GET /api/hprp/packages/{id}/schema` returns a field tree derived from the sample (used by the designer only for DB-created templates without an adapter schema).
+
+**Enablement** (migration 2, table `hprp_template_enablement`, append-only: `template_id`, `tenant_code` (`''` = default for every tenant), `enabled`, `note`, `created_by`, `created_at`). Resolution per request: tenant row > default row > **enabled** (no rows = today's behaviour). Disabled → omitted from `api/report-catalog?menuOnly=true` (each catalog item now has `enabled`) and `POST /api/pdf/generate` / `POST /api/report/preview` return **403** (`ReportRequestPipeline`). Studio preview is not blocked so admins can test before enabling. Reads are cached for `CacheSeconds` and fail open (a DB outage never hides reports). `GET /api/hprp/enablement` (matrix), `PUT /api/hprp/enablement/{id}?tenant=` `{enabled, note}` (admin; empty/`default` tenant = all tenants), `GET /api/hprp/enablement/log?templateId=&tenant=`.
+
+**Tenants** (`GET /api/hprp/tenants`): there is no authoritative tenant list in Hemo-PDF (HemoAdmin's master DB owns it — Phase 7). The list is the union of `assets/branding/*.json` (except `default`), a manual registry (table `hprp_tenant_registry`, append-only add/remove; `POST /api/hprp/tenants {tenantCode, displayName}`, `DELETE /api/hprp/tenants/{code}`, admin) and tenants that already have overrides or enablement rows.
 
 ### Experimental: `layoutMode: absolute`
 
