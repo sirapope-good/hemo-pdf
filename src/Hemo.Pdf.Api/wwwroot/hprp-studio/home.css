@@ -83,3 +83,14 @@ dialog.home-dialog pre { max-height: 50vh; overflow: auto; background: #0b1016; 
 .tenant-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; font-size: 12px; }
 .tenant-chip .src { color: var(--muted); font-size: 11px; }
 .summary-text { max-width: 420px; white-space: pre-wrap; word-break: break-word; }
+
+/* Phase 4: shared library tab, import dialog */
+dialog.home-dialog.wide { width: min(920px, 96vw); }
+dialog.home-dialog textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; width: 100%; box-sizing: border-box; background: var(--bg, #111); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+#libraryTable tr.archived td { opacity: .55; }
+#libraryTable .badge.kind-tables { background: rgba(80, 160, 255, .15); }
+#libraryTable .badge.kind-headers { background: rgba(255, 190, 80, .15); }
+#libraryTable .badge.kind-fragments { background: rgba(140, 220, 140, .15); }
+#importPlan table.grid { margin: 6px 0; }
+#importPlan li.err { color: #ff8a8a; }
+#libInfoBody { max-height: 60vh; overflow: auto; }

@@ -5887,6 +5887,24 @@
    * Open a library header preset alone on the canvas for edit/save
    * (writes packages/library/headers/{id}.json — not a report .hprp).
    */
+  /**
+   * Phase 4: preview a library item with its own sample (shared library) when it has one; null otherwise
+   * (callers keep their previous fallback sample).
+   */
+  function libraryTarget(kind, id) {
+    return typeof global.StudioLibraryTarget === "function"
+      ? global.StudioLibraryTarget(kind, id)
+      : "packages/library/" + kind + "/" + id + ".json";
+  }
+
+  async function librarySample(kind, id) {
+    try {
+      return await apiRef(`/api/hprp/library/${encodeURIComponent(kind)}/${encodeURIComponent(id)}/sample-data?fallback=none`);
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function openLibraryHeader(presetId) {
     await loadCatalogExtras({ silent: true });
     const pid = String(presetId || "").trim();
@@ -5939,10 +5957,13 @@
     selectedElementIds = new Set(["hdr_lib"]);
     stateRef.selectedKey = null;
 
-    try {
-      sampleData = await apiRef("/api/hprp/packages/clinical-01-hct-epo/sample-data");
-    } catch (_) {
-      sampleData = null;
+    sampleData = await librarySample("headers", id);
+    if (!sampleData) {
+      try {
+        sampleData = await apiRef("/api/hprp/packages/clinical-01-hct-epo/sample-data");
+      } catch (_) {
+        sampleData = null;
+      }
     }
 
     if (canvasTools) canvasTools.resetHistory();
@@ -5983,7 +6004,7 @@
     renderAll();
     return result || {
       preset: saved,
-      outputPath: "packages/library/headers/" + id + ".json",
+      outputPath: libraryTarget("headers", id),
     };
   }
 
@@ -6065,13 +6086,16 @@
     const isMatrix =
       String(working.rowMode || "").toLowerCase() === "matrix"
       || id.indexOf("progress-note-checklist-matrix") === 0;
-    try {
-      sampleData = await apiRef(
-        isMatrix
-          ? "/api/hprp/packages/clinical-05-progress-note-checklist/sample-data"
-          : "/api/hprp/packages/clinical-01-hct-epo/sample-data");
-    } catch (_) {
-      sampleData = null;
+    sampleData = await librarySample("tables", id);
+    if (!sampleData) {
+      try {
+        sampleData = await apiRef(
+          isMatrix
+            ? "/api/hprp/packages/clinical-05-progress-note-checklist/sample-data"
+            : "/api/hprp/packages/clinical-01-hct-epo/sample-data");
+      } catch (_) {
+        sampleData = null;
+      }
     }
     if (isMatrix && sampleData) {
       sampleData = normalizeSampleForThaiUrHeader(sampleData);
@@ -6115,7 +6139,7 @@
     renderAll();
     return result || {
       preset: saved,
-      outputPath: "packages/library/tables/" + id + ".json",
+      outputPath: libraryTarget("tables", id),
     };
   }
 
@@ -6176,10 +6200,13 @@
     setSingleSelection(firstId);
     stateRef.selectedKey = null;
 
-    try {
-      sampleData = await apiRef("/api/hprp/packages/clinical-01-hct-epo/sample-data");
-    } catch (_) {
-      sampleData = null;
+    sampleData = await librarySample("fragments", id);
+    if (!sampleData) {
+      try {
+        sampleData = await apiRef("/api/hprp/packages/clinical-01-hct-epo/sample-data");
+      } catch (_) {
+        sampleData = null;
+      }
     }
 
     if (canvasTools) canvasTools.resetHistory();
@@ -6199,7 +6226,7 @@
         || (fragmentPresets[id] && fragmentPresets[id].displayName)
         || id,
       tags: (fragmentPresets[id] && fragmentPresets[id].tags) || [],
-      elements: JSON.parse(JSON.stringify(els)),
+      elements: stripLibraryRefs(els),
     };
 
     const result = await apiRef(`/api/hprp/presets/fragments/${encodeURIComponent(id)}`, {
@@ -6211,7 +6238,7 @@
     renderAll();
     return result || {
       preset: saved,
-      outputPath: "packages/library/fragments/" + id + ".json",
+      outputPath: libraryTarget("fragments", id),
     };
   }
 
@@ -6257,6 +6284,8 @@
     const clones = frag.elements.map((src) => {
       const c = JSON.parse(JSON.stringify(src));
       c.id = uniqueElementId(c.id || c.type || "frag", taken);
+      // Phase 4: fragments are copied inline; the ref only records where they came from (usage tracking).
+      c.libraryRef = { kind: "fragments", id: fragmentId };
       return c;
     });
     const els = stateRef.draft.layout.elements;
@@ -6310,6 +6339,12 @@
     return out;
   }
 
+  // A fragment is stored without the libraryRef stamps its elements got when inserted elsewhere
+  // (the stamp is re-applied with the new fragment id on the next insert).
+  function stripLibraryRefs(els) {
+    return JSON.parse(JSON.stringify(els)).map((e) => { delete e.libraryRef; return e; });
+  }
+
   function saveFragmentFromSelection(ids) {
     return (async () => {
       ensureElements();
@@ -6332,7 +6367,7 @@
         id,
         displayName,
         tags: [],
-        elements: JSON.parse(JSON.stringify(els)),
+        elements: stripLibraryRefs(els),
       };
       const result = await apiRef(`/api/hprp/presets/fragments/${encodeURIComponent(id)}`, {
         method: "PUT",
@@ -6340,7 +6375,7 @@
       });
       const saved = (result && result.preset) || body;
       fragmentPresets[id] = saved;
-      const path = (result && result.outputPath) || ("packages/library/fragments/" + id + ".json");
+      const path = (result && result.outputPath) || libraryTarget("fragments", id);
       setStatusRef("Saved fragment " + id + " → " + path, "ok");
       if (global.LibraryStudio && typeof global.LibraryStudio.refresh === "function") {
         global.LibraryStudio.refresh();

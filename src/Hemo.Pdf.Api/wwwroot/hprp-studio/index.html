@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HPRP Studio — หน้าหลัก</title>
   <link rel="stylesheet" href="/hprp-studio/studio.css?v=ux-polish-22" />
-  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase3-1" />
+  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase4-1" />
 </head>
 <body class="home">
   <header class="top">
@@ -29,6 +29,7 @@
       <button type="button" class="active" data-view="templates" id="tabTemplates">แม่แบบรายงาน</button>
       <button type="button" data-view="matrix" id="tabMatrix">เปิดใช้ตาม tenant</button>
       <button type="button" data-view="log" id="tabLog">ประวัติการแก้ไข</button>
+      <button type="button" data-view="library" id="tabLibrary">คลังส่วนประกอบ</button>
     </nav>
     <div class="top-right">
       <div class="home-user" id="homeUser"><span class="muted">กำลังตรวจสอบสิทธิ์…</span></div>
@@ -62,6 +63,7 @@
           <option value="disabled">ปิดใช้ (ค่าเริ่มต้น)</option>
         </select>
         <button type="button" id="btnReloadHome" title="โหลดใหม่">โหลดใหม่</button>
+        <button type="button" id="btnImportHprp" class="admin-only" title="นำเข้าไฟล์ .hprp (รวมส่วนประกอบจากคลังที่แนบมา)">นำเข้า .hprp…</button>
         <button type="button" id="btnNewBlank" class="primary admin-only">+ แม่แบบเปล่าใหม่</button>
       </div>
       <table class="grid" id="templatesTable">
@@ -121,7 +123,137 @@
       <table class="grid" id="logTable"></table>
       <div class="pager"><button type="button" id="btnLogPrev">‹ ก่อนหน้า</button><span id="logPage" class="muted"></span><button type="button" id="btnLogNext">ถัดไป ›</button></div>
     </section>
+
+    <!-- Shared library (Phase 4) -->
+    <section class="home-section hidden" data-view="library" id="viewLibrary">
+      <h2>คลังส่วนประกอบกลาง</h2>
+      <p class="sub">ตาราง, หัวรายงาน, กล่องข้อความ, ท้ายรายงาน/ลายเซ็น และกลุ่ม element ที่ใช้ร่วมกันทุกแม่แบบ • ตารางและหัวรายงาน: แก้ที่นี่แล้วทุกแม่แบบที่ใช้จะเปลี่ยนตาม • ส่วนประกอบ (fragment) ถูกคัดลอกตอนแทรก จึงไม่เปลี่ยนตาม • เก็บเข้าคลัง (archive) = ซ่อนจากรายการเลือก แต่แม่แบบเดิมยังพิมพ์ได้</p>
+      <div class="home-toolbar">
+        <input type="search" id="libSearch" class="grow" placeholder="ค้นหาชื่อหรือรหัส…" aria-label="ค้นหาส่วนประกอบ" />
+        <select id="libKind" aria-label="ชนิด">
+          <option value="">ทุกชนิด</option>
+          <option value="tables">ตาราง</option>
+          <option value="headers">หัวรายงาน</option>
+          <option value="fragments">ส่วนประกอบ (ข้อความ/ท้าย/กลุ่ม)</option>
+        </select>
+        <select id="libCategory" aria-label="หมวด"><option value="">ทุกหมวด</option></select>
+        <label class="small muted"><input type="checkbox" id="libArchived" /> แสดงที่เก็บเข้าคลังแล้ว</label>
+        <button type="button" id="btnLibReload">โหลดใหม่</button>
+        <button type="button" id="btnLibCategory" class="admin-only">+ หมวดใหม่</button>
+        <button type="button" id="btnLibImportSeeds" class="admin-only" title="คัดลอก preset จากไฟล์ใน repo (assets/templates/presets) เข้าคลังกลาง — ตัวที่มีใน DB แล้วจะข้าม">นำเข้าจากไฟล์ต้นฉบับ</button>
+        <button type="button" id="btnLibNew" class="primary admin-only">+ สร้างใหม่</button>
+      </div>
+      <table class="grid" id="libraryTable"></table>
+    </section>
   </main>
+
+  <dialog class="home-dialog" id="dlgLibNew">
+    <form method="dialog" id="formLibNew">
+      <h3>สร้างส่วนประกอบใหม่</h3>
+      <div class="row">
+        <label>ชนิด
+          <select name="kind" id="libNewKind">
+            <option value="tables">ตาราง</option>
+            <option value="headers">หัวรายงาน</option>
+            <option value="fragments">ส่วนประกอบ (ข้อความ/ท้าย/กลุ่ม)</option>
+          </select>
+        </label>
+        <label>หมวด
+          <select name="category" id="libNewCategory"></select>
+        </label>
+      </div>
+      <label>รหัส (a-z, 0-9, . - _)
+        <input name="id" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]*" maxlength="128" placeholder="เช่น lab-summary-v1" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" placeholder="เช่น ตารางสรุปผลแล็บ" />
+      </label>
+      <div class="hint">สร้างแบบเปล่า แล้วเปิดแก้ไขบน canvas ได้ทันที • ข้อมูลตัวอย่างของส่วนประกอบตั้งได้ที่ปุ่ม “ข้อมูลตัวอย่าง” (ถ้าไม่ตั้ง จะใช้ตัวอย่างของ clinical-01)</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">สร้างและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgLibDuplicate">
+    <form method="dialog" id="formLibDuplicate">
+      <h3>ทำสำเนาส่วนประกอบ</h3>
+      <p class="hint" id="libDupSource"></p>
+      <label>รหัสใหม่
+        <input name="newId" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]*" maxlength="128" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">ทำสำเนา</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgLibCategory">
+    <form method="dialog" id="formLibCategory">
+      <h3>หมวดใหม่</h3>
+      <label>รหัสหมวด (a-z, 0-9, - _)
+        <input name="code" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="64" placeholder="เช่น lab" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="100" placeholder="เช่น ผลแล็บ" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">เพิ่มหมวด</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgLibSample">
+    <form method="dialog" id="formLibSample">
+      <h3 id="libSampleTitle">ข้อมูลตัวอย่าง</h3>
+      <p class="hint" id="libSampleHint"></p>
+      <textarea id="libSampleText" rows="16" spellcheck="false" class="mono"></textarea>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="button" id="btnLibSampleClear" class="danger">ลบข้อมูลตัวอย่าง</button>
+        <button type="submit" class="primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgLibInfo">
+    <form method="dialog">
+      <h3 id="libInfoTitle"></h3>
+      <div id="libInfoBody"></div>
+      <div class="buttons"><button type="submit">ปิด</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgImport">
+    <form method="dialog" id="formImport">
+      <h3>นำเข้า .hprp</h3>
+      <label>ไฟล์ .hprp
+        <input type="file" id="importFile" accept=".hprp,.zip" required />
+      </label>
+      <div class="row">
+        <label>นำเข้าเป็นรหัสแม่แบบ (ว่าง = ตามไฟล์)
+          <input id="importTarget" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" />
+        </label>
+        <label>ขอบเขต
+          <select id="importScope"><option value="global">ค่ากลาง</option><option value="tenant">override ของ tenant (ช่อง Tenant ด้านบน)</option></select>
+        </label>
+      </div>
+      <div id="importPlan" class="small"></div>
+      <label class="small"><input type="checkbox" id="importAllowMissing" /> นำเข้าแม้มีส่วนประกอบที่หาไม่พบ (จะพิมพ์ไม่ได้จนกว่าจะเพิ่มเข้าคลัง)</label>
+      <div class="hint">ส่วนประกอบจากคลังที่แนบมาในไฟล์: <b>ใหม่</b> = เพิ่มเข้าคลัง • <b>เหมือนกัน</b> = ใช้ของเดิม • <b>ขัดกัน</b> = เลือกได้: เก็บทั้งคู่ (ของที่นำเข้าได้รหัสใหม่ *-imported และแม่แบบนี้ชี้ไปที่ตัวใหม่), ใช้ของในคลัง, หรือเขียนทับคลัง (ทุกแม่แบบที่ใช้จะเปลี่ยนตาม) • แม่แบบรหัสใหม่จะ <b>ปิดใช้ทุก tenant</b> จนกว่าจะเปิด</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="button" id="btnImportCheck">ตรวจสอบไฟล์</button>
+        <button type="submit" class="primary" id="btnImportRun" disabled>นำเข้า</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="home-dialog" id="dlgBlank">
     <form method="dialog" id="formBlank">
@@ -216,6 +348,7 @@
   </dialog>
 
   <pre id="homeStatus" class="home-status" role="status"></pre>
-  <script src="/hprp-studio/home.js?v=phase3-1"></script>
+  <script src="/hprp-studio/home.js?v=phase4-1"></script>
+  <script src="/hprp-studio/library-home.js?v=phase4-1"></script>
 </body>
 </html>

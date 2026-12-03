@@ -168,10 +168,14 @@
     const id = selectedId;
     const kind = selectedKind;
     const folder = kind === "headers" ? "headers" : kind === "tables" ? "tables" : "fragments";
-    if (!confirm(
-      "ลบ library " + kind.slice(0, -1) + " \"" + id + "\"?\n\n"
-      + "ลบได้เฉพาะไฟล์ใน packages/library/" + folder + "/\n"
-      + "ถ้ามี seed ใน assets จะกลับไปใช้ seed"
+    const shared = !!(global.StudioAccess && global.StudioAccess.templateDb);
+    if (!confirm(shared
+      ? "เก็บเข้าคลัง (archive) " + kind.slice(0, -1) + " \"" + id + "\"?\n\n"
+        + "ซ่อนจากรายการเลือกใน editor — แม่แบบที่ใช้อยู่ยังพิมพ์ได้ตามเดิม\n"
+        + "กู้คืนได้ที่ Studio หน้าหลัก → คลังส่วนประกอบ"
+      : "ลบ library " + kind.slice(0, -1) + " \"" + id + "\"?\n\n"
+        + "ลบได้เฉพาะไฟล์ใน packages/library/" + folder + "/\n"
+        + "ถ้ามี seed ใน assets จะกลับไปใช้ seed"
     )) {
       return;
     }

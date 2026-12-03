@@ -253,6 +253,15 @@
         }
         if (state.me.isAdmin)
           add("ประวัติ", () => showLogFor(row.id), { title: "ดูประวัติการแก้ไขของแม่แบบนี้" });
+        if (window.HprpLibraryHome) {
+          add("ส่งออก .hprp", () => window.HprpLibraryHome.exportHprp(row), {
+            title: "ดาวน์โหลด .hprp พร้อมส่วนประกอบจากคลังและข้อมูลตัวอย่าง (ย้ายไปเครื่อง/ระบบอื่นได้)",
+          });
+          if (write)
+            add("ส่งออกเป็น seed", () => window.HprpLibraryHome.exportSeed(row), {
+              title: "ดาวน์โหลด zip ตามโครง assets/templates/reports/… ของ repo (ค่ากลาง; ไม่เขียนลง repo อัตโนมัติ)",
+            });
+        }
       }
       actions.parentElement.parentElement.querySelectorAll("[data-reset-tenant]").forEach((b) =>
         b.addEventListener("click", () => resetLayer(row, "tenant", b.dataset.resetTenant).catch((err) => setStatus(err.message, "err"))));
@@ -533,7 +542,7 @@
     if (!items.length) {
       table.innerHTML = `<tr><td class="empty">ไม่พบประวัติตามตัวกรอง</td></tr>`;
     } else {
-      table.innerHTML = `<thead><tr><th>เวลา</th><th>แม่แบบ</th><th>ขอบเขต</th><th>rev</th><th>การกระทำ</th><th>ผู้แก้ไข</th><th>สรุปการเปลี่ยนแปลง</th><th>หมายเหตุ</th><th></th></tr></thead><tbody></tbody>`;
+      table.innerHTML = `<thead><tr><th>เวลา</th><th>แม่แบบ</th><th>ขอบเขต</th><th>rev</th><th>เวอร์ชัน</th><th>การกระทำ</th><th>ผู้แก้ไข</th><th>สรุปการเปลี่ยนแปลง</th><th>หมายเหตุ</th><th></th></tr></thead><tbody></tbody>`;
       const tbody = table.querySelector("tbody");
       items.forEach((r) => {
         const tr = document.createElement("tr");
@@ -541,6 +550,7 @@
           + `<td><span class="t-id">${esc(r.templateId)}${r.variant && r.variant !== "default" ? " · " + esc(r.variant) : ""}</span></td>`
           + `<td>${r.tenantCode ? `<span class="badge tenant">${esc(r.tenantCode)}</span>` : `<span class="badge layer-global">ค่ากลาง</span>`}</td>`
           + `<td>r${esc(r.revision)}${r.sourceRevision ? ` <span class="muted small">← r${esc(r.sourceRevision)}</span>` : ""}</td>`
+          + `<td>${r.version ? `<span class="badge" title="manifest.version">v${esc(r.version)}</span>` : `<span class="muted small">—</span>`}</td>`
           + `<td>${esc(ACTION_LABEL[r.action] || r.action)}</td><td>${esc(r.createdBy)}</td>`
           + `<td class="summary-text small">${esc(r.changeSummary)}</td><td class="small">${esc(r.note || "")}</td><td><div class="actions-cell"></div></td>`;
         const cell = tr.querySelector(".actions-cell");
@@ -598,7 +608,8 @@
     state.view = view;
     document.querySelectorAll(".home-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
     document.querySelectorAll(".home-section").forEach((s) => s.classList.toggle("hidden", s.dataset.view !== view));
-    const run = view === "matrix" ? loadMatrix : view === "log" ? loadLog : null;
+    const run = view === "matrix" ? loadMatrix : view === "log" ? loadLog
+      : view === "library" && window.HprpLibraryHome ? window.HprpLibraryHome.load : null;
     if (run) run().catch((err) => setStatus(err.message, "err"));
     const url = new URL(window.location.href);
     url.searchParams.set("view", view);
@@ -637,6 +648,8 @@
   document.querySelectorAll(".home-tabs button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 
   const initialView = new URLSearchParams(window.location.search).get("view");
-  if (initialView === "matrix" || initialView === "log") state.view = initialView;
+  if (initialView === "matrix" || initialView === "log" || initialView === "library") state.view = initialView;
+  // Phase 4: shared helpers for library-home.js (library tab, .hprp import/export, seed export).
+  window.HprpHome = { api, headers, esc, fmtTime, setStatus, confirmDialog, canWrite, editorUrl, state, reloadTemplates: loadTemplates };
   reloadAll().catch((err) => setStatus(err.message, "err"));
 })();

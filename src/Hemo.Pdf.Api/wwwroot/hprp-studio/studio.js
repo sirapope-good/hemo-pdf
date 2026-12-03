@@ -135,6 +135,15 @@ async function loadAccess() {
 }
 
 async function openFromUrl() {
+  // Phase 4: Studio home → คลังส่วนประกอบ → "เปิดแก้ไข" opens editor.html?library=kind:id
+  const lib = studioParams.get("library");
+  if (lib && lib.indexOf(":") > 0) {
+    const kind = lib.slice(0, lib.indexOf(":"));
+    const libId = lib.slice(lib.indexOf(":") + 1);
+    if (kind === "headers" || kind === "header") return invokeOpenLibraryHeader(libId);
+    if (kind === "tables" || kind === "table") return invokeOpenLibraryTable(libId);
+    if (kind === "fragments" || kind === "fragment") return invokeOpenLibraryFragment(libId);
+  }
   const id = studioParams.get("id");
   if (!id) return;
   const variant = studioParams.get("variant") || "";
@@ -452,9 +461,12 @@ async function enterLibraryEditMode(opened) {
       ? "tables"
       : "fragments";
   const label = opened.kind === "headers" ? "header" : opened.kind === "tables" ? "table" : "fragment";
+  const target = libraryTargetLabel(folder, opened.id);
   if (btnSave) {
     btnSave.textContent = "Save library " + label;
-    btnSave.title = "Write packages/library/" + folder + "/" + opened.id + ".json";
+    btnSave.title = studioAccess.templateDb
+      ? "บันทึกเป็น revision ใหม่ในคลังกลาง (DB): " + folder + "/" + opened.id + " — แม่แบบที่ใช้อยู่จะเห็นทันที"
+      : "Write " + target;
   }
   state.mode = "designer";
   document.body.classList.add("mode-designer");
@@ -465,11 +477,17 @@ async function enterLibraryEditMode(opened) {
   if (btnJson) btnJson.classList.remove("active");
   if (typeof TableDesigner.renderAll === "function") TableDesigner.renderAll();
   else renderDesigner();
-  setStatus(
-    "แก้ไข " + label + " บน canvas · Save → packages/library/" + folder + "/" + opened.id + ".json",
-    "ok"
-  );
+  setStatus("แก้ไข " + label + " บน canvas · Save → " + target, "ok");
 }
+
+/** Where a library save goes: shared library in the template DB (Phase 4), else packages/library files. */
+function libraryTargetLabel(folder, id) {
+  return studioAccess.templateDb
+    ? "คลังกลาง (DB) " + folder + "/" + id
+    : "packages/library/" + folder + "/" + id + ".json";
+}
+window.StudioLibraryTarget = libraryTargetLabel;
+window.StudioAccess = studioAccess;
 
 async function openLibraryHeaderImpl(presetId) {
   setStatus("กำลังเปิด Library header: " + presetId + "…", "ok");
@@ -2129,19 +2147,19 @@ async function save() {
       if (!window.TableDesigner || typeof TableDesigner.saveLibraryHeader !== "function")
         throw new Error("TableDesigner.saveLibraryHeader is not available");
       const result = await TableDesigner.saveLibraryHeader();
-      const path = (result && result.outputPath) || ("packages/library/headers/" + state.libraryEdit.id + ".json");
+      const path = (result && result.outputPath) || libraryTargetLabel("headers", state.libraryEdit.id);
       setStatus("Saved library header → " + path, "ok");
     } else if (kind === "tables") {
       if (!window.TableDesigner || typeof TableDesigner.saveLibraryTable !== "function")
         throw new Error("TableDesigner.saveLibraryTable is not available");
       const result = await TableDesigner.saveLibraryTable();
-      const path = (result && result.outputPath) || ("packages/library/tables/" + state.libraryEdit.id + ".json");
+      const path = (result && result.outputPath) || libraryTargetLabel("tables", state.libraryEdit.id);
       setStatus("Saved library table → " + path, "ok");
     } else if (kind === "fragments") {
       if (!window.TableDesigner || typeof TableDesigner.saveLibraryFragment !== "function")
         throw new Error("TableDesigner.saveLibraryFragment is not available");
       const result = await TableDesigner.saveLibraryFragment();
-      const path = (result && result.outputPath) || ("packages/library/fragments/" + state.libraryEdit.id + ".json");
+      const path = (result && result.outputPath) || libraryTargetLabel("fragments", state.libraryEdit.id);
       setStatus("Saved library fragment → " + path, "ok");
     } else {
       throw new Error("Unknown library edit kind: " + kind);
