@@ -164,8 +164,12 @@ public sealed class HprpRevisionDto
     public DateTimeOffset CreatedAt { get; init; }
     public string? ContentSha256 { get; init; }
 
+    /// <summary>Package version written by this revision (manifest.version, Phase 4); null for older rows / resets.</summary>
+    public string? Version { get; init; }
+
     public static HprpRevisionDto From(HprpTemplateRevision r) => new()
     {
+        Version = HprpPackageVersion.FromChangeSummary(r.ChangeSummary),
         Id = r.Id,
         TemplateId = r.TemplateId,
         Variant = r.Variant,
@@ -192,6 +196,7 @@ public sealed class HprpRevisionDto
         revisionId = r.Id,
         action = r.Action,
         changeSummary = r.ChangeSummary,
+        version = HprpPackageVersion.FromChangeSummary(r.ChangeSummary),
         outputPath = LayeredHprpTemplateStore.SourcePath(r),
         packagePath = (string?)null,
     };

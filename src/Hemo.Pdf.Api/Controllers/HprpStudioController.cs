@@ -1,10 +1,12 @@
 using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Application;
 using Hemo.Pdf.Application.Hprp;
+using Hemo.Pdf.Application.Hprp.Library;
 using Hemo.Pdf.Application.Hprp.Store;
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Exceptions;
 using Hemo.Pdf.Core.Hprp;
+using Hemo.Pdf.Core.Hprp.Library;
 using Hemo.Pdf.Core.Hprp.Table;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +31,7 @@ public sealed class HprpStudioController : ControllerBase
     private readonly HprpAdapterSchemaStore _adapterSchemas;
     private readonly LayeredHprpTemplateStore? _layers;
     private readonly HprpTemplateEditService? _edits;
+    private readonly HprpLibraryService? _library;
 
     public HprpStudioController(
         HprpPackService pack,
@@ -41,8 +44,10 @@ public sealed class HprpStudioController : ControllerBase
         HprpFragmentPresetStore fragmentPresets,
         HprpAdapterSchemaStore adapterSchemas,
         LayeredHprpTemplateStore? layers = null,
-        HprpTemplateEditService? edits = null)
+        HprpTemplateEditService? edits = null,
+        HprpLibraryService? library = null)
     {
+        _library = library;
         _layers = layers;
         _edits = edits;
         _pack = pack;
@@ -75,10 +80,15 @@ public sealed class HprpStudioController : ControllerBase
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveTablePreset(
         string presetId,
-        [FromBody] HprpTablePreset body,
+        [FromBody] System.Text.Json.JsonElement raw,
         CancellationToken cancellationToken)
     {
         EnsureWritesEnabled();
+        var body = Typed<HprpTablePreset>(raw);
+        if (!string.Equals(body.Id, presetId, StringComparison.OrdinalIgnoreCase))
+            throw new PdfGenerationBadRequestException("preset id must match URL.");
+        if (_library is not null)
+            return LibrarySave(HprpLibraryKinds.Tables, presetId, raw, () => _presets.TryGet(presetId));
         if (!string.Equals(body.Id, presetId, StringComparison.OrdinalIgnoreCase))
             throw new PdfGenerationBadRequestException("preset id must match URL.");
         await _presets.SaveAsync(body, cancellationToken);
@@ -96,6 +106,8 @@ public sealed class HprpStudioController : ControllerBase
     public IActionResult DeleteTablePreset(string presetId)
     {
         EnsureWritesEnabled();
+        if (_library is not null)
+            return LibraryArchive(HprpLibraryKinds.Tables, presetId);
         var result = _presets.DeleteLibrary(presetId);
         if (result.IsNotFound)
             return NotFound(new { error = result.Message, id = result.Id });
@@ -126,15 +138,18 @@ public sealed class HprpStudioController : ControllerBase
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveHeaderPreset(
         string presetId,
-        [FromBody] Hemo.Pdf.Core.Hprp.Header.HprpHeaderPreset body,
+        [FromBody] System.Text.Json.JsonElement raw,
         CancellationToken cancellationToken)
     {
         EnsureWritesEnabled();
+        var body = Typed<Hemo.Pdf.Core.Hprp.Header.HprpHeaderPreset>(raw);
         var canonical = HprpHeaderPresetStore.CanonicalId(presetId);
         var bodyCanonical = HprpHeaderPresetStore.CanonicalId(
             string.IsNullOrWhiteSpace(body.Id) ? presetId : body.Id);
         if (!string.Equals(bodyCanonical, canonical, StringComparison.OrdinalIgnoreCase))
             throw new PdfGenerationBadRequestException("preset id must match URL.");
+        if (_library is not null)
+            return LibrarySave(HprpLibraryKinds.Headers, canonical, raw, () => _headerPresets.TryGet(canonical));
 
         await _headerPresets.SaveAsync(body, cancellationToken);
         var saved = _headerPresets.TryGet(canonical) ?? body;
@@ -151,6 +166,8 @@ public sealed class HprpStudioController : ControllerBase
     public IActionResult DeleteHeaderPreset(string presetId)
     {
         EnsureWritesEnabled();
+        if (_library is not null)
+            return LibraryArchive(HprpLibraryKinds.Headers, presetId);
         var result = _headerPresets.DeleteLibrary(presetId);
         if (result.IsNotFound)
             return NotFound(new { error = result.Message, id = result.Id });
@@ -181,12 +198,15 @@ public sealed class HprpStudioController : ControllerBase
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveFragmentPreset(
         string presetId,
-        [FromBody] HprpFragmentPreset body,
+        [FromBody] System.Text.Json.JsonElement raw,
         CancellationToken cancellationToken)
     {
         EnsureWritesEnabled();
+        var body = Typed<HprpFragmentPreset>(raw);
         if (!string.Equals(body.Id, presetId, StringComparison.OrdinalIgnoreCase))
             throw new PdfGenerationBadRequestException("preset id must match URL.");
+        if (_library is not null)
+            return LibrarySave(HprpLibraryKinds.Fragments, presetId, raw, () => _fragmentPresets.TryGet(presetId));
         var errors = HprpFragmentValidator.Validate(body);
         if (errors.Count > 0)
             return BadRequest(new { errors });
@@ -205,6 +225,8 @@ public sealed class HprpStudioController : ControllerBase
     public IActionResult DeleteFragmentPreset(string presetId)
     {
         EnsureWritesEnabled();
+        if (_library is not null)
+            return LibraryArchive(HprpLibraryKinds.Fragments, presetId);
         var result = _fragmentPresets.DeleteLibrary(presetId);
         if (result.IsNotFound)
             return NotFound(new { error = result.Message, id = result.Id });
@@ -393,10 +415,100 @@ public sealed class HprpStudioController : ControllerBase
     [HttpPost("validate")]
     public IActionResult Validate([FromBody] HprpStudioPackageDto body)
     {
-        var validation = _pack.Validate(body.ToPackage());
-        if (!validation.IsValid)
-            return BadRequest(new { errors = validation.Errors });
-        return Ok(new { valid = true });
+        var package = body.ToPackage();
+        var validation = _pack.Validate(package);
+        // Phase 4: references (library presets, binds vs sample, designer widgets). Missing presets are errors;
+        // bind paths not in the sample are warnings only.
+        var references = HprpReferenceValidator.Validate(package, new HprpReferenceContext
+        {
+            LibraryHas = _library is not null
+                ? _library.Exists
+                : (kind, id) => kind switch
+                {
+                    HprpLibraryKinds.Tables => _presets.TryGet(id) is not null,
+                    HprpLibraryKinds.Headers => _headerPresets.TryGet(id) is not null,
+                    _ => _fragmentPresets.TryGet(id) is not null,
+                },
+            CanonicalHeaderId = HprpHeaderPresetStore.CanonicalId,
+            Sample = body.Sample
+                ?? HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, package.Manifest.Id, package.Manifest.Variant)
+                ?? _layers?.TryGetSample(RequestTenant(), package.Manifest.Id, package.Manifest.Variant),
+        });
+        var errors = validation.Errors.Concat(references.Errors).ToList();
+        if (errors.Count > 0)
+            return BadRequest(new { errors, warnings = references.Warnings });
+        return Ok(new
+        {
+            valid = true,
+            warnings = references.Warnings,
+            references = references.References.Select(r => new { r.Kind, r.Id, r.ElementPath, r.Via }),
+            checkedBinds = references.CheckedBinds,
+        });
+    }
+
+    private static T Typed<T>(System.Text.Json.JsonElement raw)
+    {
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<T>(raw.GetRawText(), HprpJson.Options)
+                ?? throw new PdfGenerationBadRequestException("Body is required.");
+        }
+        catch (System.Text.Json.JsonException ex)
+        {
+            throw new PdfGenerationBadRequestException("Invalid preset JSON: " + ex.Message);
+        }
+    }
+
+    /// <summary>Template DB on: the editor's library saves become shared-library revisions (create when new).</summary>
+    private IActionResult LibrarySave(string kind, string id, System.Text.Json.JsonElement raw, Func<object?> reload)
+    {
+        var user = HprpStudioAuthorization.UserName(User);
+        HprpLibraryRevision revision;
+        try
+        {
+            revision = _library!.Exists(kind, id)
+                ? _library.Save(kind, id, new HprpLibrarySaveRequest { Content = raw }, user)
+                : _library.Create(new HprpLibraryCreateRequest
+                {
+                    Kind = kind,
+                    Id = id,
+                    DisplayName = raw.TryGetProperty("displayName", out var dn) && dn.ValueKind == System.Text.Json.JsonValueKind.String ? dn.GetString() : null,
+                    Content = raw,
+                }, user);
+        }
+        catch (HprpLibraryConflictException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
+
+        return Ok(new
+        {
+            preset = reload(),
+            outputPath = $"library (DB) {kind}/{revision.ItemId} r{revision.Revision}",
+            revision = HprpLibraryController.RevisionDto(revision),
+        });
+    }
+
+    /// <summary>Template DB on: delete = archive (soft delete; templates that use it keep rendering).</summary>
+    private IActionResult LibraryArchive(string kind, string id)
+    {
+        try
+        {
+            var revision = _library!.Archive(kind, id, HprpStudioAuthorization.UserName(User), "deleted from the editor library");
+            return Ok(new
+            {
+                id = revision.ItemId,
+                archived = true,
+                deletedPath = (string?)null,
+                fellBackToSeed = false,
+                message = $"Archived {kind}/{revision.ItemId} (r{revision.Revision}). Restore it from Studio home → คลัง.",
+                revision = HprpLibraryController.RevisionDto(revision),
+            });
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { error = ex.Message, id });
+        }
     }
 
     [HttpPost("pack-from-templates")]
