@@ -149,6 +149,20 @@ public sealed class SqlHprpTemplateRevisionStore : IHprpTemplateRevisionStore
         return ReadAll(command, includeContent: true);
     }
 
+    public IReadOnlyList<HprpTemplateRevision> ListLayerHeads()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            $"SELECT {Select("r.", includeContent: false)} "
+            + "FROM hprp_template_revisions r "
+            + "JOIN (SELECT template_id, variant, tenant_code, MAX(revision) AS revision FROM hprp_template_revisions "
+            + "GROUP BY template_id, variant, tenant_code) h "
+            + "ON r.template_id = h.template_id AND r.variant = h.variant AND r.tenant_code = h.tenant_code AND r.revision = h.revision "
+            + "ORDER BY r.template_id, r.variant, r.tenant_code";
+        return ReadAll(command, includeContent: false);
+    }
+
     private static string Select(string prefix, bool includeContent) =>
         string.Join(", ", ColumnNames.Select(c =>
             c == "content" && !includeContent ? "NULL AS content" : prefix + c));

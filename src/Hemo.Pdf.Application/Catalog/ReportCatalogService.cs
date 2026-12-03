@@ -14,10 +14,14 @@ public sealed class ReportCatalogService : IReportCatalogService
     private const string MedicinePreparationRound = ReportDataFetchRegistry.MedicinePreparationRound;
 
     private readonly IHprpTemplateStore _store;
+    private readonly Hprp.Studio.HprpTemplateEnablementService? _enablement;
 
-    public ReportCatalogService(IHprpTemplateStore store)
+    public ReportCatalogService(
+        IHprpTemplateStore store,
+        Hprp.Studio.HprpTemplateEnablementService? enablement = null)
     {
         _store = store;
+        _enablement = enablement;
     }
 
     public IReadOnlyList<ReportCatalogItemDto> GetCatalog(string tenantCode, bool menuOnly = false)
@@ -38,7 +42,7 @@ public sealed class ReportCatalogService : IReportCatalogService
 
         var items = byId.Values.AsEnumerable();
         if (menuOnly)
-            items = items.Where(i => i.VisibleInMenu);
+            items = items.Where(i => i.VisibleInMenu && i.Enabled);
 
         return items
             .OrderBy(i => i.SortOrder)
@@ -75,6 +79,7 @@ public sealed class ReportCatalogService : IReportCatalogService
             RendererKind = rendererKind,
             PreviewModeHint = previewMode,
             HasTenantOverride = _store.HasTenantOverride(tenantCode, engineId),
+            Enabled = _enablement?.IsEnabled(tenantCode, engineId) ?? true,
         };
     }
 
@@ -101,6 +106,7 @@ public sealed class ReportCatalogService : IReportCatalogService
             RendererKind = "dedicated",
             PreviewModeHint = "pdf",
             HasTenantOverride = _store.HasTenantOverride(tenantCode, MedicinePreparationRound),
+            Enabled = _enablement?.IsEnabled(tenantCode, MedicinePreparationRound) ?? true,
         };
     }
 

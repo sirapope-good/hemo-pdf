@@ -31,7 +31,7 @@ public class HprpTemplateDbTests
     {
         using var db = TestDb.Create(provider);
         var first = db.Migrator.Migrate();
-        Assert.Equal(new[] { 1 }, first);
+        Assert.Equal(new[] { 1, 2 }, first);
 
         var saved = db.Edits.Save(Global(Prescription), WithLabel(db.Seed(Prescription), "en", "doctorUpdated", "A"), "alice");
 
@@ -211,7 +211,7 @@ public class HprpTemplateDbTests
         Assert.Equal(0, db.Revisions.Count(new HprpRevisionQuery()));
     }
 
-    private static HprpLayerKey Global(string id, string? variant = null) =>
+    internal static HprpLayerKey Global(string id, string? variant = null) =>
         HprpTemplateEditService.CreateKey(id, variant, "global", null);
 
     private static HprpLayerKey Tenant(string id, string tenant, string? variant = null) =>
@@ -242,7 +242,7 @@ public class HprpTemplateDbTests
         return new HprpPackage { Manifest = manifest, Layout = source.Layout, LabelsByLanguage = source.LabelsByLanguage };
     }
 
-    private sealed class TestDb : IDisposable
+    internal sealed class TestDb : IDisposable
     {
         private readonly string _temp;
         private readonly string? _pgSchema;
@@ -285,6 +285,7 @@ public class HprpTemplateDbTests
                 PackagesRootPath = Path.Combine(_temp, "packages"),
                 PackagesWritePath = Path.Combine(_temp, "packages"),
             });
+            TemplateOptions = templateOptions;
             Files = new FileHprpTemplateStore(templateOptions);
             Migrator = new HprpTemplateDbMigrator(Options);
             Revisions = new SqlHprpTemplateRevisionStore(Options);
@@ -293,6 +294,8 @@ public class HprpTemplateDbTests
         }
 
         public IOptions<HprpTemplateDbOptions> Options { get; }
+        public IOptions<HprpTemplateOptions> TemplateOptions { get; }
+        public string TempDir => _temp;
         public FileHprpTemplateStore Files { get; }
         public HprpTemplateDbMigrator Migrator { get; }
         public SqlHprpTemplateRevisionStore Revisions { get; }

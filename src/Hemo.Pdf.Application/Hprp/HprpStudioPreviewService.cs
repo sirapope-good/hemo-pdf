@@ -87,7 +87,8 @@ public sealed class HprpStudioPreviewService
                     TenantCode = tenant,
                     EntityId = request.EntityId.Trim(),
                 },
-                cancellationToken);
+                cancellationToken,
+                enforceEnablement: false);
             previewData = prepared.Data;
         }
         else if (IsObject(request.Data))
@@ -101,6 +102,10 @@ public sealed class HprpStudioPreviewService
                 templateId,
                 variant,
                 request.SampleScenario);
+            // Studio-created templates keep their sample in the DB revision (no sample.json on disk).
+            if (sample is null && string.IsNullOrWhiteSpace(request.SampleScenario)
+                && _store is Store.LayeredHprpTemplateStore layers)
+                sample = layers.TryGetSample(tenant, templateId, variant);
             if (sample is null || !IsObject(sample.Value))
             {
                 throw new PdfGenerationBadRequestException(

@@ -62,6 +62,11 @@ public static class ServiceCollectionExtensions
             services.AddSingleton<Hprp.Store.LayeredHprpTemplateStore>();
             services.AddSingleton<IHprpTemplateStore>(sp => sp.GetRequiredService<Hprp.Store.LayeredHprpTemplateStore>());
             services.AddSingleton<Hprp.Store.HprpTemplateEditService>();
+            // Phase 3: Studio home (enablement matrix, tenant registry, blank/duplicate templates).
+            services.AddSingleton<Hprp.Store.IHprpStudioDirectoryStore, Hprp.Store.SqlHprpStudioDirectoryStore>();
+            services.AddSingleton<Hprp.Studio.HprpTemplateEnablementService>();
+            services.AddSingleton<Hprp.Studio.HprpTenantDirectory>();
+            services.AddSingleton<Hprp.Studio.HprpStudioTemplateService>();
         }
         else
         {

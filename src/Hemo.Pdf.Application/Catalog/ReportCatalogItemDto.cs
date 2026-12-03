@@ -31,6 +31,12 @@ public sealed class ReportCatalogItemDto
     [JsonPropertyName("visibleInMenu")]
     public bool VisibleInMenu { get; init; } = true;
 
+    /// <summary>
+    /// Enabled for the request tenant (Studio template × tenant matrix). Disabled items are omitted from
+    /// <c>menuOnly</c> results and generate/preview returns 403. Always true without the template DB.
+    /// </summary>
+    public bool Enabled { get; init; } = true;
+
     [JsonPropertyName("reportDataPath")]
     public string? ReportDataPath { get; init; }
 

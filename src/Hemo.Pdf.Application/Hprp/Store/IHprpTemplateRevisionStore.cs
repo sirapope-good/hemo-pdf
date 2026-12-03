@@ -17,4 +17,7 @@ public interface IHprpTemplateRevisionStore
 
     /// <summary>Current non-reset heads (all layers). Used for listings.</summary>
     IReadOnlyList<HprpTemplateRevision> ListActiveHeads();
+
+    /// <summary>Head of every layer ever written, resets included, without content (overview / last edit).</summary>
+    IReadOnlyList<HprpTemplateRevision> ListLayerHeads();
 }

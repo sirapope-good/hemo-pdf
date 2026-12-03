@@ -17,6 +17,41 @@ public static class HprpPackageJson
     public static string Serialize(HprpPackage package) =>
         JsonSerializer.Serialize(HprpStudioPackageDto.FromPackage(package), Options);
 
+    /// <summary>
+    /// Content with an optional <c>sample</c> payload (Phase 3: DB-only templates have no <c>sample.json</c> on disk).
+    /// Readers that only know <c>{manifest, layout, labels}</c> ignore the extra property.
+    /// </summary>
+    public static string Serialize(HprpPackage package, JsonElement? sample)
+    {
+        if (sample is not { } value || value.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return Serialize(package);
+
+        var node = JsonSerializer.SerializeToNode(HprpStudioPackageDto.FromPackage(package), Options)!.AsObject();
+        node["sample"] = JsonNode.Parse(value.GetRawText());
+        return node.ToJsonString(Options);
+    }
+
+    /// <summary>The <c>sample</c> payload stored with a revision, if any.</summary>
+    public static JsonElement? ReadSample(string? content)
+    {
+        if (string.IsNullOrWhiteSpace(content))
+            return null;
+
+        try
+        {
+            using var doc = JsonDocument.Parse(content);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("sample", out var sample)
+                && sample.ValueKind == JsonValueKind.Object)
+                return sample.Clone();
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
+    }
+
     public static HprpPackage Deserialize(string json, string sourcePath)
     {
         var dto = JsonSerializer.Deserialize<HprpStudioPackageDto>(json, Options)

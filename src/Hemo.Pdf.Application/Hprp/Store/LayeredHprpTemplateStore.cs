@@ -93,6 +93,19 @@ public sealed class LayeredHprpTemplateStore : IHprpTemplateStore
             };
     }
 
+    /// <summary>Sample payload stored with the resolved DB revision (DB-only templates have no sample.json).</summary>
+    public System.Text.Json.JsonElement? TryGetSample(string? tenantCode, string templateId, string? variant = null) =>
+        HprpPackageJson.ReadSample(Resolve(tenantCode, templateId, variant)?.Revision?.Content);
+
+    /// <summary>True when the id exists anywhere: file seed, or any DB layer (resets included).</summary>
+    public bool TemplateIdExists(string templateId)
+    {
+        var id = ClinicalReportCatalog.ResolveEngineTemplateId((templateId ?? "").Trim());
+        if (_files.ListCachedPackages().Any(p => string.Equals(p.Manifest.Id, id, StringComparison.OrdinalIgnoreCase)))
+            return true;
+        return _revisions.ListLayerHeads().Any(h => string.Equals(h.TemplateId, id, StringComparison.OrdinalIgnoreCase));
+    }
+
     public Task<HprpPackage?> GetAsync(string tenantCode, string templateId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

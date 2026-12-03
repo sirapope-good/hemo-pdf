@@ -9,6 +9,12 @@ public sealed class HprpStudioPackageDto
     public HprpLayout Layout { get; set; } = new();
     public Dictionary<string, Dictionary<string, string>> Labels { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Optional sample payload (template DB only). On save it replaces the stored sample; omitted = keep the
+    /// current one. Not part of the package itself.
+    /// </summary>
+    public System.Text.Json.JsonElement? Sample { get; set; }
+
     public HprpPackage ToPackage(string? sourcePath = null)
     {
         var labels = new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.OrdinalIgnoreCase);

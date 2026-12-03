@@ -45,7 +45,16 @@ public sealed class HprpTemplateEditService
         return new HprpLayerKey(id, normalizedVariant, tenant);
     }
 
-    public HprpTemplateRevision Save(HprpLayerKey key, HprpPackage package, string user, string? note = null)
+    /// <summary>
+    /// Appends a save. <paramref name="sample"/> replaces the stored sample payload; when null the sample of the
+    /// layer being edited (or what it falls back to in the DB) is carried forward so Studio saves do not drop it.
+    /// </summary>
+    public HprpTemplateRevision Save(
+        HprpLayerKey key,
+        HprpPackage package,
+        string user,
+        string? note = null,
+        System.Text.Json.JsonElement? sample = null)
     {
         var validation = HprpValidator.Validate(package);
         if (!validation.IsValid)
@@ -61,8 +70,9 @@ public sealed class HprpTemplateEditService
         {
             Key = key,
             Action = HprpRevisionActions.Save,
-            Content = HprpPackageJson.Serialize(package),
-            ChangeSummary = HprpChangeSummary.Describe(current?.Package, package, Baseline(key)),
+            Content = HprpPackageJson.Serialize(package, sample ?? HprpPackageJson.ReadSample(current?.Revision?.Content)),
+            ChangeSummary = HprpChangeSummary.Describe(current?.Package, package, Baseline(key))
+                + (sample is null ? "" : "; sample data updated"),
             Note = note,
             CreatedBy = User(user),
         });
