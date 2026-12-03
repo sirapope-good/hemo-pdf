@@ -52,7 +52,21 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IBrandingStore, JsonFileBrandingStore>();
         services.AddScoped<IBrandingResolver, BrandingResolver>();
-        services.AddSingleton<IHprpTemplateStore, Hprp.FileHprpTemplateStore>();
+        services.Configure<Hprp.Store.HprpTemplateDbOptions>(section.GetSection("TemplateDb"));
+        services.AddSingleton<Hprp.Store.HprpTemplateDbMigrator>();
+        if (options.TemplateDb.Enabled)
+        {
+            // tenant override (DB) > edited default/variant (DB) > file seed (assets/templates, packages/)
+            services.AddSingleton<Hprp.FileHprpTemplateStore>();
+            services.AddSingleton<Hprp.Store.IHprpTemplateRevisionStore, Hprp.Store.SqlHprpTemplateRevisionStore>();
+            services.AddSingleton<Hprp.Store.LayeredHprpTemplateStore>();
+            services.AddSingleton<IHprpTemplateStore>(sp => sp.GetRequiredService<Hprp.Store.LayeredHprpTemplateStore>());
+            services.AddSingleton<Hprp.Store.HprpTemplateEditService>();
+        }
+        else
+        {
+            services.AddSingleton<IHprpTemplateStore, Hprp.FileHprpTemplateStore>();
+        }
         services.AddSingleton<Hprp.HprpPackService>();
         services.AddSingleton<Hprp.HprpTablePresetStore>();
         services.AddSingleton<Hprp.HprpHeaderPresetStore>();

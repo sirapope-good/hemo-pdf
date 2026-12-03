@@ -39,6 +39,14 @@ public sealed class FileHprpTemplateStore : IHprpTemplateStore
         return _defaults.TryGetValue(id, out var fallback) ? fallback : null;
     }
 
+    /// <summary>Package for exactly this id + variant (no fallback to the default variant).</summary>
+    public HprpPackage? TryGetExact(string templateId, string? variant)
+    {
+        EnsureLoaded();
+        var id = ClinicalReportCatalog.ResolveEngineTemplateId(templateId);
+        return _byVariant.TryGetValue(HprpTemplatePaths.CacheKey(id, variant), out var package) ? package : null;
+    }
+
     public Task<HprpPackage?> GetAsync(string tenantCode, string templateId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();

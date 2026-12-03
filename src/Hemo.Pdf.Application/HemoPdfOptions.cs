@@ -28,6 +28,18 @@ public sealed class HemoPdfOptions
     /// </summary>
     public bool EnableHprpStudioWrite { get; set; }
 
+    /// <summary>
+    /// Server-side template store (<c>HemoPdf:TemplateDb</c>). Provider <c>None</c> keeps the file-only
+    /// behaviour (Studio Save writes assets/templates); <c>Postgres</c> / <c>Sqlite</c> store edits as revisions.
+    /// </summary>
+    public Hprp.Store.HprpTemplateDbOptions TemplateDb { get; set; } = new();
+
+    /// <summary>
+    /// Role claim values allowed to write templates (Studio Save, revert, reset, presets, pack) and read
+    /// the edit log. Empty = nobody (secure default). Development sets <c>SuperAdministrator</c>.
+    /// </summary>
+    public string[] StudioAdminRoles { get; set; } = [];
+
     public JwtOptions Jwt { get; set; } = new();
 
     public WebApiOptions WebApi { get; set; } = new();
