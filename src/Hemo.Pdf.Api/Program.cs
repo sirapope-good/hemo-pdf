@@ -72,10 +72,17 @@ public sealed class Program
 
         JwtTokenValidation.EnsureProductionReady(hemoPdfOptions, builder.Environment.IsDevelopment());
         ConfigureAuthentication(builder, hemoPdfOptions);
+        builder.Services.AddHprpStudioAuthorization(hemoPdfOptions);
         ConfigureCors(builder, hemoPdfOptions);
         ConfigureRateLimiting(builder.Services);
 
         var app = builder.Build();
+
+        // Template DB schema: additive, idempotent migrations (no-op when Provider = None).
+        if (hemoPdfOptions.TemplateDb.Enabled && hemoPdfOptions.TemplateDb.AutoMigrate)
+        {
+            app.Services.GetRequiredService<Hemo.Pdf.Application.Hprp.Store.HprpTemplateDbMigrator>().Migrate();
+        }
 
         app.UseExceptionHandler(errorApp =>
         {

@@ -41,16 +41,32 @@ public sealed class MockAuthHandler : AuthenticationHandler<AuthenticationScheme
             return Task.FromResult(AuthenticateResult.Fail("Missing or invalid Bearer token."));
         }
 
-        return Task.FromResult(AuthenticateResult.Success(CreateMockTicket()));
+        var token = authorization["Bearer ".Length..].Trim();
+        return Task.FromResult(AuthenticateResult.Success(CreateMockTicket(token)));
     }
 
-    private AuthenticationTicket CreateMockTicket()
+    /// <summary>Mock role for the Studio admin policy (Development config lists it in StudioAdminRoles).</summary>
+    public const string MockAdminRole = "SuperAdministrator";
+
+    /// <summary>
+    /// <c>Bearer dev</c> = mock-user with the admin role; <c>Bearer dev:alice</c> = admin named alice;
+    /// <c>Bearer dev-viewer</c> = authenticated without the admin role (to exercise 403s).
+    /// </summary>
+    private AuthenticationTicket CreateMockTicket(string token)
     {
-        var claims = new[]
+        var viewer = token.StartsWith("dev-viewer", StringComparison.OrdinalIgnoreCase);
+        var name = viewer ? "mock-viewer" : "mock-user";
+        var colon = token.IndexOf(':');
+        if (colon > 0 && colon < token.Length - 1)
+            name = token[(colon + 1)..].Trim();
+
+        var claims = new List<Claim>
         {
-            new Claim(ClaimTypes.NameIdentifier, "mock-user"),
-            new Claim(ClaimTypes.Name, "mock-user"),
+            new(ClaimTypes.NameIdentifier, name),
+            new(ClaimTypes.Name, name),
         };
+        if (!viewer)
+            claims.Add(new Claim(ClaimTypes.Role, MockAdminRole));
 
         var identity = new ClaimsIdentity(claims, Scheme.Name);
         var principal = new ClaimsPrincipal(identity);

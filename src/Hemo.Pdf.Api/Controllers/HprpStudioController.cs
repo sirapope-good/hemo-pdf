@@ -1,4 +1,7 @@
+using Hemo.Pdf.Api.Auth;
+using Hemo.Pdf.Application;
 using Hemo.Pdf.Application.Hprp;
+using Hemo.Pdf.Application.Hprp.Store;
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Exceptions;
 using Hemo.Pdf.Core.Hprp;
@@ -24,6 +27,8 @@ public sealed class HprpStudioController : ControllerBase
     private readonly HprpHeaderPresetStore _headerPresets;
     private readonly HprpFragmentPresetStore _fragmentPresets;
     private readonly HprpAdapterSchemaStore _adapterSchemas;
+    private readonly LayeredHprpTemplateStore? _layers;
+    private readonly HprpTemplateEditService? _edits;
 
     public HprpStudioController(
         HprpPackService pack,
@@ -34,8 +39,12 @@ public sealed class HprpStudioController : ControllerBase
         HprpTablePresetStore presets,
         HprpHeaderPresetStore headerPresets,
         HprpFragmentPresetStore fragmentPresets,
-        HprpAdapterSchemaStore adapterSchemas)
+        HprpAdapterSchemaStore adapterSchemas,
+        LayeredHprpTemplateStore? layers = null,
+        HprpTemplateEditService? edits = null)
     {
+        _layers = layers;
+        _edits = edits;
         _pack = pack;
         _store = store;
         _tenant = tenant;
@@ -62,6 +71,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPut("presets/tables/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveTablePreset(
         string presetId,
@@ -81,6 +91,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpDelete("presets/tables/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public IActionResult DeleteTablePreset(string presetId)
     {
@@ -111,6 +122,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPut("presets/headers/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveHeaderPreset(
         string presetId,
@@ -134,6 +146,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpDelete("presets/headers/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public IActionResult DeleteHeaderPreset(string presetId)
     {
@@ -164,6 +177,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPut("presets/fragments/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> SaveFragmentPreset(
         string presetId,
@@ -186,6 +200,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpDelete("presets/fragments/{presetId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public IActionResult DeleteFragmentPreset(string presetId)
     {
@@ -232,8 +247,38 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpGet("packages/{templateId}")]
-    public IActionResult Get(string templateId, [FromQuery] string? variant)
+    public IActionResult Get(
+        string templateId,
+        [FromQuery] string? variant,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? tenant = null)
     {
+        if (_layers is not null)
+        {
+            // scope: (empty) = what renders for the request tenant; global = DB global layer or file;
+            // tenant = with the given/request tenant's override; file = seed only.
+            var normalizedScope = (scope ?? "").Trim().ToLowerInvariant();
+            var tenantCode = string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant;
+            var resolved = normalizedScope switch
+            {
+                "" or "resolved" or HprpLayerScopes.Tenant => _layers.Resolve(tenantCode, templateId, variant),
+                HprpLayerScopes.Global => _layers.Resolve(null, templateId, variant, includeTenant: false),
+                LayeredHprpTemplateStore.FileLayer => _layers.Resolve(null, templateId, variant, includeTenant: false, includeGlobal: false),
+                _ => throw new PdfGenerationBadRequestException($"Invalid scope: '{scope}' (resolved | global | tenant | file)."),
+            };
+            if (resolved is null)
+                return NotFound();
+
+            Response.Headers["X-Hprp-Layer"] = resolved.Layer;
+            if (resolved.Revision is { } head)
+            {
+                Response.Headers["X-Hprp-Revision"] = head.Revision.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Response.Headers["X-Hprp-Revision-Id"] = head.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return Ok(HprpStudioPackageDto.FromPackage(resolved.Package));
+        }
+
         var package = _store.TryGetCached(_tenant.TenantCode, templateId, variant)
             ?? _pack.ReadPackedFile(templateId, variant);
         if (package is null)
@@ -243,12 +288,16 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPut("packages/{templateId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> Save(
         string templateId,
         [FromQuery] string? variant,
         [FromBody] HprpStudioPackageDto body,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? tenant = null,
+        [FromQuery] string? note = null)
     {
         EnsureWritesEnabled();
         if (body.Manifest is null || string.IsNullOrWhiteSpace(body.Manifest.Id))
@@ -264,11 +313,30 @@ public sealed class HprpStudioController : ControllerBase
         if (!validation.IsValid)
             return BadRequest(new { errors = validation.Errors });
 
-        // Single source of truth: write the unpacked folder the store loads (folder wins over
+        if (_edits is not null)
+        {
+            // Template DB: Save appends a revision to the global layer (default) or a tenant override.
+            var key = HprpTemplateEditService.CreateKey(
+                templateId,
+                resolvedVariant,
+                scope,
+                string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
+            var revision = _edits.Save(key, package, HprpStudioAuthorization.UserName(User), note);
+            return Ok(HprpRevisionDto.SaveResult(revision));
+        }
+
+        if (!string.IsNullOrWhiteSpace(scope) && !string.Equals(scope, HprpLayerScopes.Global, StringComparison.OrdinalIgnoreCase))
+            throw new PdfGenerationBadRequestException("scope=tenant requires the template DB (HemoPdf:TemplateDb:Provider).");
+
+        // No template DB: write the unpacked folder the store loads (folder wins over
         // packages/*.hprp), then regenerate the packed copy from the same package.
         var result = await _pack.SaveToSourceAsync(package, resolvedVariant, cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>Tenant resolved by TenantMiddleware (claim or dev header); null when the request has none.</summary>
+    private string? RequestTenant() =>
+        HttpContext.Items.TryGetValue(TenantContextAccessor.HttpContextItemKey, out var value) ? value as string : null;
 
     [HttpGet("packages/{templateId}/samples")]
     public IActionResult ListSamples(string templateId)
@@ -325,6 +393,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPost("pack-from-templates")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> PackAll(CancellationToken cancellationToken)
     {
@@ -334,6 +403,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPost("pack-from-templates/{templateId}")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<IActionResult> PackOne(string templateId, CancellationToken cancellationToken)
     {

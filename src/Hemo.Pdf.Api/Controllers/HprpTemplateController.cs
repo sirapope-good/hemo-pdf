@@ -40,7 +40,7 @@ public sealed class HprpTemplateController : ControllerBase
         return Ok(new
         {
             package.Manifest,
-            hasTenantOverride = false,
+            hasTenantOverride = _store.HasTenantOverride(_tenant.TenantCode, templateId),
             sourcePath = package.SourcePath,
         });
     }
