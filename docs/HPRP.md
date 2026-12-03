@@ -124,6 +124,34 @@ Editor deep link: `editor.html?id=&variant=&scope=global|tenant&tenant=`. With t
 
 **Tenants** (`GET /api/hprp/tenants`): there is no authoritative tenant list in Hemo-PDF (HemoAdmin's master DB owns it — Phase 7). The list is the union of `assets/branding/*.json` (except `default`), a manual registry (table `hprp_tenant_registry`, append-only add/remove; `POST /api/hprp/tenants {tenantCode, displayName}`, `DELETE /api/hprp/tenants/{code}`, admin) and tenants that already have overrides or enablement rows.
 
+### Shared library, portable .hprp, seed export and versions (HEM-1074 Phase 4)
+
+**Shared global library** (migration 3: append-only `hprp_library_revisions` + `hprp_library_categories`). Item kinds: `tables` (config-table presets), `headers` (header presets) and `fragments` (element groups — text blocks, footers/signatures and any group of designer elements). Categories are a DB column: built-in `header`, `table`, `text`, `footer`, `group` plus admin-added ones. Each revision row holds `content` (the preset JSON), an optional item-own `sample`, `display_name`, `category`, `status` (`active`/`archived`), `action` (`create|save|revert|archive|restore|import`) and `content_sha256`. The DB overlays the repo seeds (`assets/templates/presets/{kind}/{id}.json`): DB head > file. The first edit of a file seed copies it in as an `import` revision. **Archive** is a soft delete: hidden from editor pickers, still rendered by templates that use it; restore brings it back.
+
+Live vs copied: `tables` (`config-table.presetId`) and `headers` (`header.preset`, alias `thaiur-header-v1` → `clinical-header-thaiur`) are **live references** — editing the library item changes every template that uses it. `fragments` are **copied inline** on insert; each copied element gets `libraryRef: {kind: "fragments", id}` only for usage tracking (saving a fragment strips these stamps). An inline `tablePreset` still wins over `presetId`.
+
+API (`api/hprp/library`, reads = `HprpRead`, writes = `HprpStudioAdmin`, 501 without the template DB): `GET ?kind=&category=&search=&includeArchived=`, `POST` (create blank or with content), `GET|PUT {kind}/{id}`, `POST {kind}/{id}/duplicate|archive|restore`, `GET {kind}/{id}/revisions|usage|sample-data` (`?fallback=none` → 404 when the item has no own sample; otherwise the clinical-01 sample, header `X-Hprp-Sample-Source`), `GET|POST categories`, `DELETE categories/{code}`, `POST import-seeds` (copy every file preset into the DB, skipping existing ones), `GET revisions`, `GET revisions/{id}`, `POST revisions/{id}/revert`. The existing editor routes `PUT|DELETE api/hprp/presets/{tables|headers|fragments}/{id}` now write to the shared library when the DB is on (DELETE = archive); without the DB they still write files.
+
+Studio: home tab **คลังส่วนประกอบ** (list/filter, new item and category, duplicate, item sample JSON, usage, history + revert, archive/restore, seed export, open on canvas via `editor.html?library=kind:id`). The editor's Library pane, save-from-selection and insert use the same store.
+
+**Portable .hprp** (`GET api/hprp/packages/{id}/export?variant=&tenant=&revisionId=&embed=true`): the package carries every referenced library item under `library/index.json` + `library/{kind}/{id}.json` (and the template `sample.json`); `engineVersion` becomes 2 only when something is embedded, so old packages stay valid. Import (`POST api/hprp/packages/import`, multipart `file` + form `options`, `?dryRun=true` returns the plan only, admin): each embedded item is compared with the library (content equality ignores id/displayName/category) and gets a status `new` (added), `same` (library copy used) or `conflict`. Conflict choices: **keep-both** (default — the embedded copy is added as `{id}-imported`, then `-imported-2`…, and the template's `presetId`/`header.preset`/`libraryRef` are renamed to it), **use-library** (ignore the embedded copy) or **overwrite** (save the embedded copy as a new library revision — every template using it changes). Unresolved conflicts → 409 `{error, plan}`; the Studio import dialog shows the plan with one choice per conflict. References that are neither embedded nor in the library → 400 unless `allowMissing`. A new template id from an import starts **disabled for all tenants**.
+
+**Validation**: `POST api/hprp/validate` and pack/import also run `HprpReferenceValidator`: referenced presets must exist (embedded, library or file), widget ids must be valid for the layout mode (dense hemosheet widgets are not allowed in designer mode), bind paths are checked against the sample (warnings), and a `layoutMode` that does not match the layout content is a warning. JSON schemas: `hprp-layout.schema.json` (adds `elements`, `widgets`, designer page keys, `$defs/designerElement|designerBox|libraryRef|absoluteWidget`), `hprp-manifest.schema.json` (`layoutMode`, `engineVersion` ≤ 2, version pattern) and the new `hprp-library.schema.json`. `HprpSchemaCoverageTests` fail when a C# JSON property is missing from the schema.
+
+**Export as seed file** (admin): `GET api/hprp/packages/{id}/seed-export?variant=&revisionId=&includeLibrary=true` and `GET api/hprp/library/{kind}/{id}/seed-export` (or `library/revisions/{id}/seed-export`) return a zip in the repo layout — nothing is written to the repo:
+
+| zip entry | repo path |
+|---|---|
+| `assets/templates/reports/{id}/manifest.json`, `layout.json`, `labels.*.json`, `sample.json` | report folder (default variant) |
+| `assets/templates/reports/{id}/variants/{variant}/…` | variant folder (sample.json stays at the report root) |
+| `assets/templates/presets/{kind}/{id}.json` | library seed (only DB items that differ from the repo file) |
+| `assets/templates/presets/samples/{kind}/{id}.json` | item-own sample |
+| `SEED-README.txt` | not copied — instructions |
+
+Unzip at the hemo-pdf repo root, review `git diff`, then commit. Only global/file layers can be exported (a tenant override is not a repo seed). JSON is written indented with LF and a trailing newline.
+
+**Versions**: every template save/import/revert sets `manifest.version`: no current layer → keep the incoming version (or `1.0.0`); incoming version higher than the current one → keep it (deliberate bump or newer import); otherwise patch bump of the current version. The revision change summary ends with `; version X → Y`, which the revisions API exposes as `version` and the Studio edit log shows in its version column. Exports report it in `X-Hprp-Version`; seed zips are named `seed-{id}-v{version}.zip`.
+
 ### Experimental: `layoutMode: absolute`
 
 Spike path (QuestPDF freeform mm) — **does not replace** composition packs.
