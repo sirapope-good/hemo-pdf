@@ -321,7 +321,7 @@ public sealed class HprpStudioController : ControllerBase
                 resolvedVariant,
                 scope,
                 string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
-            var revision = _edits.Save(key, package, HprpStudioAuthorization.UserName(User), note);
+            var revision = _edits.Save(key, package, HprpStudioAuthorization.UserName(User), note, body.Sample);
             return Ok(HprpRevisionDto.SaveResult(revision));
         }
 
@@ -342,11 +342,16 @@ public sealed class HprpStudioController : ControllerBase
     public IActionResult ListSamples(string templateId)
     {
         var scenarios = HprpStudioSamplePayloads.ListScenarios(_pack.TemplatesRoot, templateId);
+        var dbSample = scenarios.Count == 0 && _layers?.TryGetSample(RequestTenant(), templateId) is not null;
+        if (dbSample)
+            scenarios = [""];
         return Ok(scenarios.Select(s => new
         {
             id = string.IsNullOrEmpty(s) ? "default" : s,
             scenario = s,
-            label = string.IsNullOrEmpty(s)
+            label = dbSample
+                ? "ข้อมูลตัวอย่าง (sample data in DB)"
+                : string.IsNullOrEmpty(s)
                 ? "Full HD mock (print-shaped)"
                 : string.Equals(s, "empty", StringComparison.OrdinalIgnoreCase)
                     ? "Empty grid (no mock)"
@@ -365,6 +370,8 @@ public sealed class HprpStudioController : ControllerBase
             templateId,
             variant,
             scenario);
+        if (sample is null && string.IsNullOrWhiteSpace(scenario))
+            sample = _layers?.TryGetSample(RequestTenant(), templateId, variant);
         if (sample is null)
             return NotFound();
 
