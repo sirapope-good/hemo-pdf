@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>HPRP Studio — Table Designer</title>
+  <title>HPRP Studio — หน้าหลัก</title>
   <link rel="stylesheet" href="/hprp-studio/studio.css?v=ux-polish-22" />
+  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase3-1" />
 </head>
-<body class="mode-designer mode-wysiwyg">
+<body class="home">
   <header class="top">
     <a class="top-brand" href="/hprp-studio/" aria-label="HPRP Studio">
       <svg class="top-logo" width="140" height="52" viewBox="0 0 658 243" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HPRP Studio">
@@ -24,11 +25,13 @@
         <circle cx="643" cy="153" r="15" fill="currentColor"/>
       </svg>
     </a>
+    <nav class="home-tabs" role="tablist" aria-label="Studio">
+      <button type="button" class="active" data-view="templates" id="tabTemplates">แม่แบบรายงาน</button>
+      <button type="button" data-view="matrix" id="tabMatrix">เปิดใช้ตาม tenant</button>
+      <button type="button" data-view="log" id="tabLog">ประวัติการแก้ไข</button>
+    </nav>
     <div class="top-right">
-      <div class="mode-toggle" role="group" aria-label="Editor mode">
-        <button type="button" id="btnModeDesigner" class="active">Canvas</button>
-        <button type="button" id="btnModeJson">JSON</button>
-      </div>
+      <div class="home-user" id="homeUser"><span class="muted">กำลังตรวจสอบสิทธิ์…</span></div>
       <div class="auth">
         <label>Bearer <input id="token" type="text" value="dev" autocomplete="off" /></label>
         <label>Tenant <input id="tenant" type="text" value="local" autocomplete="off" /></label>
@@ -36,193 +39,183 @@
     </div>
   </header>
 
-  <main class="layout">
-    <aside class="pane packages">
-      <div class="pane-head">
-        <div class="side-tabs" role="tablist" aria-label="Left pane">
-          <button type="button" class="side-tab active" data-side="packages">Packages</button>
-          <button type="button" class="side-tab" data-side="library">Library</button>
-        </div>
-        <button id="btnReload" type="button" class="tb-icon" title="Reload lists">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
-        </button>
-      </div>
-      <div id="packagesPanel">
-        <div class="actions package-actions pane-action-row">
-          <button id="btnImport" type="button" class="primary" title="Load a .hprp into the editor (validate first)">Import</button>
-          <button id="btnExport" type="button" disabled title="Download draft as .hprp after validate">Export</button>
-          <input type="file" id="fileImportHprp" accept=".hprp,.zip" class="hidden" />
-          <div class="tb-menu" data-menu="packages-more">
-            <button type="button" class="tb-menu-btn" title="More package actions" aria-label="More">⋯</button>
-            <div class="tb-menu-panel" role="menu">
-              <button id="btnPackAll" type="button" role="menuitem" title="Read every report folder and write packages/*.hprp">Pack all from disk</button>
-            </div>
-          </div>
-        </div>
-        <ul id="packageList" class="list"></ul>
-      </div>
-      <div id="libraryPanel" class="hidden">
-        <div class="lib-subtabs" role="tablist" aria-label="Library kinds">
-          <button type="button" class="lib-subtab active" data-lib="headers">Headers</button>
-          <button type="button" class="lib-subtab" data-lib="tables">Tables</button>
-          <button type="button" class="lib-subtab" data-lib="fragments">Fragments</button>
-        </div>
-        <input id="libraryFilter" type="search" placeholder="filter id / tag…" class="lib-filter" />
-        <ul id="libraryList" class="list lib-list"></ul>
-        <div class="actions lib-actions pane-action-row">
-          <button id="btnLibEdit" type="button" class="primary" title="Open selected item alone on canvas">Edit</button>
-          <button id="btnLibInsert" type="button" title="Insert into open pack">Insert</button>
-          <div class="tb-menu" data-menu="library-more">
-            <button type="button" class="tb-menu-btn" title="More library actions" aria-label="More">⋯</button>
-            <div class="tb-menu-panel" role="menu">
-              <button id="btnLibSaveSelection" type="button" role="menuitem" title="Save selected canvas element(s) as library item">Save from selection</button>
-              <button id="btnLibDelete" type="button" role="menuitem" title="Delete packages/library/{kind}/{id}.json (not seed)">Delete</button>
-            </div>
-          </div>
-        </div>
-        <p class="muted lib-hint">คลิก item → แก้บน canvas · Shift+คลิกหลายชิ้น → Add to library · Save/Delete ที่ packages/library/</p>
-      </div>
-    </aside>
+  <main class="home-main">
+    <div id="dbNotice" class="notice hidden"></div>
 
-    <section class="pane designer-col" id="designerPane">
-      <div class="pane-head">
-        <strong id="editorTitle">No package selected</strong>
-        <div class="actions">
-          <button id="btnValidate" type="button" disabled>Validate</button>
-          <button id="btnPackThis" class="primary" type="button" disabled title="Overwrite this .hprp from assets/templates/reports/{id}">Pack this from disk</button>
-          <button id="btnSave" type="button" disabled title="Write the editor JSON to packages/*.hprp">Save and pack</button>
-        </div>
+    <!-- Templates -->
+    <section class="home-section" data-view="templates" id="viewTemplates">
+      <h2>แม่แบบรายงานทั้งหมด</h2>
+      <p class="sub">ค่าเริ่มต้น, variant, override ของแต่ละ tenant และแม่แบบที่สร้างใหม่ใน Studio — เปิดเพื่อแก้ไขบน canvas เดิม</p>
+      <div class="home-toolbar">
+        <input type="search" id="fSearch" class="grow" placeholder="ค้นหาชื่อหรือรหัสแม่แบบ…" aria-label="ค้นหา" />
+        <select id="fKind" aria-label="ประเภท">
+          <option value="">ทุกประเภท</option>
+          <option value="default">ค่าเริ่มต้น</option>
+          <option value="variant">Variant</option>
+          <option value="new">สร้างใหม่ใน Studio</option>
+        </select>
+        <select id="fLayer" aria-label="สถานะ">
+          <option value="">ทุกสถานะ</option>
+          <option value="file">ไฟล์ต้นฉบับ (ยังไม่แก้)</option>
+          <option value="global">แก้ไขค่ากลางแล้ว</option>
+          <option value="override">มี override ของ tenant</option>
+          <option value="disabled">ปิดใช้ (ค่าเริ่มต้น)</option>
+        </select>
+        <button type="button" id="btnReloadHome" title="โหลดใหม่">โหลดใหม่</button>
+        <button type="button" id="btnNewBlank" class="primary admin-only">+ แม่แบบเปล่าใหม่</button>
       </div>
-      <div id="denseFormHint" class="dense-hint hidden" role="note"></div>
-      <div class="designer-split designer-only" id="designerStudioPane">
-        <div class="subpane page-canvas-pane designer-canvas-pane">
-          <div class="subhead">Page canvas (WYSIWYG)</div>
-          <div class="designer-canvas-toolbar-host">
-            <div class="canvas-toolbar" role="toolbar" aria-label="Canvas tools">
-              <div class="tb-group" aria-label="View">
-                <span class="tb-group-label">View</span>
-                <button id="btnCanvasUndo" type="button" class="tb-icon" title="Undo (Ctrl+Z)" disabled>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a5 5 0 0 1 0 10h-2"/></svg>
-                </button>
-                <button id="btnCanvasRedo" type="button" class="tb-icon" title="Redo (Ctrl+Y)" disabled>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a5 5 0 0 0 0 10h2"/></svg>
-                </button>
-                <span class="canvas-tools-sep"></span>
-                <button id="btnCanvasZoomOut" type="button" class="tb-icon" title="Zoom out">−</button>
-                <span id="canvasZoomLabel" class="canvas-zoom-label">100%</span>
-                <button id="btnCanvasZoomIn" type="button" class="tb-icon" title="Zoom in">+</button>
-                <button id="btnCanvasZoomFit" type="button" title="Zoom 100%">Fit</button>
-              </div>
-
-              <span class="canvas-tools-sep"></span>
-
-              <div class="tb-menu" data-menu="insert">
-                <button type="button" class="tb-menu-btn" title="Insert elements">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  Insert
-                  <span class="tb-caret" aria-hidden="true">▾</span>
-                </button>
-                <div class="tb-menu-panel" role="menu">
-                  <button id="btnAddHeader" type="button" role="menuitem" title="Add header from catalog (recovery if deleted)">Header</button>
-                  <button id="btnAddConfigTable" type="button" role="menuitem" title="Add configurable table (outer row)">Table</button>
-                  <button id="btnAddDataGrid" type="button" role="menuitem" title="Add bound lab matrix (data-grid)">Data grid</button>
-                  <button id="btnAddBoxText" type="button" role="menuitem" title="Add box text banner (outer row)">Box text</button>
-                  <button id="btnAddFieldRow" type="button" role="menuitem" title="Add checkbox options / fill-in field row">Field row</button>
-                  <button id="btnAddNarrative" type="button" role="menuitem" title="Add Word-lite paragraphs (narrative)">Narrative</button>
-                  <button id="btnAddFragment" type="button" role="menuitem" title="Insert multi-element fragment (e.g. co-pay)">Fragment</button>
-                  <button id="btnAddPageOf" type="button" role="menuitem" title="Add page number (super-footer)">Page of</button>
-                  <hr class="tb-menu-sep" />
-                  <button id="btnAddConfigTableInner" type="button" role="menuitem" title="Stack under selected column (inner section, max 4)">Table · inner below</button>
-                  <button id="btnAddBoxTextInner" type="button" role="menuitem" title="Stack under selected column (inner section, max 4)">Box text · inner below</button>
-                </div>
-              </div>
-
-              <div class="tb-group" aria-label="Library">
-                <button id="btnAddToLibrary" type="button" class="primary" title="Save selection to Library (Shift+click multi → Fragment)">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                  Add to library
-                </button>
-              </div>
-
-              <div class="tb-group" aria-label="Export">
-                <button id="btnDesignerDownloadPdf" type="button" disabled title="QuestPDF verify">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/></svg>
-                  PDF
-                </button>
-              </div>
-
-              <label class="preview-opt">Sample
-                <select id="designerSampleScenario" title="Mock payload scenario">
-                  <option value="">default</option>
-                </select>
-              </label>
-            </div>
-            <p class="canvas-tools-hint muted" title="Shift+click to multi-select · Zoom: buttons / Ctrl± / Ctrl+0 · Undo: Ctrl+Z">Shift+คลิกหลายชิ้น · Ctrl± zoom · Ctrl+Z undo</p>
-          </div>
-          <div id="designerOverflowBanner" class="designer-overflow-banner hidden" role="status"></div>
-          <div id="designerCanvas" class="page-canvas-scroll" tabindex="0" aria-label="Designer WYSIWYG canvas"></div>
-        </div>
-      </div>
-      <!-- Legacy DOM hooks kept hidden so studio.js does not throw; not shown in Canvas mode -->
-      <div class="hidden" aria-hidden="true">
-        <div id="palette"></div>
-        <ul id="bodyList"></ul>
-        <div id="pageCanvas"></div>
-        <div id="absolutePalette"></div>
-        <div id="absoluteSheet"></div>
-        <select id="sampleScenario"><option value="">default</option></select>
-        <input id="previewEntityId" type="text" />
-        <button id="btnPreview" type="button"></button>
-        <button id="btnDownloadPdf" type="button"></button>
-        <iframe id="previewFrame" src="about:blank" title="unused"></iframe>
-      </div>
+      <table class="grid" id="templatesTable">
+        <thead>
+          <tr>
+            <th>แม่แบบ</th>
+            <th>ประเภท / สถานะ</th>
+            <th>Override ของ tenant</th>
+            <th>แก้ไขล่าสุด</th>
+            <th>แหล่งข้อมูล</th>
+            <th>การกระทำ</th>
+          </tr>
+        </thead>
+        <tbody id="templatesBody"><tr><td colspan="6" class="empty">กำลังโหลด…</td></tr></tbody>
+      </table>
     </section>
 
-    <section class="pane inspector-col" id="inspectorPane">
-      <div class="pane-head">
-        <strong>Inspector</strong>
-        <div class="actions">
-          <button id="btnPage" type="button">Page</button>
-          <button id="btnLabels" type="button" disabled title="Edit labels dictionary for current language">Labels</button>
-        </div>
+    <!-- Matrix -->
+    <section class="home-section hidden" data-view="matrix" id="viewMatrix">
+      <h2>เปิด/ปิดแม่แบบตาม tenant</h2>
+      <p class="sub">คอลัมน์ “ค่าเริ่มต้น” ใช้กับทุก tenant ที่ไม่ได้ตั้งค่าเอง • ช่องจาง = สืบทอดจากค่าเริ่มต้น • ปิดแล้วจะไม่แสดงในเมนู HemoPro และพิมพ์/preview ไม่ได้ (403)</p>
+      <div class="notice info small" id="tenantSourceNote">
+        รายชื่อ tenant มาจาก: ไฟล์ branding (assets/branding), tenant ที่เพิ่มเองด้านล่าง, และ tenant ที่มี override/การตั้งค่าใน DB —
+        ยังไม่ได้ดึงจาก HemoAdmin master DB (รอ Phase 7)
       </div>
-      <div id="inspector" class="inspector"><p class="muted">เปิด package แล้วคลิกตารางบน canvas เพื่อแก้คอลัมน์ / row mode / field map</p></div>
+      <div class="home-toolbar">
+        <input type="search" id="mSearch" class="grow" placeholder="กรองแม่แบบ…" aria-label="กรองแม่แบบ" />
+        <span class="admin-only">
+          <input type="text" id="newTenantCode" placeholder="รหัส tenant ใหม่ (เช่น hosp-a)" aria-label="รหัส tenant" />
+          <input type="text" id="newTenantName" placeholder="ชื่อ (ไม่บังคับ)" aria-label="ชื่อ tenant" />
+          <button type="button" id="btnAddTenant">เพิ่ม tenant</button>
+        </span>
+      </div>
+      <div class="tenant-list" id="tenantList"></div>
+      <div class="matrix-wrap"><table class="matrix" id="matrixTable"></table></div>
+      <h3 class="small muted" style="margin-top:18px">บันทึกการเปิด/ปิดล่าสุด</h3>
+      <table class="grid" id="enablementLog"></table>
     </section>
 
-    <section class="pane editor json-col" id="jsonPane">
-      <div class="pane-head">
-        <strong>Advanced JSON</strong>
-        <div class="actions">
-          <button id="btnValidateJson" type="button" disabled>Validate</button>
-          <button id="btnPackThisJson" class="primary" type="button" disabled>Pack this from disk</button>
-          <button id="btnSaveJson" type="button" disabled>Save and pack</button>
-        </div>
+    <!-- Edit log -->
+    <section class="home-section hidden" data-view="log" id="viewLog">
+      <h2>ประวัติการแก้ไข</h2>
+      <p class="sub">ทุกการบันทึก, ย้อนกลับ และรีเซ็ต (append-only) — ย้อนกลับจะสร้าง revision ใหม่ ไม่ลบของเดิม</p>
+      <div class="home-toolbar">
+        <select id="lTemplate" aria-label="แม่แบบ"><option value="">ทุกแม่แบบ</option></select>
+        <select id="lScope" aria-label="ขอบเขต">
+          <option value="">ทุกขอบเขต</option>
+          <option value="global">ค่ากลาง</option>
+          <option value="tenant">override ของ tenant</option>
+        </select>
+        <input type="text" id="lTenant" placeholder="tenant" aria-label="tenant" />
+        <input type="text" id="lUser" placeholder="ผู้แก้ไข" aria-label="ผู้แก้ไข" />
+        <label class="small muted">ตั้งแต่ <input type="date" id="lFrom" /></label>
+        <label class="small muted">ถึง <input type="date" id="lTo" /></label>
+        <button type="button" id="btnLogSearch" class="primary">ค้นหา</button>
       </div>
-      <div class="tabs">
-        <button type="button" class="tab active" data-tab="manifest">manifest</button>
-        <button type="button" class="tab" data-tab="layout">layout</button>
-        <button type="button" class="tab" data-tab="labels">labels</button>
-      </div>
-      <textarea id="jsonEditor" spellcheck="false" disabled placeholder="Select a package"></textarea>
+      <table class="grid" id="logTable"></table>
+      <div class="pager"><button type="button" id="btnLogPrev">‹ ก่อนหน้า</button><span id="logPage" class="muted"></span><button type="button" id="btnLogNext">ถัดไป ›</button></div>
     </section>
   </main>
 
-  <pre id="status" class="status" role="status"></pre>
+  <dialog class="home-dialog" id="dlgBlank">
+    <form method="dialog" id="formBlank">
+      <h3>สร้างแม่แบบเปล่าใหม่</h3>
+      <label>รหัสแม่แบบ (a-z, 0-9, - _)
+        <input name="templateId" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" placeholder="เช่น custom-intake-form" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" required maxlength="200" placeholder="เช่น แบบฟอร์มรับผู้ป่วยใหม่" />
+      </label>
+      <div class="row">
+        <label>ขนาดกระดาษ
+          <select name="paperSize"><option value="A4">A4</option></select>
+        </label>
+        <label>แนวกระดาษ
+          <select name="orientation"><option value="portrait">แนวตั้ง</option><option value="landscape">แนวนอน</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label>ภาษา
+          <select name="language"><option value="th">ไทย</option><option value="en">English</option></select>
+        </label>
+        <label>หัวกระดาษจากคลัง (ไม่บังคับ)
+          <select name="headerPreset" id="blankHeaderPreset"><option value="">ไม่มี (หัวเรื่องอย่างเดียว)</option></select>
+        </label>
+      </div>
+      <label>แหล่งข้อมูล
+        <select name="dataSource" id="blankDataSource"></select>
+      </label>
+      <div class="hint" id="blankDataSourceHint"></div>
+      <div class="hint">หน้าเปล่าจะมี: หัวเรื่อง (header), กล่องเนื้อหาตัวอย่าง, ส่วนท้าย (footer) และเลขหน้า — แม่แบบใหม่จะ <b>ปิดใช้สำหรับทุก tenant</b> จนกว่าจะเปิดในแท็บ “เปิดใช้ตาม tenant” • รองรับเฉพาะ A4 (ข้อจำกัดของ engine)</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary" id="btnBlankCreate">สร้างและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
 
-  <div id="studioBusyOverlay" class="studio-busy-overlay hidden" aria-hidden="true">
-    <div class="studio-busy-card" role="status" aria-live="polite">
-      <div class="studio-spinner" aria-hidden="true"></div>
-      <span class="studio-busy-label">Loading…</span>
-    </div>
-  </div>
+  <dialog class="home-dialog" id="dlgDuplicate">
+    <form method="dialog" id="formDuplicate">
+      <h3>ทำสำเนาแม่แบบ</h3>
+      <p class="hint" id="dupSource"></p>
+      <label>รหัสแม่แบบใหม่
+        <input name="newTemplateId" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" />
+      </label>
+      <div class="hint">สำเนาจะใช้ endpoint ข้อมูลเดียวกับต้นฉบับ (ถ้าเป็นแบบฟอร์มผู้ป่วย) และเริ่มต้นแบบ <b>ปิดใช้</b> ทุก tenant • ทำสำเนาได้เฉพาะแม่แบบโหมด designer</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">ทำสำเนาและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
 
-  <script src="/hprp-studio/vendor/jszip.min.js"></script>
-  <script src="/hprp-studio/studio-ui.js?v=ux-polish-4"></script>
-  <script src="/hprp-studio/table-layout-engine.js?v=ux-polish-9"></script>
-  <script src="/hprp-studio/header-layout-engine.js?v=ux-polish-18"></script>
-  <script src="/hprp-studio/designer-canvas-tools.js?v=ux-polish-4"></script>
-  <script src="/hprp-studio/designer-studio.js?v=ux-polish-22"></script>
-  <script src="/hprp-studio/library-studio.js?v=ux-polish-5"></script>
-  <script src="/hprp-studio/studio.js?v=ux-polish-5"></script>
+  <dialog class="home-dialog" id="dlgOverride">
+    <form method="dialog" id="formOverride">
+      <h3>แก้ไข override ของ tenant</h3>
+      <p class="hint" id="ovSource"></p>
+      <label>tenant
+        <select name="tenant" id="ovTenant"></select>
+      </label>
+      <div class="hint">ถ้า tenant ยังไม่มี override ตัวแก้ไขจะเริ่มจากค่ากลาง/ไฟล์ต้นฉบับ และบันทึกเป็น override ใหม่เฉพาะ tenant นี้</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">เปิดตัวแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgConfirm">
+    <form method="dialog" id="formConfirm">
+      <h3 id="confirmTitle">ยืนยัน</h3>
+      <div id="confirmBody" class="small"></div>
+      <label>หมายเหตุ (ไม่บังคับ)
+        <input name="note" id="confirmNote" maxlength="500" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary danger" id="confirmOk">ยืนยัน</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgDetail">
+    <form method="dialog">
+      <h3 id="detailTitle">รายละเอียด revision</h3>
+      <pre id="detailBody"></pre>
+      <div class="buttons"><button type="submit">ปิด</button></div>
+    </form>
+  </dialog>
+
+  <pre id="homeStatus" class="home-status" role="status"></pre>
+  <script src="/hprp-studio/home.js?v=phase3-1"></script>
 </body>
 </html>

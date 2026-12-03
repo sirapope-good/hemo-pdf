@@ -39,6 +39,111 @@ const els = {
   previewEntityId: document.getElementById("previewEntityId"),
 };
 
+/* Phase 3: deep links from the Studio home (?id=&variant=&scope=global|tenant&tenant=),
+   edit target (global vs tenant override) and admin-only write controls. */
+const studioParams = new URLSearchParams(window.location.search);
+const studioAccess = { isAdmin: true, writeEnabled: true, templateDb: false, loaded: false };
+const WRITE_CONTROL_IDS = [
+  "btnSave", "btnSaveJson", "btnPackThis", "btnPackThisJson", "btnPackAll", "btnImport",
+  "btnLibSaveSelection", "btnLibDelete", "btnAddToLibrary",
+];
+
+function initAuthInputs() {
+  try {
+    const token = localStorage.getItem("hprp.token");
+    if (token && els.token) els.token.value = token;
+    const tenant = studioParams.get("tenant") || localStorage.getItem("hprp.tenant");
+    if (tenant && els.tenant) els.tenant.value = tenant;
+  } catch (_) { /* storage blocked */ }
+  if (els.token)
+    els.token.addEventListener("change", () => {
+      try { localStorage.setItem("hprp.token", els.token.value.trim()); } catch (_) { /* ignore */ }
+      loadAccess();
+    });
+  if (els.tenant)
+    els.tenant.addEventListener("change", () => {
+      try { localStorage.setItem("hprp.tenant", els.tenant.value.trim()); } catch (_) { /* ignore */ }
+    });
+  const scopeEl = document.getElementById("editScope");
+  if (scopeEl) {
+    const scope = studioParams.get("scope");
+    if (scope === "tenant" || scope === "global") scopeEl.value = scope;
+    scopeEl.addEventListener("change", () => {
+      if (state.selected && !state.libraryEdit)
+        openPackage(state.selected).catch((err) => setStatus(err.message, "err"));
+    });
+  }
+}
+
+function editScope() {
+  const el = document.getElementById("editScope");
+  return el && el.value === "tenant" ? "tenant" : "global";
+}
+
+function packageQuery(item) {
+  const qs = new URLSearchParams();
+  if (item.variant) qs.set("variant", item.variant);
+  if (studioAccess.templateDb) {
+    qs.set("scope", editScope());
+    if (editScope() === "tenant") qs.set("tenant", els.tenant.value.trim() || "local");
+  }
+  const text = qs.toString();
+  return text ? "?" + text : "";
+}
+
+function showEditLayer(layer, revision) {
+  const el = document.getElementById("editLayer");
+  if (!el) return;
+  if (!layer) { el.textContent = ""; return; }
+  const names = { file: "ไฟล์ต้นฉบับ (file seed)", global: "ค่ากลางที่แก้ไขแล้ว (global)", tenant: "override ของ tenant" };
+  el.textContent = "แสดงจาก: " + (names[layer] || layer) + (revision ? " r" + revision : "");
+  el.dataset.layer = layer;
+}
+
+function applyAccess() {
+  const canWrite = studioAccess.isAdmin && studioAccess.writeEnabled;
+  document.body.classList.toggle("studio-readonly", !canWrite);
+  const badge = document.getElementById("readonlyBadge");
+  if (badge) {
+    badge.classList.toggle("hidden", canWrite);
+    badge.textContent = studioAccess.isAdmin ? "ปิดการเขียน (writes disabled)" : "อ่านอย่างเดียว (read-only)";
+  }
+  if (!canWrite) {
+    WRITE_CONTROL_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) { el.disabled = true; el.title = "ต้องเป็นผู้ดูแลระบบ (system admin) จึงจะบันทึกได้"; }
+    });
+    if (els.editor) els.editor.readOnly = true;
+  }
+  const scopeEl = document.getElementById("editScope");
+  const target = document.getElementById("editTarget");
+  if (target) target.classList.toggle("hidden", !studioAccess.templateDb);
+  if (scopeEl) scopeEl.disabled = !studioAccess.templateDb;
+}
+
+async function loadAccess() {
+  try {
+    const me = await api("/api/hprp/me");
+    studioAccess.isAdmin = !!(me && me.isAdmin);
+    studioAccess.writeEnabled = !!(me && me.writeEnabled);
+    studioAccess.templateDb = !!(me && me.templateDb);
+  } catch (_) {
+    studioAccess.isAdmin = false;
+  }
+  studioAccess.loaded = true;
+  applyAccess();
+}
+
+async function openFromUrl() {
+  const id = studioParams.get("id");
+  if (!id) return;
+  const variant = studioParams.get("variant") || "";
+  const norm = (v) => (!v || v === "default" ? "" : v);
+  const item = (state.list || []).find((i) => i.id === id && norm(i.variant) === norm(variant))
+    || { id, variant: norm(variant) || null, displayName: id };
+  await openPackage(item);
+}
+
 function humanizeId(id) {
   if (!id) return "(empty)";
   const raw = String(id);
@@ -322,6 +427,7 @@ function setButtonsEnabled(on) {
     el.disabled = false;
   });
   els.editor.disabled = !on;
+  if (studioAccess.loaded) applyAccess();
 }
 
 async function enterLibraryEditMode(opened) {
@@ -1935,8 +2041,13 @@ async function openPackage(item) {
   const run = async () => {
     state.libraryEdit = null;
     if (window.StudioUi) StudioUi.showCanvasSkeleton();
-    const query = item.variant ? `?variant=${encodeURIComponent(item.variant)}` : "";
-    const pkg = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${query}`);
+    const res = await fetch(`/api/hprp/packages/${encodeURIComponent(item.id)}${packageQuery(item)}`, { headers: headers() });
+    const text = await res.text();
+    let pkg = null;
+    try { pkg = text ? JSON.parse(text) : null; } catch (_) { pkg = null; }
+    if (!res.ok || !pkg)
+      throw new Error((pkg && (pkg.error || pkg.title)) || ("Open failed: HTTP " + res.status));
+    showEditLayer(res.headers.get("X-Hprp-Layer"), res.headers.get("X-Hprp-Revision"));
     state.draft = {
       manifest: pkg.manifest || {},
       layout: pkg.layout || { body: [] },
@@ -2042,12 +2153,13 @@ async function save() {
 
   const body = currentBody();
   const item = state.selected;
-  const query = item.variant ? `?variant=${encodeURIComponent(item.variant)}` : "";
+  const query = packageQuery(item);
   const result = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${query}`, {
     method: "PUT",
     body: JSON.stringify(body),
   });
   const packed = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${query}`);
+  if (result && result.scope) showEditLayer(result.scope, result.revision);
   state.draft = {
     manifest: packed.manifest || {},
     layout: packed.layout || {},
@@ -2198,10 +2310,16 @@ if (els.previewEntityId) {
   });
 }
 
-loadList().catch((err) => {
-  els.list.innerHTML = `<li class="muted">Failed to load packages</li>`;
-  setStatus(err.message, "err");
-});
+initAuthInputs();
+const accessReady = loadAccess();
+loadList()
+  .then(() => accessReady)
+  .then(() => openFromUrl())
+  .catch((err) => {
+    if (!state.list || !state.list.length)
+      els.list.innerHTML = `<li class="muted">Failed to load packages</li>`;
+    setStatus(err.message, "err");
+  });
 loadCatalog().catch((err) => setStatus(err.message, "err"));
 if (window.TableDesigner)
   TableDesigner.init(state, els, api, setStatus, schedulePreview);

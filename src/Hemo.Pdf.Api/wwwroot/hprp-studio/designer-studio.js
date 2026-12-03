@@ -1392,6 +1392,15 @@
         adapterSchema = null;
       }
     }
+    // Phase 3: Studio-created (DB-only) templates have no adapter schema file; use fields derived from their sample.
+    const opened = stateRef && stateRef.selected;
+    if (!adapterSchema && opened && opened.id && String(opened.sourcePath || "").indexOf("db:") === 0) {
+      try {
+        adapterSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema`);
+      } catch (_) {
+        adapterSchema = null;
+      }
+    }
   }
 
   function resolveHeaderPreset(el) {
