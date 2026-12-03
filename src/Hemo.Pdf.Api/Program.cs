@@ -170,6 +170,7 @@ public sealed class Program
             authBuilder.AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MockAuthHandler>(
                 JwtBearerDefaults.AuthenticationScheme,
                 _ => { });
+            authBuilder.AddHemoAdminJwt(options.HemoAdminJwt);
             return;
         }
 
@@ -179,6 +180,9 @@ public sealed class Program
             jwtOptions.TokenValidationParameters = validationParameters;
             jwtOptions.MapInboundClaims = false;
         });
+
+        // Second scheme: HemoAdmin platform-admin tokens (system admin). Not registered when unconfigured.
+        authBuilder.AddHemoAdminJwt(options.HemoAdminJwt);
     }
 
     private static void ConfigureCors(WebApplicationBuilder builder, HemoPdfOptions options)

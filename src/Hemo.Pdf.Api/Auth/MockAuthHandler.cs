@@ -42,15 +42,20 @@ public sealed class MockAuthHandler : AuthenticationHandler<AuthenticationScheme
         }
 
         var token = authorization["Bearer ".Length..].Trim();
+
+        // A real HemoAdmin JWT is left to the HemoAdmin scheme so its user name reaches the edit log.
+        if (HemoAdminJwt.HasIssuer(token, _hemoPdfOptions.HemoAdminJwt))
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
         return Task.FromResult(AuthenticateResult.Success(CreateMockTicket(token)));
     }
 
-    /// <summary>Mock role for the Studio admin policy (Development config lists it in StudioAdminRoles).</summary>
-    public const string MockAdminRole = "SuperAdministrator";
-
     /// <summary>
-    /// <c>Bearer dev</c> = mock-user with the admin role; <c>Bearer dev:alice</c> = admin named alice;
-    /// <c>Bearer dev-viewer</c> = authenticated without the admin role (to exercise 403s).
+    /// <c>Bearer dev</c> = mock-user simulating a HemoAdmin platform admin (system admin);
+    /// <c>Bearer dev:alice</c> = the same, named alice; <c>Bearer dev-viewer</c> = an ordinary Hemopro-style
+    /// user without admin rights (to exercise 403s). Development + UseMockServices only.
     /// </summary>
     private AuthenticationTicket CreateMockTicket(string token)
     {
@@ -66,9 +71,9 @@ public sealed class MockAuthHandler : AuthenticationHandler<AuthenticationScheme
             new(ClaimTypes.Name, name),
         };
         if (!viewer)
-            claims.Add(new Claim(ClaimTypes.Role, MockAdminRole));
+            claims.Add(new Claim(ClaimTypes.Role, HemoAdminJwt.PlatformAdmin));
 
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
+        var identity = new ClaimsIdentity(claims, viewer ? Scheme.Name : HemoAdminJwt.SchemeName);
         var principal = new ClaimsPrincipal(identity);
         return new AuthenticationTicket(principal, Scheme.Name);
     }

@@ -14,7 +14,7 @@ using Microsoft.Extensions.Options;
 namespace Hemo.Pdf.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = HprpStudioAuthorization.ReadPolicy)]
 [Route("api/hprp")]
 public sealed class HprpStudioController : ControllerBase
 {

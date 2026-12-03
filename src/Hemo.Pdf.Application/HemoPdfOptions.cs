@@ -35,10 +35,11 @@ public sealed class HemoPdfOptions
     public Hprp.Store.HprpTemplateDbOptions TemplateDb { get; set; } = new();
 
     /// <summary>
-    /// Role claim values allowed to write templates (Studio Save, revert, reset, presets, pack) and read
-    /// the edit log. Empty = nobody (secure default). Development sets <c>SuperAdministrator</c>.
+    /// Second JWT scheme for HemoAdmin (control-plane) access tokens. A HemoAdmin platform admin is the
+    /// "system admin" who may write templates and read the edit log. Empty Issuer/Key = scheme disabled
+    /// (nobody can write outside Development mock auth).
     /// </summary>
-    public string[] StudioAdminRoles { get; set; } = [];
+    public HemoAdminJwtOptions HemoAdminJwt { get; set; } = new();
 
     public JwtOptions Jwt { get; set; } = new();
 
@@ -60,6 +61,20 @@ public sealed class JwtOptions
 
     /// <summary>Legacy OIDC authority — unused for Hemopro symmetric JWT validation.</summary>
     public string Authority { get; set; } = "";
+}
+
+public sealed class HemoAdminJwtOptions
+{
+    /// <summary>Must match HemoAdmin.Api <c>Authentication:Issuer</c> (e.g. <c>hemo-admin-local</c>).</summary>
+    public string Issuer { get; set; } = "";
+
+    /// <summary>Optional. When empty, ValidAudience = Issuer (HemoAdmin issues aud = iss).</summary>
+    public string Audience { get; set; } = "";
+
+    /// <summary>Must match HemoAdmin.Api <c>Authentication:Key</c> (symmetric HS256). Supply via env/secret, never commit.</summary>
+    public string Key { get; set; } = "";
+
+    public bool Enabled => !string.IsNullOrWhiteSpace(Issuer) && !string.IsNullOrWhiteSpace(Key);
 }
 
 public sealed class WebApiOptions

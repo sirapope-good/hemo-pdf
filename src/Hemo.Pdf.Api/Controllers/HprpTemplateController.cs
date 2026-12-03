@@ -1,3 +1,4 @@
+using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Hprp;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Hemo.Pdf.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = HprpStudioAuthorization.ReadPolicy)]
 [Route("api/templates")]
 public sealed class HprpTemplateController : ControllerBase
 {

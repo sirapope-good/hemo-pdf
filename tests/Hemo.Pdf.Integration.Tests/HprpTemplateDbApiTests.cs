@@ -149,7 +149,10 @@ public class HprpTemplateDbApiTests : IClassFixture<TemplateDbPdfApiWebApplicati
     }
 }
 
-/// <summary>Real JWT path (Production, no mock): the admin policy reads the Hemopro <c>role</c> claim.</summary>
+/// <summary>
+/// Real JWT path (Production, no mock), Phase 2b: the system admin is a HemoAdmin platform admin
+/// (second JwtBearer scheme). Hemopro tokens — any role — may read but never write.
+/// </summary>
 public class HprpTemplateDbJwtTests : IClassFixture<TemplateDbJwtPdfApiWebApplicationFactory>
 {
     private const string Id = "clinical-04-prescription";
@@ -161,48 +164,168 @@ public class HprpTemplateDbJwtTests : IClassFixture<TemplateDbJwtPdfApiWebApplic
     }
 
     [Fact]
-    public async Task AdminRoleClaim_CanSave_OtherRolesAreForbidden()
+    public async Task HemoAdminPlatformAdmin_CanWrite_AndUserNameIsLogged()
     {
-        var nurse = Client(CreateToken("hosp-j", "Nurse"));
-        var package = await (await nurse.GetAsync($"/api/hprp/packages/{Id}?scope=file")).Content.ReadFromJsonAsync<JsonObject>();
-        Assert.NotNull(package);
+        var admin = Client(TestTokens.HemoAdmin("platform.alice", "PlatformAdmin"), tenant: "hosp-j");
+        var package = await GetPackage(admin);
 
-        Assert.Equal(HttpStatusCode.Forbidden,
-            (await nurse.PutAsync($"/api/hprp/packages/{Id}", HprpTemplateDbApiTests.Json(package!))).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await nurse.GetAsync("/api/hprp/revisions")).StatusCode);
-
-        var admin = Client(CreateToken("hosp-j", "SuperAdministrator"));
         var put = await admin.PutAsync($"/api/hprp/packages/{Id}?scope=tenant",
-            HprpTemplateDbApiTests.Json(HprpTemplateDbApiTests.WithLabel(package!, "JWT-ADMIN")));
+            HprpTemplateDbApiTests.Json(HprpTemplateDbApiTests.WithLabel(package, "HEMOADMIN-WRITE")));
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var resolved = await admin.GetAsync($"/api/hprp/packages/{Id}");
+        Assert.Equal("tenant", resolved.Headers.GetValues("X-Hprp-Layer").Single());
+        Assert.Equal("HEMOADMIN-WRITE", HprpTemplateDbApiTests.Label(await resolved.Content.ReadFromJsonAsync<JsonObject>()));
+
         var log = await admin.GetFromJsonAsync<JsonObject>("/api/hprp/revisions?tenant=hosp-j");
-        Assert.Equal("jwt-admin-user", log!["items"]!.AsArray()[0]!["createdBy"]!.GetValue<string>());
+        Assert.Equal("platform.alice", log!["items"]!.AsArray()[0]!["createdBy"]!.GetValue<string>());
+
+        // SuperPlatformAdmin (bootstrap root) is also a system admin, as in HemoAdmin's own platform policy.
+        var root = Client(TestTokens.HemoAdmin("root", "SuperPlatformAdmin"), tenant: null);
+        var global = await root.PutAsync($"/api/hprp/packages/{Id}",
+            HprpTemplateDbApiTests.Json(HprpTemplateDbApiTests.WithLabel(package, "ROOT-GLOBAL")));
+        Assert.Equal(HttpStatusCode.OK, global.StatusCode);
+        var reset = await root.PostAsync($"/api/hprp/packages/{Id}/reset", null);
+        Assert.Equal(HttpStatusCode.OK, reset.StatusCode);
     }
 
-    private HttpClient Client(string token)
+    [Theory]
+    [InlineData("Nurse")]
+    [InlineData("SuperAdministrator")]
+    [InlineData("PlatformAdmin")] // a Hemopro token claiming the HemoAdmin role is still not system admin
+    public async Task HemoProToken_CanRead_ButWriteIs403(string role)
+    {
+        var user = Client(TestTokens.HemoPro("hosp-j", role), tenant: null);
+        var read = await user.GetAsync($"/api/hprp/packages/{Id}?scope=file");
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        var package = (await read.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal(HttpStatusCode.OK, (await user.GetAsync($"/api/templates/{Id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await user.PutAsync($"/api/hprp/packages/{Id}", HprpTemplateDbApiTests.Json(package))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.GetAsync("/api/hprp/revisions")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await user.PostAsync($"/api/hprp/packages/{Id}/reset", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task HemoAdminNonPlatformRole_CanRead_ButWriteIs403()
+    {
+        var support = Client(TestTokens.HemoAdmin("support.bob", "SupportStaff"), tenant: "hosp-j");
+        var package = await GetPackage(support);
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await support.PutAsync($"/api/hprp/packages/{Id}", HprpTemplateDbApiTests.Json(package))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await support.GetAsync("/api/hprp/revisions")).StatusCode);
+    }
+
+    [Fact]
+    public async Task NoToken_Or_BadSignature_Is401()
+    {
+        var anonymous = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync($"/api/hprp/packages/{Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await anonymous.PutAsync($"/api/hprp/packages/{Id}", new StringContent("{}", Encoding.UTF8, "application/json"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync("/api/hprp/revisions")).StatusCode);
+
+        var forged = Client(TestTokens.HemoAdmin("mallory", "PlatformAdmin", key: "not-the-hemo-admin-key-0123456789"), tenant: null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await forged.GetAsync("/api/hprp/revisions")).StatusCode);
+
+        var expired = Client(TestTokens.HemoAdmin("late", "PlatformAdmin", expiresInMinutes: -5), tenant: null);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await expired.GetAsync("/api/hprp/revisions")).StatusCode);
+    }
+
+    [Fact]
+    public async Task HemoAdminToken_IsNotAccepted_OutsideStudioEndpoints()
+    {
+        var admin = Client(TestTokens.HemoAdmin("platform.alice", "PlatformAdmin"), tenant: "hosp-j");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await admin.GetAsync("/api/branding")).StatusCode);
+    }
+
+    internal static async Task<JsonObject> GetPackage(HttpClient client)
+    {
+        var response = await client.GetAsync($"/api/hprp/packages/{Id}?scope=file");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonObject>())!;
+    }
+
+    private HttpClient Client(string token, string? tenant)
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (tenant is not null)
+            client.DefaultRequestHeaders.Add("X-Tenant-Code", tenant);
         return client;
     }
+}
 
-    private static string CreateToken(string tenantCode, string role)
+/// <summary>HemoAdmin scheme not configured (production default): nobody can write, HemoAdmin tokens are rejected.</summary>
+public class HprpTemplateDbHemoAdminDisabledTests : IClassFixture<TemplateDbHemoAdminDisabledWebApplicationFactory>
+{
+    private const string Id = "clinical-04-prescription";
+    private readonly TemplateDbHemoAdminDisabledWebApplicationFactory _factory;
+
+    public HprpTemplateDbHemoAdminDisabledTests(TemplateDbHemoAdminDisabledWebApplicationFactory factory)
+    {
+        _factory = factory;
+    }
+
+    [Fact]
+    public async Task DisabledScheme_DeniesEveryone()
+    {
+        var hemoAdmin = _factory.CreateClient();
+        hemoAdmin.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestTokens.HemoAdmin("platform.alice", "PlatformAdmin"));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await hemoAdmin.GetAsync("/api/hprp/revisions")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await hemoAdmin.GetAsync($"/api/hprp/packages/{Id}")).StatusCode);
+
+        var hemoPro = _factory.CreateClient();
+        hemoPro.DefaultRequestHeaders.Authorization =
+            new AuthenticationHeaderValue("Bearer", TestTokens.HemoPro("hosp-j", "SuperAdministrator"));
+        var read = await hemoPro.GetAsync($"/api/hprp/packages/{Id}?scope=file");
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        var package = (await read.Content.ReadFromJsonAsync<JsonObject>())!;
+        Assert.Equal(HttpStatusCode.Forbidden,
+            (await hemoPro.PutAsync($"/api/hprp/packages/{Id}", HprpTemplateDbApiTests.Json(package))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await hemoPro.GetAsync("/api/hprp/revisions")).StatusCode);
+    }
+}
+
+/// <summary>Tokens shaped exactly like the issuers': Hemopro AuthService and HemoAdmin AdminTokenService.</summary>
+internal static class TestTokens
+{
+    public static string HemoPro(string tenantCode, string role) => Write(
+        TemplateDbJwtPdfApiWebApplicationFactory.Issuer,
+        TemplateDbJwtPdfApiWebApplicationFactory.Key,
+        [
+            new Claim(ClaimTypes.NameIdentifier, "u-1"),
+            new Claim(ClaimTypes.Name, "jwt-hemopro-user"),
+            new Claim("tenant_code", tenantCode),
+            new Claim(ClaimTypes.Role, role),
+        ],
+        30);
+
+    /// <summary>Same construction as HemoAdmin.Api AdminTokenService.IssueAccessTokenAsync (iss = aud, HS256).</summary>
+    public static string HemoAdmin(string username, string staffRole, string? key = null, int expiresInMinutes = 15) => Write(
+        TemplateDbJwtPdfApiWebApplicationFactory.HemoAdminIssuer,
+        key ?? TemplateDbJwtPdfApiWebApplicationFactory.HemoAdminKey,
+        [
+            new Claim(ClaimTypes.Name, username),
+            new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, staffRole),
+            new Claim("Permission", "admin-global"),
+        ],
+        expiresInMinutes);
+
+    private static string Write(string issuer, string key, Claim[] claims, int expiresInMinutes)
     {
         var credentials = new SigningCredentials(
-            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TemplateDbJwtPdfApiWebApplicationFactory.Key)),
-            SecurityAlgorithms.HmacSha256);
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)), SecurityAlgorithms.HmacSha256);
+        var now = DateTime.UtcNow;
         var token = new JwtSecurityToken(
-            issuer: TemplateDbJwtPdfApiWebApplicationFactory.Issuer,
-            audience: TemplateDbJwtPdfApiWebApplicationFactory.Issuer,
-            claims:
-            [
-                new Claim(ClaimTypes.NameIdentifier, "u-1"),
-                new Claim(ClaimTypes.Name, "jwt-admin-user"),
-                new Claim("tenant_code", tenantCode),
-                new Claim(ClaimTypes.Role, role),
-            ],
-            notBefore: DateTime.UtcNow.AddMinutes(-1),
-            expires: DateTime.UtcNow.AddMinutes(30),
+            issuer: issuer,
+            audience: issuer,
+            claims: claims,
+            notBefore: expiresInMinutes < 0 ? now.AddMinutes(expiresInMinutes - 10) : now.AddMinutes(-1),
+            expires: now.AddMinutes(expiresInMinutes),
             signingCredentials: credentials);
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
@@ -240,13 +363,27 @@ public sealed class TemplateDbJwtPdfApiWebApplicationFactory : TemplateDbPdfApiW
 {
     public const string Issuer = "http://localhost/";
     public const string Key = "NAmO0mtmIV4ZWSZ92vRlwj810XzFXsnH";
+    public const string HemoAdminIssuer = "hemo-admin-test";
+    public const string HemoAdminKey = "hemo-admin-test-signing-key-0123456789";
 
     protected override void Configure(IWebHostBuilder builder)
     {
         builder.UseSetting("HemoPdf:UseMockServices", "false");
         builder.UseSetting("HemoPdf:Jwt:Issuer", Issuer);
         builder.UseSetting("HemoPdf:Jwt:Key", Key);
-        builder.UseSetting("HemoPdf:StudioAdminRoles:0", "SuperAdministrator");
+        builder.UseSetting("HemoPdf:HemoAdminJwt:Issuer", HemoAdminIssuer);
+        builder.UseSetting("HemoPdf:HemoAdminJwt:Key", HemoAdminKey);
+        builder.UseSetting(WebHostDefaults.EnvironmentKey, "Production");
+    }
+}
+
+public sealed class TemplateDbHemoAdminDisabledWebApplicationFactory : TemplateDbPdfApiWebApplicationFactory
+{
+    protected override void Configure(IWebHostBuilder builder)
+    {
+        builder.UseSetting("HemoPdf:UseMockServices", "false");
+        builder.UseSetting("HemoPdf:Jwt:Issuer", TemplateDbJwtPdfApiWebApplicationFactory.Issuer);
+        builder.UseSetting("HemoPdf:Jwt:Key", TemplateDbJwtPdfApiWebApplicationFactory.Key);
         builder.UseSetting(WebHostDefaults.EnvironmentKey, "Production");
     }
 }

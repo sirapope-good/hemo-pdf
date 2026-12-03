@@ -24,10 +24,12 @@ public sealed class TenantMiddleware
         context.Request.Headers.TryGetValue("X-Tenant-Code", out var tenantHeader);
 
         // Mock auth (Development + UseMockServices) has no tenant_code claim → trust header.
-        // Real JWT path requires tenant_code and rejects header mismatch.
+        // HemoAdmin platform-admin tokens are cross-tenant (no tenant_code) → header selects the tenant.
+        // Hemopro JWT path requires tenant_code and rejects header mismatch.
         var isMockAuthPath = _environment.IsDevelopment() && _options.UseMockServices;
         var requireTenantClaim = !isMockAuthPath
-            && context.User.Identity?.IsAuthenticated == true;
+            && context.User.Identity?.IsAuthenticated == true
+            && !Auth.HemoAdminJwt.IsHemoAdminIdentity(context.User);
 
         var effectiveTenant = TenantRequestResolver.ResolveEffectiveTenant(
             context.User,
