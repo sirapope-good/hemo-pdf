@@ -1716,6 +1716,25 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
   font-size: 13px;
 }
 .save-problem ul { margin: 4px 0 0 18px; padding: 0; }
+
+/* Phase 4.5 (S3): unsaved-change badge + optional save note */
+.dirty-badge {
+  align-self: center;
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dirty-badge.hidden { display: none; }
+.save-note {
+  width: 190px;
+  min-width: 120px;
+  font-size: 12px;
+  padding: 3px 6px;
+}
 .save-problem.hidden { display: none; }
 
 .node-list li.preview-affects .id { color: var(--ok); }

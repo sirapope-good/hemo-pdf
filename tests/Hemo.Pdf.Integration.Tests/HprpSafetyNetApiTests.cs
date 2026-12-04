@@ -143,6 +143,28 @@ public class HprpSafetyNetApiTests : IClassFixture<TemplateDbPdfApiWebApplicatio
         Assert.Equal(HttpStatusCode.BadRequest, mismatch.StatusCode);
     }
 
+    [Fact]
+    public async Task SaveNote_IsStoredOnTheRevision_AndEditorShipsTheUnsavedGuard()
+    {
+        const string id = "clinical-04-prescription";
+        var admin = Client(tenant: "hosp-note");
+        var file = await Read(admin, $"/api/hprp/packages/{id}?scope=file");
+        var note = "แก้หัวตาราง ทดสอบ S3";
+        var put = await admin.PutAsync($"/api/hprp/packages/{id}?scope=tenant&tenant=hosp-note&note={Uri.EscapeDataString(note)}",
+            HprpTemplateDbApiTests.Json(HprpTemplateDbApiTests.WithLabel(file, "NOTE")));
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var log = await Read(admin, $"/api/hprp/revisions?templateId={id}&tenant=hosp-note");
+        Assert.Equal(note, log["items"]!.AsArray()[0]!["note"]!.GetValue<string>());
+
+        var html = await admin.GetStringAsync("/hprp-studio/editor.html");
+        Assert.Contains("id=\"saveNote\"", html);
+        Assert.Contains("dirty-badge", html);
+        var js = await admin.GetStringAsync("/hprp-studio/studio.js");
+        Assert.Contains("beforeunload", js);
+        Assert.Contains("confirmDiscard(", js);
+        Assert.Contains("\"note=\"", js);
+    }
+
     private static string ZipText(byte[] bytes)
     {
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

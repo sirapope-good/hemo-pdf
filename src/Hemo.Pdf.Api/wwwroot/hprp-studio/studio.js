@@ -68,7 +68,13 @@ function initAuthInputs() {
   if (scopeEl) {
     const scope = studioParams.get("scope");
     if (scope === "tenant" || scope === "global") scopeEl.value = scope;
+    let lastScope = scopeEl.value;
     scopeEl.addEventListener("change", () => {
+      if (!confirmDiscard("การเปลี่ยนชั้นที่แก้ไข (ค่ากลาง/tenant)")) {
+        scopeEl.value = lastScope;
+        return;
+      }
+      lastScope = scopeEl.value;
       if (state.selected && !state.libraryEdit)
         openPackage(state.selected).catch((err) => setStatus(err.message, "err"));
     });
@@ -554,18 +560,21 @@ async function openLibraryFragmentImpl(presetId) {
  * classic scripts share function declarations with window.* and recurse forever.
  */
 function invokeOpenLibraryHeader(presetId) {
+  if (!confirmDiscard("การเปิดส่วนประกอบในคลัง")) return Promise.resolve();
   return openLibraryHeaderImpl(presetId).catch((err) => {
     console.error("[openLibraryHeader]", err);
     setStatus(err.message || String(err), "err");
   });
 }
 function invokeOpenLibraryTable(presetId) {
+  if (!confirmDiscard("การเปิดส่วนประกอบในคลัง")) return Promise.resolve();
   return openLibraryTableImpl(presetId).catch((err) => {
     console.error("[openLibraryTable]", err);
     setStatus(err.message || String(err), "err");
   });
 }
 function invokeOpenLibraryFragment(presetId) {
+  if (!confirmDiscard("การเปิดส่วนประกอบในคลัง")) return Promise.resolve();
   return openLibraryFragmentImpl(presetId).catch((err) => {
     console.error("[openLibraryFragment]", err);
     setStatus(err.message || String(err), "err");
@@ -602,7 +611,10 @@ async function loadList() {
       li.dataset.key = keyOf(item);
       const label = profileLabel(item);
       li.innerHTML = `<span class="id">${item.displayName || item.id}</span><span class="meta">${label}${item.variant ? " · " + item.variant : ""} · ${item.packed ? "packed" : "folder"}</span>`;
-      li.addEventListener("click", () => openPackage(item).catch((err) => setStatus(err.message, "err")));
+      li.addEventListener("click", () => {
+        if (!confirmDiscard("การเปิดแม่แบบอื่น")) return;
+        openPackage(item).catch((err) => setStatus(err.message, "err"));
+      });
       els.list.appendChild(li);
     }
   } catch (err) {
@@ -2058,7 +2070,80 @@ async function importHprpFile(file) {
   else renderDesigner();
   await loadSampleScenarios(item.id);
   schedulePreview();
+  markImported();
   setStatus("Imported " + file.name + " (validated). Use Save and pack to write packages/.", "ok");
+}
+
+// ---------- Phase 4.5 (S3): unsaved-change guard ----------
+// Dirty = the draft differs from what was last opened/saved (or the JSON editor was typed in).
+const dirtyGuard = { snapshot: null, jsonTouched: false };
+
+function draftText() {
+  try {
+    return JSON.stringify({ m: state.draft.manifest, l: state.draft.layout, b: state.draft.labels });
+  } catch (_) {
+    return "";
+  }
+}
+
+function markClean() {
+  dirtyGuard.snapshot = state.selected && !state.libraryEdit ? draftText() : null;
+  dirtyGuard.jsonTouched = false;
+  updateDirtyBadge();
+}
+
+function markImported() {
+  dirtyGuard.snapshot = "\u0000imported";
+  updateDirtyBadge();
+}
+
+function isDirty() {
+  if (!state.selected || state.libraryEdit || dirtyGuard.snapshot === null) return false;
+  return dirtyGuard.jsonTouched || draftText() !== dirtyGuard.snapshot;
+}
+
+function updateDirtyBadge() {
+  const dirty = isDirty();
+  document.querySelectorAll(".dirty-badge").forEach((el) => el.classList.toggle("hidden", !dirty));
+  document.body.classList.toggle("draft-dirty", dirty);
+}
+
+/** True when it is fine to drop the draft (not dirty, or the user agreed). */
+function confirmDiscard(action) {
+  if (!isDirty()) return true;
+  const ok = window.confirm(
+    `มีการแก้ไขที่ยังไม่ได้บันทึก — ${action}จะทิ้งการแก้ไขนี้\n\nกด OK เพื่อทิ้งการแก้ไข หรือ Cancel เพื่อกลับไปกด Save ก่อน`);
+  if (ok) {
+    dirtyGuard.snapshot = null;
+    updateDirtyBadge();
+  }
+  return ok;
+}
+
+window.HprpDirtyGuard = { isDirty, markClean, confirmDiscard };
+
+window.addEventListener("beforeunload", (event) => {
+  if (!isDirty()) return;
+  event.preventDefault();
+  event.returnValue = "";
+});
+
+// In-app links (← หน้าหลัก Studio, brand): ask before leaving with unsaved edits.
+document.addEventListener("click", (event) => {
+  const a = event.target && event.target.closest && event.target.closest("a[href]");
+  if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+  if (!confirmDiscard("การออกจากหน้านี้")) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+}, true);
+
+if (els.editor) els.editor.addEventListener("input", () => { dirtyGuard.jsonTouched = true; updateDirtyBadge(); });
+setInterval(updateDirtyBadge, 1000);
+
+function saveNoteValue() {
+  const el = document.getElementById("saveNote");
+  return el ? el.value.trim() : "";
 }
 
 function currentBody() {
@@ -2108,6 +2193,7 @@ async function openPackage(item) {
       await TableDesigner.onPackageOpened();
     else
       schedulePreview();
+    markClean();
   };
   if (window.StudioUi) await StudioUi.withBusy("Opening " + (item.id || "package") + "…", run);
   else await run();
@@ -2214,7 +2300,9 @@ async function save() {
   const body = currentBody();
   const item = state.selected;
   const query = packageQuery(item);
-  const result = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${query}`, {
+  const note = saveNoteValue();
+  const putQuery = note ? query + (query ? "&" : "?") + "note=" + encodeURIComponent(note) : query;
+  const result = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${putQuery}`, {
     method: "PUT",
     body: JSON.stringify(body),
   });
@@ -2229,6 +2317,9 @@ async function save() {
   ensureLayout();
   if (state.mode === "json") showJsonTab();
   else renderDesigner();
+  markClean();
+  const noteEl = document.getElementById("saveNote");
+  if (noteEl) noteEl.value = "";
   const fill = firstFileHeaderFill(state.draft.layout);
   setStatus(
     "Saved " + result.outputPath
@@ -2326,9 +2417,15 @@ onClick("btnReload", () => {
   const go = window.StudioUi ? StudioUi.withBusy("Reloading…", run) : run();
   go.catch((err) => setStatus(err.message, "err"));
 });
-onClick("btnPackAll", () => packAll().catch((err) => setStatus(err.message, "err")));
+onClick("btnPackAll", () => {
+  if (!confirmDiscard("การ Pack ทั้งหมดใหม่")) return;
+  packAll().catch((err) => setStatus(err.message, "err"));
+});
 onClick("btnExport", () => exportHprp().catch((err) => setStatus(err.message, "err")));
-onClick("btnImport", () => els.fileImport && els.fileImport.click());
+onClick("btnImport", () => {
+  if (!confirmDiscard("การนำเข้าไฟล์")) return;
+  if (els.fileImport) els.fileImport.click();
+});
 onClick("btnDownloadPdf", () => downloadPdf().catch((err) => setStatus(err.message, "err")));
 onClick("btnDesignerDownloadPdf", () => downloadPdf().catch((err) => setStatus(err.message, "err")));
 if (els.fileImport) {
@@ -2344,7 +2441,10 @@ if (els.fileImport) {
   onClick(id, () => validate().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
 });
 ["btnPackThis", "btnPackThisJson"].forEach((id) => {
-  onClick(id, () => packSelectedFromDisk().catch((err) => setStatus(err.message, "err")));
+  onClick(id, () => {
+    if (!confirmDiscard("การ Pack จากไฟล์บนดิสก์")) return;
+    packSelectedFromDisk().catch((err) => setStatus(err.message, "err"));
+  });
 });
 ["btnSave", "btnSaveJson"].forEach((id) => {
   onClick(id, () => save().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));

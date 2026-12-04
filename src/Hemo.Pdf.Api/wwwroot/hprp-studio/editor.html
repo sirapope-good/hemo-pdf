@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HPRP Studio — ตัวแก้ไขแม่แบบ (Editor)</title>
-  <link rel="stylesheet" href="/hprp-studio/studio.css?v=ux-polish-22" />
+  <link rel="stylesheet" href="/hprp-studio/studio.css?v=phase4-5" />
   <link rel="stylesheet" href="/hprp-studio/home.css?v=phase3-1" />
 </head>
 <body class="mode-designer mode-wysiwyg">
@@ -104,6 +104,8 @@
         <div class="actions">
           <button id="btnValidate" type="button" disabled>Validate</button>
           <button id="btnPackThis" class="primary" type="button" disabled title="Overwrite this .hprp from assets/templates/reports/{id}">Pack this from disk</button>
+          <span class="dirty-badge hidden" role="status" title="มีการแก้ไขที่ยังไม่ได้บันทึก">● ยังไม่บันทึก</span>
+          <input id="saveNote" class="save-note" type="text" maxlength="200" placeholder="หมายเหตุการบันทึก (ไม่บังคับ)" aria-label="หมายเหตุการบันทึก" title="เก็บไว้ในประวัติ revision" />
           <button id="btnSave" type="button" disabled title="Write the editor JSON to packages/*.hprp">Save and pack</button>
         </div>
       </div>
@@ -210,7 +212,8 @@
         <div class="actions">
           <button id="btnValidateJson" type="button" disabled>Validate</button>
           <button id="btnPackThisJson" class="primary" type="button" disabled>Pack this from disk</button>
-          <button id="btnSaveJson" type="button" disabled>Save and pack</button>
+          <span class="dirty-badge hidden" role="status" title="มีการแก้ไขที่ยังไม่ได้บันทึก">● ยังไม่บันทึก</span>
+          <button id="btnSaveJson" type="button" disabled title="ใช้หมายเหตุจากช่องหมายเหตุการบันทึกด้านบน">Save and pack</button>
         </div>
       </div>
       <div class="tabs">
@@ -238,6 +241,6 @@
   <script src="/hprp-studio/designer-canvas-tools.js?v=ux-polish-4"></script>
   <script src="/hprp-studio/designer-studio.js?v=phase4-1"></script>
   <script src="/hprp-studio/library-studio.js?v=phase4-1"></script>
-  <script src="/hprp-studio/studio.js?v=phase4-1"></script>
+  <script src="/hprp-studio/studio.js?v=phase4-5"></script>
 </body>
 </html>
