@@ -19,6 +19,7 @@ public static class HprpPackageReader
     public static HprpPackage ReadZip(Stream zipStream, string sourcePath = "")
     {
         using var archive = new ZipArchive(zipStream, ZipArchiveMode.Read, leaveOpen: true);
+        HprpZipLimits.Check(archive.Entries);
         var entries = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).ToList();
 
         // library/** (Phase 4) is read separately; everything else keeps the historical flat lookup.
@@ -227,7 +228,7 @@ public static class HprpPackageReader
 
     private static T ReadJson<T>(ZipArchiveEntry entry)
     {
-        using var stream = entry.Open();
+        using var stream = HprpZipLimits.OpenLimited(entry);
         return JsonSerializer.Deserialize<T>(stream, HprpJson.Options)
             ?? throw new InvalidOperationException($"Empty JSON: {entry.FullName}");
     }

@@ -293,6 +293,10 @@ public sealed class HprpPortablePackageService
         {
             return HprpPackageReader.ReadZip(zip, "upload:" + sourceName);
         }
+        catch (HprpPackageLimitException ex)
+        {
+            throw new PdfGenerationBadRequestException($"นำเข้าไม่ได้: {ex.MessageTh} ({ex.Message})");
+        }
         catch (Exception ex) when (ex is InvalidOperationException or InvalidDataException or JsonException)
         {
             throw new PdfGenerationBadRequestException("Not a valid .hprp: " + ex.Message);

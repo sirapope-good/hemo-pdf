@@ -165,6 +165,33 @@ public class HprpSafetyNetApiTests : IClassFixture<TemplateDbPdfApiWebApplicatio
         Assert.Contains("\"note=\"", js);
     }
 
+    [Fact]
+    public async Task Import_ZipBomb_IsRejectedWithAClearMessage()
+    {
+        var admin = Client();
+        var ms = new MemoryStream();
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Entry(string name, byte[] bytes)
+            {
+                using var s = zip.CreateEntry(name, CompressionLevel.Optimal).Open();
+                s.Write(bytes);
+            }
+
+            Entry("manifest.json", """{"id":"bomb-demo","engineVersion":1}"""u8.ToArray());
+            Entry("layout.json", """{"elements":[]}"""u8.ToArray());
+            Entry("sample.json", new byte[6 * 1024 * 1024]);
+        }
+
+        Assert.True(ms.Length < 100_000, "the upload itself is small: " + ms.Length);
+        var form = new MultipartFormDataContent { { new ByteArrayContent(ms.ToArray()), "file", "bomb.hprp" } };
+        var response = await admin.PostAsync("/api/hprp/packages/import?dryRun=true", form);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.Contains("นำเข้าไม่ได้", text);
+        Assert.Contains("sample.json", text);
+    }
+
     private static string ZipText(byte[] bytes)
     {
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);

@@ -349,7 +349,11 @@
     const h = H.headers();
     delete h["Content-Type"];
     const res = await fetch("/api/hprp/packages/import" + (dryRun ? "?dryRun=true" : ""), { method: "POST", headers: h, body: importForm(options) });
-    const body = await res.json().catch(() => ({}));
+    // Errors may be plain text (400 from the handler) or JSON; 413 = over the upload size cap (Phase 4.5 S10).
+    const text = await res.text().catch(() => "");
+    let body;
+    try { body = text ? JSON.parse(text) : {}; } catch (_) { body = { error: text }; }
+    if (res.status === 413 && !body.error) body.error = "นำเข้าไม่ได้: ไฟล์ .hprp ใหญ่เกิน 10 MB";
     return { res, body };
   }
 
