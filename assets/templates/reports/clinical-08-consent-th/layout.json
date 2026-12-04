@@ -58,16 +58,7 @@
         { "text": "6. ข้าพเจ้ายินยอมให้แพทย์ พยาบาล และบุคลากรทางการแพทย์ทำการตรวจวินิจฉัยและรักษาตามที่ระบุข้างต้นไว้เพื่อช่วยชีวิตข้าพเจ้าหรือผู้ป่วย ทั้งนี้ ข้าพเจ้าจะปฏิบัติตามคำแนะนำของแพทย์ พยาบาล และบุคลากรทางการแพทย์อย่างเคร่งครัดเพื่อประโยชน์ในการรักษาและลดภาวะแทรกซ้อนที่อาจเกิดขึ้น", "sub": false, "align": "left" },
         { "text": "ข้าพเจ้าได้รับทราบคำอธิบายและได้ซักถามจนเป็นที่เข้าใจดีแล้ว จึงขอลงนามหรือพิมพ์ลายนิ้วมือไว้เป็นหลักฐาน", "sub": false, "align": "center" }
       ],
-      "chrome": { "border": "none", "fontSize": 11, "rowHeightMm": 2.2, "paragraphFrom": 0, "paragraphCount": 16 }
-    },
-    {
-      "id": "consent-body-cont",
-      "type": "narrative",
-      "band": "content",
-      "place": "below",
-      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 52 },
-      "bindParagraphs": "$.bodyParagraphs",
-      "chrome": { "border": "none", "fontSize": 11, "rowHeightMm": 2.2, "paragraphFrom": 16 }
+      "chrome": { "border": "none", "fontSize": 11, "rowHeightMm": 2.2, "flowParagraphs": true }
     },
     {
       "id": "consent-closing",

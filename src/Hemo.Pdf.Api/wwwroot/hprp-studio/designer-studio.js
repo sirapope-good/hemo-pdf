@@ -2900,6 +2900,21 @@
     countLab.appendChild(countIn);
     insp.appendChild(countLab);
 
+    const flowLab = document.createElement("label");
+    flowLab.className = "chk";
+    const flowIn = document.createElement("input");
+    flowIn.type = "checkbox";
+    flowIn.checked = !!(el.chrome && el.chrome.flowParagraphs);
+    flowIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      el.chrome.flowParagraphs = flowIn.checked ? true : undefined;
+      renderAll();
+    });
+    flowLab.appendChild(flowIn);
+    flowLab.appendChild(document.createTextNode(" ต่อหน้าอัตโนมัติ (flowParagraphs): ข้อความยาวเกินกล่องจะขึ้นหน้าถัดไป ไม่ถูกตัด"));
+    insp.appendChild(flowLab);
+
     const head = document.createElement("p");
     head.innerHTML = "<strong>Paragraphs</strong>";
     insp.appendChild(head);

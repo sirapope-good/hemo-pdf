@@ -10,6 +10,7 @@ public static class FontRegistration
 
     public static void EnsureRegistered(ILogger? logger = null)
     {
+        NarrativeSplitMeasure.Register();
         if (_fontsRegistered)
             return;
 

@@ -352,6 +352,17 @@ public static class HprpDesignerFlow
                 maxH = Math.Max(maxH, packed.Box.HMm);
             }
 
+            // Phase 5: page-flowing narrative grows with its paragraphs and continues on the next page.
+            if (row.Count == 1 && HprpNarrativeSplit.IsFlowing(measured[0]))
+            {
+                var (fittedText, leftoverText) = HprpNarrativeSplit.Fit(
+                    measured[0], data, maxHeight - cursorY, measured[0].Box.WMm, pageEmpty: result.Count == 0);
+                measured[0] = fittedText;
+                maxH = fittedText.Box.HMm;
+                if (leftoverText != null)
+                    source.Insert(j, leftoverText);
+            }
+
             if (cursorY + maxH > maxHeight + 0.01f && result.Count > 0)
                 break;
 

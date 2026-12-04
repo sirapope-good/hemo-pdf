@@ -117,6 +117,46 @@ public sealed class HprpChrome
     [JsonPropertyName("vAlign")]
     public string? VAlign { get; init; }
 
+    /// <summary>
+    /// Designer <c>narrative</c> only: grow with the paragraphs and continue on the next page(s)
+    /// at paragraph boundaries instead of clipping at the box bottom. <c>box.hMm</c> becomes the
+    /// minimum height (Phase 5, clinical-08 consent).
+    /// </summary>
+    [JsonPropertyName("flowParagraphs")]
+    public bool? FlowParagraphs { get; init; }
+
+    public HprpChrome()
+    {
+    }
+
+    private HprpChrome(HprpChrome o)
+    {
+        HeaderFill = o.HeaderFill;
+        Border = o.Border;
+        SegmentBorder = o.SegmentBorder;
+        FontSize = o.FontSize;
+        ClipOverflow = o.ClipOverflow;
+        CellMaxLines = o.CellMaxLines;
+        RowHeightMm = o.RowHeightMm;
+        SplitAtMm = o.SplitAtMm;
+        ColumnWidths = o.ColumnWidths;
+        BandWeights = o.BandWeights;
+        HeaderHeightMm = o.HeaderHeightMm;
+        HeaderAlign = o.HeaderAlign;
+        HeaderPaddingMm = o.HeaderPaddingMm;
+        ContentMode = o.ContentMode;
+        ParagraphFrom = o.ParagraphFrom;
+        ParagraphCount = o.ParagraphCount;
+        RowFrom = o.RowFrom;
+        RowCount = o.RowCount;
+        VAlign = o.VAlign;
+        FlowParagraphs = o.FlowParagraphs;
+    }
+
+    /// <summary>Copy with a new narrative paragraph window (every other field kept).</summary>
+    public HprpChrome WithParagraphWindow(int? paragraphFrom, int? paragraphCount) =>
+        new(this) { ParagraphFrom = paragraphFrom, ParagraphCount = paragraphCount };
+
     public static bool IsSnapBottom(HprpChrome? chrome)
     {
         var v = chrome?.VAlign?.Trim().ToLowerInvariant();

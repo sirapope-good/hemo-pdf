@@ -58,16 +58,7 @@
         { "text": "7. I hereby acknowledge and give my consent to receive Erythropoietin as prescribed and deemed appropriate by the attending physician, nurses, and medical personnel, including the specific brand, strength, and dosage. I understand that the medication will be administered in accordance with my healthcare coverage and entitlements.", "sub": false, "align": "left" },
         { "text": "I have acknowledged the explanation and have asked questions until I understand it well. Therefore, I would like to sign or print my fingerprints as evidence.", "sub": false, "align": "center" }
       ],
-      "chrome": { "border": "none", "fontSize": 10.5, "rowHeightMm": 2.0, "paragraphFrom": 0, "paragraphCount": 16 }
-    },
-    {
-      "id": "consent-body-cont",
-      "type": "narrative",
-      "band": "content",
-      "place": "below",
-      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 62 },
-      "bindParagraphs": "$.bodyParagraphs",
-      "chrome": { "border": "none", "fontSize": 10.5, "rowHeightMm": 2.0, "paragraphFrom": 16 }
+      "chrome": { "border": "none", "fontSize": 10.5, "rowHeightMm": 2.0, "flowParagraphs": true }
     },
     {
       "id": "consent-closing",

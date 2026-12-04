@@ -396,6 +396,8 @@ Optional on form `body` nodes (`data-grid`, `field-grid`, `key-value-table`) and
 | `rowHeightMm` | Min row height (`data-grid`) / body row height (SOAP) |
 | `columnWidths` | Relative weights (`*` = 1). Applied only when count matches columns |
 | `bandWeights` | SOAP S:O:A:P band weights (clinical-05) |
+| `paragraphFrom` / `paragraphCount` | `narrative`: window over the resolved paragraphs (two boxes sharing one `$.bodyParagraphs`) |
+| `flowParagraphs` | `narrative`: grow with the text and continue on the next page at paragraph boundaries (box `hMm` = minimum). Used by clinical-08/09 consent |
 
 Examples: `clinical-07-lab` (lab DATE matrix) and `clinical-06-medication` (Med History matrix: Medication / Frequency / Physician + 5 live dates with ✓/X; empty pad rows keep Nurse / second-signer at the bottom; review note as separate `box-text` below the grid; `chrome.rowHeightMm` for compact rows). Pack after editing — runtime reads `packages/*.hprp` first.
 
