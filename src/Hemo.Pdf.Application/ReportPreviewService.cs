@@ -31,7 +31,10 @@ public sealed class ReportPreviewService : IReportPreviewService
         _templates = templates;
     }
 
-    public async Task<ReportDocument> PreviewAsync(GeneratePdfRequest request, CancellationToken cancellationToken)
+    public Task<ReportDocument> PreviewAsync(GeneratePdfRequest request, CancellationToken cancellationToken) =>
+        PdfPrintFailures.GuardAsync(request, _templates, () => PreviewCoreAsync(request, cancellationToken));
+
+    private async Task<ReportDocument> PreviewCoreAsync(GeneratePdfRequest request, CancellationToken cancellationToken)
     {
         // Preview must not enforce fully-signed — drafts should still render.
         request = await _requestPipeline.PrepareAsync(request, cancellationToken);

@@ -29,7 +29,10 @@ public sealed class PdfGenerationService : IPdfGenerationService
         _templates = templates;
     }
 
-    public async Task<byte[]> GenerateAsync(GeneratePdfRequest request, CancellationToken cancellationToken)
+    public Task<byte[]> GenerateAsync(GeneratePdfRequest request, CancellationToken cancellationToken) =>
+        PdfPrintFailures.GuardAsync(request, _templates, () => GenerateCoreAsync(request, cancellationToken));
+
+    private async Task<byte[]> GenerateCoreAsync(GeneratePdfRequest request, CancellationToken cancellationToken)
     {
         request = await _requestPipeline.PrepareAsync(request, cancellationToken);
 

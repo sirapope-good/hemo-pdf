@@ -105,11 +105,7 @@ public sealed class Program
                     return;
                 }
 
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                var message = context.Request.Path.StartsWithSegments("/api/report")
-                    ? "An unexpected error occurred while building the report preview."
-                    : "An unexpected error occurred while generating the PDF.";
-                await context.Response.WriteAsync(message);
+                await PrintProblems.WriteAsync(context, exception);
             });
         });
 
