@@ -83,6 +83,8 @@ public static class HprpDesignerDataGridSplit
             HeaderFill = chrome.HeaderFill,
             Border = chrome.Border,
             FontSize = chrome.FontSize,
+            ClipOverflow = chrome.ClipOverflow,
+            CellMaxLines = chrome.CellMaxLines,
             RowHeightMm = chrome.RowHeightMm,
             ColumnWidths = chrome.ColumnWidths,
             BandWeights = chrome.BandWeights,

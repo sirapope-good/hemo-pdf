@@ -209,7 +209,7 @@ public static class DesignerPageComposer
             return;
         }
 
-        DesignerDataGridComposer.Compose(container, grid, element.Chrome, context);
+        DesignerDataGridComposer.Compose(container, grid, element.Chrome, context, element.Id, element.Box.HMm, element.Box.WMm);
     }
 
     private static void DrawHeader(
@@ -225,7 +225,7 @@ public static class DesignerPageComposer
                 vm.Data,
                 ResolveReportTitle(vm),
                 element.BottomMode);
-            ConfigurableHeaderComposer.Compose(container, model, element.Box.WMm, element.Chrome?.FontSize);
+            ConfigurableHeaderComposer.Compose(container, model, element.Box.WMm, element.Chrome?.FontSize, element.Id);
             return;
         }
 
@@ -318,7 +318,7 @@ public static class DesignerPageComposer
             vm.Data,
             element.Box.HMm);
 
-        ConfigurableTableComposer.Compose(container, layout, vm.BoundModel);
+        ConfigurableTableComposer.Compose(container, layout, vm.BoundModel, element.Id, element.Box.WMm);
     }
 
     private static void DrawDense(

@@ -2,14 +2,20 @@ using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Hprp.Table;
 using Hemo.Pdf.Core.Models.Clinical;
+using Hemo.Pdf.Core.Rendering;
 using Hemo.Pdf.Layouts.Clinical.Clinical05_ProgressNote;
+using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
 namespace Hemo.Pdf.Layouts.Table;
 
-/// <summary>QuestPDF renderer for <see cref="HprpTableLayoutModel"/>.</summary>
+/// <summary>
+/// QuestPDF renderer for <see cref="HprpTableLayoutModel"/>.
+/// All cells sit in fixed-height slots; text goes through <see cref="PdfFitText"/> so an
+/// overflowing cell is clamped with "…" and reported instead of dropping later rows.
+/// </summary>
 public static class ConfigurableTableComposer
 {
     private const Unit Mm = Unit.Millimetre;
@@ -17,16 +23,26 @@ public static class ConfigurableTableComposer
     public static void Compose(
         IContainer container,
         HprpTableLayoutModel model,
-        object? boundModel = null)
+        object? boundModel = null,
+        string? elementId = null,
+        float? boxWidthMm = null)
     {
         var preset = model.Preset;
+        var element = !string.IsNullOrWhiteSpace(elementId)
+            ? elementId!
+            : string.IsNullOrWhiteSpace(preset.Id) ? "table" : preset.Id;
+        var fontSize = preset.Chrome?.FontSize is > 0 and < 48 ? preset.Chrome.FontSize.Value : HemosheetThaiUrStyle.BaseFontSize;
+        var totalWeight = preset.RowMode.Trim().Equals(HprpTableRowModes.Freedom, StringComparison.OrdinalIgnoreCase)
+            ? preset.Columns.Sum(c => Math.Max(0.1f, c.Weight))
+            : preset.DateColumns.MonthWeight + preset.DateColumns.DayWeight + preset.Columns.Sum(c => Math.Max(0.1f, c.Weight));
+        var g = new Geo(element, boxWidthMm is > 0 && totalWeight > 0 ? boxWidthMm.Value / totalWeight : null, fontSize);
         var chrome = preset.Chrome;
         var bw = BorderWidth(chrome);
         var rowMode = preset.RowMode.Trim().ToLowerInvariant();
 
         if (rowMode == HprpTableRowModes.Freedom)
         {
-            ComposeFreedom(container, model, bw, chrome, boundModel);
+            ComposeFreedom(container, model, bw, chrome, boundModel, g);
             return;
         }
 
@@ -41,7 +57,7 @@ public static class ConfigurableTableComposer
         {
             col.Item().Element(c => ComposeHeader(
                 clip ? c.Height(model.HeaderHeightMm, Mm).MaxHeight(model.HeaderHeightMm, Mm) : c,
-                model, bw, chrome));
+                model, bw, chrome, g));
 
             var grouped = model.Rows
                 .GroupBy(r => r.GroupIndex)
@@ -51,7 +67,7 @@ public static class ConfigurableTableComposer
             {
                 col.Item().Element(c => ComposeGroupBlock(
                     clip ? c.Height(model.BlockHeightMm, Mm).MaxHeight(model.BlockHeightMm, Mm) : c,
-                    group.ToList(), model, bw, chrome));
+                    group.ToList(), model, bw, chrome, g));
             }
         });
     }
@@ -76,7 +92,8 @@ public static class ConfigurableTableComposer
         IContainer container,
         HprpTableLayoutModel model,
         float bw,
-        HprpChrome? chrome)
+        HprpChrome? chrome,
+        Geo g)
     {
         var preset = model.Preset;
         var dateWeight = preset.DateColumns.MonthWeight + preset.DateColumns.DayWeight;
@@ -91,8 +108,7 @@ public static class ConfigurableTableComposer
                 .Height(model.HeaderHeightMm, Mm)
                 .AlignMiddle()
                 .AlignCenter()
-                .Text(model.HeaderLabels.FirstOrDefault() ?? "")
-                .Style(style);
+                .FitText(model.HeaderLabels.FirstOrDefault() ?? "", style, g.Slot(model.HeaderHeightMm, dateWeight, 0, bold: true), new RenderSite(g.Element, "date", "header"));
 
             var dataHeaders = model.HeaderLabels.Skip(1).ToList();
             for (var i = 0; i < preset.Columns.Count; i++)
@@ -104,8 +120,7 @@ public static class ConfigurableTableComposer
                     .Height(model.HeaderHeightMm, Mm)
                     .AlignMiddle()
                     .AlignCenter()
-                    .Text(label)
-                    .Style(style);
+                    .FitText(label, style, g.Slot(model.HeaderHeightMm, preset.Columns[i].Weight, 0, bold: true), new RenderSite(g.Element, label, "header"));
             }
         });
     }
@@ -115,7 +130,8 @@ public static class ConfigurableTableComposer
         IReadOnlyList<HprpTableRowModel> slots,
         HprpTableLayoutModel model,
         float bw,
-        HprpChrome? chrome)
+        HprpChrome? chrome,
+        Geo g)
     {
         var preset = model.Preset;
         var monthWeight = preset.DateColumns.MonthWeight;
@@ -131,7 +147,7 @@ public static class ConfigurableTableComposer
                 .AlignMiddle()
                 .AlignCenter()
                 .PaddingHorizontal(0.5f)
-                .Element(c => ComposeClippedText(c, groupLabel, BodyTextStyle(chrome, false), chrome, model.BlockHeightMm));
+                .Element(c => ComposeClippedText(c, groupLabel, BodyTextStyle(chrome, false), chrome, g.Slot(model.BlockHeightMm, monthWeight, 1f), new RenderSite(g.Element, "group", groupLabel)));
 
             row.RelativeItem(rightWeight)
                 .ExtendVertical()
@@ -141,7 +157,7 @@ public static class ConfigurableTableComposer
                     {
                         entryCol.Item()
                             .Height(model.SlotHeightMm, Mm)
-                            .Element(c => ComposeEntryRow(c, slot, preset, bw, chrome, model.SlotHeightMm));
+                            .Element(c => ComposeEntryRow(c, slot, preset, bw, chrome, g, model.HeaderLabels, model.SlotHeightMm));
                     }
                 });
         });
@@ -153,8 +169,11 @@ public static class ConfigurableTableComposer
         ResolvedTablePreset preset,
         float bw,
         HprpChrome? chrome,
+        Geo g,
+        IReadOnlyList<string> headerLabels,
         float slotHeightMm)
     {
+        var rowLabel = RowLabel(slot);
         var dayWeight = preset.DateColumns.DayWeight;
         var cells = slot.Cells;
         var dayCell = cells.Count > 0 ? cells[0] : new HprpTableCellModel { Text = " " };
@@ -168,7 +187,9 @@ public static class ConfigurableTableComposer
                 .AlignMiddle()
                 .AlignCenter()
                 .Element(c => ComposeClippedText(
-                    c, dayCell.Text, BodyTextStyle(chrome, dayCell.Historical), chrome, slotHeightMm));
+                    c, dayCell.Text, BodyTextStyle(chrome, dayCell.Historical), chrome,
+                    g.Slot(slotHeightMm, dayWeight, 2.4f),
+                    new RenderSite(g.Element, ColumnLabel(headerLabels, 0, "date"), rowLabel)));
 
             for (var i = 0; i < preset.Columns.Count; i++)
             {
@@ -191,54 +212,63 @@ public static class ConfigurableTableComposer
                     cell.Text,
                     BodyTextStyle(chrome, cell.Historical || col.IsLab && cell.Historical),
                     chrome,
-                    slotHeightMm));
+                    g.Slot(slotHeightMm, col.Weight, 2.4f),
+                    new RenderSite(g.Element, ColumnLabel(headerLabels, cellIndex, col.Id), rowLabel)));
             }
         });
     }
 
 
     /// <summary>
-    /// Opt-in: clip (and optionally cap line count) so wrapped text cannot grow a
-    /// budgeted slot/block. When <see cref="HprpChrome.ClipOverflow"/> is off, this is a plain Text.
+    /// Overflow-safe cell text: identical to a plain Text when it fits the slot, otherwise
+    /// clamped with "…" and reported. With <see cref="HprpChrome.ClipOverflow"/> the
+    /// <see cref="HprpChrome.CellMaxLines"/> cap also applies.
     /// </summary>
     private static void ComposeClippedText(
         IContainer container,
         string text,
         TextStyle style,
         HprpChrome? chrome,
-        float maxHeightMm)
+        FitSlot slot,
+        RenderSite site)
     {
-        _ = maxHeightMm;
-        if (!HprpChrome.IsClipOverflow(chrome))
-        {
-            container.Text(text).Style(style);
-            return;
-        }
-
-        var maxLines = HprpChrome.ResolveCellMaxLines(chrome);
-        container.Text(t =>
-        {
-            t.DefaultTextStyle(style);
-            if (maxLines > 0)
-                t.ClampLines(maxLines, "…");
-            t.Span(text);
-        });
+        var maxLines = HprpChrome.IsClipOverflow(chrome) ? HprpChrome.ResolveCellMaxLines(chrome) : 0;
+        container.FitText(text, style, slot, site, maxLines);
     }
+
+    /// <summary>Element id, mm per column-weight unit (null = box width unknown) and body font size.</summary>
+    private sealed record Geo(string Element, float? UnitMm, float FontSize)
+    {
+        /// <summary>ThaiUrText styles use LineHeight(1), so a line is exactly one font size tall.</summary>
+        public FitSlot Slot(float heightMm, float weight, float paddingMm, bool bold = false) =>
+            FitSlot.FromMm(heightMm, FontSize, UnitMm is { } u ? u * Math.Max(0.1f, weight) - paddingMm : null, lineHeight: 1f, bold: bold);
+    }
+
+    private static string RowLabel(HprpTableRowModel slot) =>
+        string.IsNullOrWhiteSpace(slot.GroupLabel)
+            ? $"{slot.GroupIndex + 1}.{slot.SlotIndex + 1}"
+            : $"{slot.GroupLabel} #{slot.SlotIndex + 1}";
+
+    private static string ColumnLabel(IReadOnlyList<string> labels, int index, string fallback) =>
+        index >= 0 && index < labels.Count && !string.IsNullOrWhiteSpace(labels[index])
+            ? labels[index]
+            : fallback;
 
     private static void ComposeFreedom(
         IContainer container,
         HprpTableLayoutModel model,
         float bw,
         HprpChrome? chrome,
-        object? boundModel)
+        object? boundModel,
+        Geo g)
     {
         container.Column(col =>
         {
-            col.Item().Element(c => ComposeFreedomHeader(c, model, bw, chrome));
+            col.Item().Element(c => ComposeFreedomHeader(c, model, bw, chrome, g));
             foreach (var row in model.Rows)
             {
                 col.Item().Height(model.SlotHeightMm, Mm)
-                    .Element(c => ComposeFreedomRow(c, row, model.Preset, bw, chrome, model.SlotHeightMm, boundModel));
+                    .Element(c => ComposeFreedomRow(c, row, model.Preset, bw, chrome, model.SlotHeightMm, boundModel, g, model.HeaderLabels));
             }
         });
     }
@@ -247,7 +277,8 @@ public static class ConfigurableTableComposer
         IContainer container,
         HprpTableLayoutModel model,
         float bw,
-        HprpChrome? chrome)
+        HprpChrome? chrome,
+        Geo g)
     {
         var fill = HeaderFill(chrome);
         var style = HeaderTextStyle(chrome);
@@ -265,8 +296,7 @@ public static class ConfigurableTableComposer
                     .Height(model.HeaderHeightMm, Mm)
                     .AlignMiddle()
                     .AlignCenter()
-                    .Text(label)
-                    .Style(style);
+                    .FitText(label, style, g.Slot(model.HeaderHeightMm, col.Weight, 0, bold: true), new RenderSite(g.Element, label, "header"));
             }
         });
     }
@@ -278,7 +308,9 @@ public static class ConfigurableTableComposer
         float bw,
         HprpChrome? chrome,
         float slotHeightMm,
-        object? boundModel)
+        object? boundModel,
+        Geo g,
+        IReadOnlyList<string> headerLabels)
     {
         var bands = HprpChrome.ResolveBandWeights(
             chrome?.BandWeights,
@@ -318,7 +350,11 @@ public static class ConfigurableTableComposer
                     .AlignTop();
                 if (col.Center)
                     box = box.AlignCenter();
-                box.Text(cell.Text).Style(BodyTextStyle(chrome, cell.Historical));
+                box.FitText(
+                    cell.Text,
+                    BodyTextStyle(chrome, cell.Historical),
+                    g.Slot(slotHeightMm, col.Weight, 2.4f),
+                    new RenderSite(g.Element, ColumnLabel(headerLabels, i, col.Id), RowLabel(row)));
             }
         });
     }

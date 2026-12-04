@@ -1,4 +1,6 @@
 using Hemo.Pdf.Core.Models.Hemosheet;
+using Hemo.Pdf.Core.Rendering;
+using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -136,13 +138,37 @@ internal static class ThaiUrHemosheetFooter
 
     private static void NephrologistCell(IContainer c, HemosheetReportViewModel vm, float heightMm)
     {
-        c.Border(Bw).Height(heightMm, Mm).AlignMiddle().AlignCenter()
-            .Text(text =>
-            {
-                text.Span("Nephrologist ").Style(ThaiUrText.Bold);
-                var doctor = vm.DoctorName ?? vm.Patient.DoctorName;
-                text.Span(string.IsNullOrWhiteSpace(doctor) ? "-" : doctor).Style(ThaiUrText.Base);
-            });
+        var doctor = vm.DoctorName ?? vm.Patient.DoctorName;
+        var value = string.IsNullOrWhiteSpace(doctor) ? "-" : doctor;
+        // Phase 4.6: the footer band is ShowEntire(); a wrapped name used to make it taller than a
+        // page (DocumentLayoutException). Clamp to the strip and report instead.
+        var cap = PdfFitText.LineCap(
+            "Nephrologist " + value,
+            FitSlot.FromMm(heightMm, HemosheetThaiUrStyle.BaseFontSize, LeftColumnMm, 1f),
+            new RenderSite(FooterElement, "Nephrologist"));
+        var cell = c.Border(Bw).Height(heightMm, Mm).AlignMiddle().AlignCenter();
+        if (cap <= 0)
+            cell = cell.ScaleToFit();
+        cell.Text(text =>
+        {
+            text.ClampLines(Math.Max(1, cap), "…");
+            text.Span("Nephrologist ").Style(ThaiUrText.Bold);
+            text.Span(value).Style(ThaiUrText.Base);
+        });
+    }
+
+    private const string FooterElement = "hemosheet-footer";
+    private const float LeftColumnMm = 76f;
+    private const float RightColumnMm = HemosheetThaiUrStyle.ContentWidthMm - LeftColumnMm;
+
+    /// <summary>Single-line strip value (Dialysis Nurse / NA), clamped to the strip height.</summary>
+    private static void StripValue(IContainer c, string? text, string label, float labelMm)
+    {
+        c.PaddingLeft(1f).AlignMiddle().FitText(
+            string.IsNullOrWhiteSpace(text) ? "-" : text,
+            ThaiUrText.Base,
+            FitSlot.FromMm(HemosheetThaiUrStyle.PostStripRowHeightMm, HemosheetThaiUrStyle.BaseFontSize, RightColumnMm - labelMm - 1f, 1f),
+            new RenderSite(FooterElement, label));
     }
 
     private static void RightLowerStrips(IContainer c, HemosheetReportViewModel vm)
@@ -154,12 +180,12 @@ internal static class ThaiUrHemosheetFooter
             right.Item().Border(Bw).Height(HemosheetThaiUrStyle.PostStripRowHeightMm, Mm).Row(r =>
             {
                 r.ConstantItem(28, Mm).LabelBold("Dialysis Nurse");
-                r.RelativeItem().Value(vm.NursesInShiftNonPn);
+                r.RelativeItem().Element(v => StripValue(v, vm.NursesInShiftNonPn, "Dialysis Nurse", 28f));
             });
             right.Item().Border(Bw).Height(HemosheetThaiUrStyle.PostStripRowHeightMm, Mm).Row(r =>
             {
                 r.ConstantItem(28, Mm).LabelBold("Dialysis NA");
-                r.RelativeItem().Value(vm.NursesInShift);
+                r.RelativeItem().Element(v => StripValue(v, vm.NursesInShift, "Dialysis NA", 28f));
             });
         });
     }
@@ -330,8 +356,13 @@ internal static class ThaiUrHemosheetFooter
                 {
                     var m = i < vm.MedicineRecords.Count ? vm.MedicineRecords[i] : null;
                     var name = m is null ? "" : $"{m.MedicineName} {ThaiUrData.Num(m.Quantity)} {m.Route}".Trim();
+                    // Name/Dose/Route: right column − health (42) − Time (16) − Sign (14) − padding.
                     t.Cell().BorderLeft(Bw).BorderRight(Bw).MinHeight(Rh, Mm).PaddingLeft(1f).AlignMiddle()
-                        .Text(name).Style(ThaiUrText.Base);
+                        .FitText(
+                            name,
+                            ThaiUrText.Base,
+                            FitSlot.FromMm(Rh, HemosheetThaiUrStyle.BaseFontSize, RightColumnMm - 42f - 30f - 1f, 1f),
+                            new RenderSite(FooterElement, "Name/Dose/Route", (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)));
                     t.Cell().BorderRight(Bw).MinHeight(Rh, Mm).ValueCentered(ThaiUrData.Time(m?.Timestamp));
                     t.Cell().BorderRight(Bw).MinHeight(Rh, Mm);
                 }
