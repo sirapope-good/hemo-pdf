@@ -40,14 +40,24 @@
     return { name, res };
   }
 
-  async function exportHprp(row) {
+  // tenant: export that tenant's override (Phase 4.5 M3); omitted = global layer / file seed.
+  async function exportHprp(row, tenant) {
     const qs = new URLSearchParams();
     if (row.variant && row.variant !== "default") qs.set("variant", row.variant);
-    const { name, res } = await download(`/api/hprp/packages/${encodeURIComponent(row.id)}/export?${qs}`, row.id + ".hprp");
+    if (tenant) qs.set("tenant", tenant);
+    const fallback = row.id + (tenant ? "__tenant-" + tenant : "") + ".hprp";
+    const { name, res } = await download(`/api/hprp/packages/${encodeURIComponent(row.id)}/export?${qs}`, fallback);
     const embedded = (res.headers.get("X-Hprp-Embedded") || "").split(",").filter(Boolean);
     const missing = (res.headers.get("X-Hprp-Missing") || "").split(",").filter(Boolean);
-    H.setStatus(`ดาวน์โหลด ${name} แล้ว · v${res.headers.get("X-Hprp-Version") || "?"} · engine ${res.headers.get("X-Hprp-Engine-Version") || "?"}`
-      + ` · แนบส่วนประกอบ ${embedded.length} รายการ` + (missing.length ? ` · หาไม่พบ: ${missing.join(", ")}` : ""), missing.length ? "err" : "ok");
+    const layer = res.headers.get("X-Hprp-Layer") || "";
+    const gotTenant = res.headers.get("X-Hprp-Tenant") || "";
+    const what = layer === "tenant" ? `override ของ tenant ${gotTenant}` : layer === "global" ? "ค่ากลาง (DB)" : "ไฟล์ต้นฉบับ";
+    const noOverride = tenant && layer !== "tenant";
+    H.setStatus(`ดาวน์โหลด ${name} แล้ว (${what}) · v${res.headers.get("X-Hprp-Version") || "?"} · engine ${res.headers.get("X-Hprp-Engine-Version") || "?"}`
+      + ` · แนบส่วนประกอบ ${embedded.length} รายการ` + (missing.length ? ` · หาไม่พบ: ${missing.join(", ")}` : "")
+      + (noOverride ? ` · tenant ${tenant} ไม่มี override — ไฟล์นี้คือ${what}` : ""),
+      missing.length || noOverride ? "err" : "ok");
+    return { name, layer, tenant: gotTenant };
   }
 
   async function exportSeed(row) {

@@ -18,6 +18,9 @@ public sealed class HprpExportResult
     public required string TemplateId { get; init; }
     public required string Variant { get; init; }
     public required string Layer { get; init; }
+
+    /// <summary>Tenant whose override was exported (empty for global/file).</summary>
+    public string TenantCode { get; init; } = "";
     public string? Version { get; init; }
     public int EngineVersion { get; init; }
     public IReadOnlyList<string> Embedded { get; init; } = [];
@@ -186,7 +189,7 @@ public sealed class HprpPortablePackageService
         long? revisionId = null,
         CancellationToken cancellationToken = default)
     {
-        var (package, layer, normalizedVariant, sample) = Source(templateId, variant, tenantCode, revisionId);
+        var (package, layer, normalizedVariant, sample, exportedTenant) = Source(templateId, variant, tenantCode, revisionId);
         var embedded = new List<HprpEmbeddedLibraryItem>();
         var missing = new List<string>();
         if (embedLibrary)
@@ -236,10 +239,11 @@ public sealed class HprpPortablePackageService
         return new HprpExportResult
         {
             Bytes = stream.ToArray(),
-            FileName = HprpTemplatePaths.PackageFileName(package.Manifest.Id, normalizedVariant, hasVariants),
+            FileName = ExportFileName(package.Manifest.Id, normalizedVariant, hasVariants, exportedTenant),
             TemplateId = package.Manifest.Id,
             Variant = normalizedVariant,
             Layer = layer,
+            TenantCode = exportedTenant,
             Version = manifest.Version,
             EngineVersion = manifest.EngineVersion,
             Embedded = embedded.Select(e => $"{e.Kind}/{e.Id}").ToList(),
@@ -427,7 +431,7 @@ public sealed class HprpPortablePackageService
     /// </summary>
     public HprpSeedExportResult ExportTemplateSeed(string templateId, string? variant, long? revisionId = null, bool includeLibrary = true)
     {
-        var (package, layer, normalizedVariant, sample) = Source(templateId, variant, null, revisionId, forSeed: true);
+        var (package, layer, normalizedVariant, sample, _) = Source(templateId, variant, null, revisionId, forSeed: true);
         var id = package.Manifest.Id;
         var variantBased = !HprpTemplatePaths.IsDefaultVariant(normalizedVariant)
             || _layers.Files.ListCachedPackages().Any(p =>
@@ -566,7 +570,18 @@ public sealed class HprpPortablePackageService
 
     // ---- helpers ---------------------------------------------------------------------------------------------
 
-    private (HprpPackage Package, string Layer, string Variant, JsonElement? Sample) Source(
+    /// <summary>
+    /// Phase 4.5 (M3): a tenant override export names the tenant (<c>{id}__tenant-{code}[.{variant}].hprp</c>) so it is
+    /// not mistaken for the global template. The tenant goes before the variant segment because drop-in package
+    /// files are parsed as <c>{id}.{variant}.hprp</c>; the manifest inside still carries the real id.
+    /// </summary>
+    public static string ExportFileName(string templateId, string variant, bool includeVariantSegment, string? tenantCode)
+    {
+        var id = string.IsNullOrWhiteSpace(tenantCode) ? templateId : $"{templateId.Trim()}__tenant-{tenantCode.Trim()}";
+        return HprpTemplatePaths.PackageFileName(id, variant, includeVariantSegment);
+    }
+
+    private (HprpPackage Package, string Layer, string Variant, JsonElement? Sample, string TenantCode) Source(
         string templateId, string? variant, string? tenantCode, long? revisionId, bool forSeed = false)
     {
         if (revisionId is { } rid)
@@ -580,14 +595,16 @@ public sealed class HprpPortablePackageService
                 throw new PdfGenerationBadRequestException("Seed export is for the global layer; tenant overrides have no file representation.");
             var package = HprpPackageJson.Deserialize(revision.Content, LayeredHprpTemplateStore.SourcePath(revision));
             return (package, revision.Scope, revision.Variant, HprpPackageJson.ReadSample(revision.Content)
-                ?? HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, revision.TemplateId, revision.Variant));
+                ?? HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, revision.TemplateId, revision.Variant),
+                revision.Key.TenantCode ?? "");
         }
 
         var resolved = _layers.Resolve(tenantCode, templateId, variant, includeTenant: !string.IsNullOrWhiteSpace(tenantCode))
             ?? throw new KeyNotFoundException($"Template '{templateId}' not found.");
         var sample = HprpPackageJson.ReadSample(resolved.Revision?.Content)
             ?? HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, resolved.Package.Manifest.Id, resolved.Variant);
-        return (resolved.Package, resolved.Layer, resolved.Variant, sample);
+        return (resolved.Package, resolved.Layer, resolved.Variant, sample,
+            resolved.Layer == HprpLayerScopes.Tenant ? resolved.TenantCode : "");
     }
 
     private static string ClinicalReportCatalogId(string templateId) =>

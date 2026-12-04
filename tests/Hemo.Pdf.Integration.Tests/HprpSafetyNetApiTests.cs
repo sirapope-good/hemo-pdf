@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -77,6 +78,44 @@ public class HprpSafetyNetApiTests : IClassFixture<TemplateDbPdfApiWebApplicatio
         Assert.Equal((HttpStatusCode)422, put.StatusCode);
         var problem = (await put.Content.ReadFromJsonAsync<JsonObject>())!;
         Assert.Equal("binding-missing-column", problem["errors"]!.AsArray()[0]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Export_WithTenant_ContainsTheOverride_AndNamesTheTenant()
+    {
+        const string id = "clinical-04-prescription";
+        var admin = Client(tenant: "hosp-exp");
+        var file = await Read(admin, $"/api/hprp/packages/{id}?scope=file");
+        var put = await admin.PutAsync($"/api/hprp/packages/{id}?scope=tenant&tenant=hosp-exp",
+            HprpTemplateDbApiTests.Json(HprpTemplateDbApiTests.WithLabel(file, "TENANT-EXPORT-42")));
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+
+        var tenantExport = await admin.GetAsync($"/api/hprp/packages/{id}/export?tenant=hosp-exp");
+        Assert.Equal(HttpStatusCode.OK, tenantExport.StatusCode);
+        Assert.Equal("tenant", tenantExport.Headers.GetValues("X-Hprp-Layer").Single());
+        Assert.Equal("hosp-exp", tenantExport.Headers.GetValues("X-Hprp-Tenant").Single());
+        Assert.Contains("__tenant-hosp-exp", tenantExport.Content.Headers.ContentDisposition!.FileNameStar ?? tenantExport.Content.Headers.ContentDisposition.FileName);
+        Assert.Contains("TENANT-EXPORT-42", ZipText(await tenantExport.Content.ReadAsByteArrayAsync()));
+
+        // No tenant: the global layer / file seed, without the override and without a tenant in the name.
+        var globalExport = await admin.GetAsync($"/api/hprp/packages/{id}/export");
+        Assert.DoesNotContain("__tenant-", globalExport.Content.Headers.ContentDisposition!.FileNameStar ?? globalExport.Content.Headers.ContentDisposition.FileName);
+        Assert.DoesNotContain("TENANT-EXPORT-42", ZipText(await globalExport.Content.ReadAsByteArrayAsync()));
+
+        // A tenant without an override falls back and says so through the layer header.
+        var none = await admin.GetAsync($"/api/hprp/packages/{id}/export?tenant=hosp-none");
+        Assert.NotEqual("tenant", none.Headers.GetValues("X-Hprp-Layer").Single());
+        Assert.Equal("", none.Headers.GetValues("X-Hprp-Tenant").Single());
+    }
+
+    private static string ZipText(byte[] bytes)
+    {
+        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        return string.Concat(zip.Entries.Select(e =>
+        {
+            using var reader = new StreamReader(e.Open());
+            return reader.ReadToEnd();
+        }));
     }
 
     [Fact]

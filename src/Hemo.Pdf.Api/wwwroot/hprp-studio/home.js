@@ -210,6 +210,7 @@
       const hiddenBadge = row.visibleInMenu === false ? `<span class="badge" title="ui.visibleInMenu=false">ไม่แสดงในเมนู</span>` : "";
       const overrides = (row.tenantOverrides || []).map((o) =>
         `<span class="badge tenant" title="r${esc(o.revision)} โดย ${esc(o.createdBy)} · ${esc(fmtTime(o.createdAt))}">${esc(o.tenantCode)} r${esc(o.revision)}`
+        + (window.HprpLibraryHome ? ` <button type="button" class="link" data-export-tenant="${esc(o.tenantCode)}" title="Export override ของ tenant ${esc(o.tenantCode)} (.hprp)" aria-label="Export override ของ tenant ${esc(o.tenantCode)}">⤓</button>` : "")
         + (write ? ` <button type="button" class="link" data-reset-tenant="${esc(o.tenantCode)}" title="ลบ override ของ ${esc(o.tenantCode)}">×</button>` : "")
         + `</span>`).join(" ") || `<span class="muted small">—</span>`;
       const last = row.lastRevision
@@ -254,15 +255,22 @@
         if (state.me.isAdmin)
           add("ประวัติ", () => showLogFor(row.id), { title: "ดูประวัติการแก้ไขของแม่แบบนี้" });
         if (window.HprpLibraryHome) {
-          add("ส่งออก .hprp", () => window.HprpLibraryHome.exportHprp(row), {
-            title: "ดาวน์โหลด .hprp พร้อมส่วนประกอบจากคลังและข้อมูลตัวอย่าง (ย้ายไปเครื่อง/ระบบอื่นได้)",
+          add("ส่งออก .hprp (ค่ากลาง)", () => window.HprpLibraryHome.exportHprp(row), {
+            title: "ดาวน์โหลด .hprp ของค่ากลาง พร้อมส่วนประกอบจากคลังและข้อมูลตัวอย่าง (ย้ายไปเครื่อง/ระบบอื่นได้) — override ของ tenant ใช้ปุ่ม ⤓ ที่ชื่อ tenant",
           });
+          (row.tenantOverrides || []).forEach((o) =>
+            add(`Export override ของ tenant ${o.tenantCode}`, () => window.HprpLibraryHome.exportHprp(row, o.tenantCode), {
+              cls: "export-tenant",
+              title: `ดาวน์โหลด .hprp ของ override tenant ${o.tenantCode} (r${o.revision}) — ชื่อไฟล์มีชื่อ tenant`,
+            }));
           if (write)
             add("ส่งออกเป็น seed", () => window.HprpLibraryHome.exportSeed(row), {
               title: "ดาวน์โหลด zip ตามโครง assets/templates/reports/… ของ repo (ค่ากลาง; ไม่เขียนลง repo อัตโนมัติ)",
             });
         }
       }
+      actions.parentElement.parentElement.querySelectorAll("[data-export-tenant]").forEach((b) =>
+        b.addEventListener("click", () => window.HprpLibraryHome.exportHprp(row, b.dataset.exportTenant).catch((err) => setStatus(err.message, "err"))));
       actions.parentElement.parentElement.querySelectorAll("[data-reset-tenant]").forEach((b) =>
         b.addEventListener("click", () => resetLayer(row, "tenant", b.dataset.resetTenant).catch((err) => setStatus(err.message, "err"))));
       els.body.appendChild(tr);

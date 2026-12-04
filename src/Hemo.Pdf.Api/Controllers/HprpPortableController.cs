@@ -54,6 +54,8 @@ public sealed class HprpPortableController : ControllerBase
             Response.Headers["X-Hprp-Missing"] = string.Join(",", result.Missing);
             Response.Headers["X-Hprp-Version"] = result.Version ?? "";
             Response.Headers["X-Hprp-Engine-Version"] = result.EngineVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Response.Headers["X-Hprp-Layer"] = result.Layer;
+            Response.Headers["X-Hprp-Tenant"] = result.TenantCode;
             return File(result.Bytes, "application/octet-stream", result.FileName);
         }
         catch (KeyNotFoundException ex)
