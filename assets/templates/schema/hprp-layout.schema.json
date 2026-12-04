@@ -229,7 +229,9 @@
         "columnHeadersBind": { "type": "string" },
         "paragraphs": { "type": "array" },
         "bindParagraphs": { "type": "string" },
-        "libraryRef": { "$ref": "#/$defs/libraryRef" }
+        "libraryRef": { "$ref": "#/$defs/libraryRef" },
+        "hidden": { "type": "boolean", "description": "Phase 6 layers panel: kept in the layout but never printed." },
+        "locked": { "type": "boolean", "description": "Phase 6 layers panel: Studio-only edit lock (ignored by rendering)." }
       }
     },
     "designerBox": {

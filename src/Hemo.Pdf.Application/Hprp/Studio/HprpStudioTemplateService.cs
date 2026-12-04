@@ -370,10 +370,18 @@ public sealed class HprpStudioTemplateService
         };
     }
 
-    /// <summary>Field tree derived from a sample payload (for templates whose adapter has no schema file).</summary>
-    public static object DeriveSchema(string templateId, JsonElement sample)
+    /// <summary>
+    /// Field tree derived from a sample payload (for templates whose adapter has no schema file).
+    /// Phase 6: each field carries a Thai <c>description</c> (<see cref="HprpFieldDescriptions"/>)
+    /// and an <c>example</c> taken from the sample (first array item; text shortened).
+    /// </summary>
+    public static object DeriveSchema(
+        string templateId,
+        JsonElement sample,
+        IReadOnlyDictionary<string, string>? descriptions = null)
     {
         var count = 0;
+        string? Describe(string path, string name) => HprpFieldDescriptions.Describe(descriptions, path, name);
         List<object> Fields(JsonElement element, string prefix, int depth)
         {
             var list = new List<object>();
@@ -388,7 +396,14 @@ public sealed class HprpStudioTemplateService
                 switch (value.ValueKind)
                 {
                     case JsonValueKind.Object:
-                        list.Add(new { path, label = property.Name, type = "object", children = Fields(value, path, depth + 1) });
+                        list.Add(new
+                        {
+                            path,
+                            label = property.Name,
+                            type = "object",
+                            description = Describe(path, property.Name),
+                            children = Fields(value, path, depth + 1),
+                        });
                         break;
                     case JsonValueKind.Array:
                         var first = value.EnumerateArray().FirstOrDefault();
@@ -397,6 +412,8 @@ public sealed class HprpStudioTemplateService
                             path,
                             label = property.Name,
                             type = "array",
+                            description = Describe(path, property.Name),
+                            example = value.GetArrayLength() + " รายการ",
                             children = first.ValueKind == JsonValueKind.Object ? Fields(first, path + "[]", depth + 1) : new List<object>(),
                         });
                         break;
@@ -411,6 +428,8 @@ public sealed class HprpStudioTemplateService
                                 JsonValueKind.True or JsonValueKind.False => "boolean",
                                 _ => "string",
                             },
+                            description = Describe(path, property.Name),
+                            example = HprpFieldDescriptions.Example(value, property.Name),
                         });
                         break;
                 }

@@ -25,7 +25,7 @@ public static class HprpDesignerOmit
             return elements;
 
         if (data is null && boundModel is null)
-            return elements;
+            return HasHidden(elements) ? DropHidden(elements) : elements;
 
         var kept = new List<HprpDesignerElement>(elements.Count);
         foreach (var e in elements)
@@ -51,11 +51,40 @@ public static class HprpDesignerOmit
         return kept;
     }
 
+    private static bool HasHidden(IReadOnlyList<HprpDesignerElement> elements) =>
+        elements.Any(e => e.Hidden || (e.Children is { Count: > 0 } kids && HasHidden(kids)));
+
+    /// <summary>Phase 6: hidden elements (layers panel eye) never print, also without data.</summary>
+    private static IReadOnlyList<HprpDesignerElement> DropHidden(IReadOnlyList<HprpDesignerElement> elements)
+    {
+        var kept = new List<HprpDesignerElement>(elements.Count);
+        foreach (var e in elements)
+        {
+            if (e.Hidden)
+                continue;
+            if (e.Children is { Count: > 0 } && HasHidden(e.Children))
+            {
+                var kids = DropHidden(e.Children);
+                if (kids.Count == 0)
+                    continue;
+                kept.Add(e.WithBoxAndChildren(e.Box, kids));
+                continue;
+            }
+
+            kept.Add(e);
+        }
+
+        return kept;
+    }
+
     public static bool ShouldInclude(
         HprpDesignerElement element,
         JsonElement? data,
         object? boundModel = null)
     {
+        if (element.Hidden)
+            return false;
+
         if (!string.IsNullOrWhiteSpace(element.OmitWhenEmpty))
         {
             if (data is not null)

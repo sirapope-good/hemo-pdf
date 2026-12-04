@@ -80,7 +80,10 @@ public sealed class HprpStudioHomeController : ControllerBase
             ?? _layers?.TryGetSample(RequestTenant(), templateId, variant);
         if (sample is null)
             return NotFound();
-        return Ok(HprpStudioTemplateService.DeriveSchema(templateId, sample.Value));
+        return Ok(HprpStudioTemplateService.DeriveSchema(
+            templateId,
+            sample.Value,
+            HprpFieldDescriptions.Load(_pack.TemplatesRoot)));
     }
 
     [HttpPost("templates/blank")]

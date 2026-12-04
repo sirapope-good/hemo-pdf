@@ -214,6 +214,19 @@ public sealed class HprpDesignerElement
     [JsonPropertyName("libraryRef")]
     public Hprp.Library.HprpLibraryRef? LibraryRef { get; init; }
 
+    /// <summary>
+    /// Phase 6 (layers panel): hidden elements stay in the layout (Studio lists them) but never
+    /// print and never join reflow.
+    /// </summary>
+    [JsonPropertyName("hidden")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Hidden { get; init; }
+
+    /// <summary>Phase 6 (layers panel): Studio-only edit lock. Ignored by rendering.</summary>
+    [JsonPropertyName("locked")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Locked { get; init; }
+
     /// <summary>Maps designer <c>data-grid</c> onto a composition layout node for <see cref="HprpBinder"/>.</summary>
     public HprpLayoutNode ToLayoutNode() => new()
     {
@@ -266,5 +279,7 @@ public sealed class HprpDesignerElement
         Paragraphs = Paragraphs,
         BindParagraphs = BindParagraphs,
         LibraryRef = LibraryRef,
+        Hidden = Hidden,
+        Locked = Locked,
     };
 }
