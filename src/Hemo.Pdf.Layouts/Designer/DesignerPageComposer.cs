@@ -86,6 +86,17 @@ public static class DesignerPageComposer
             .BorderColor(Colors.Black);
     }
 
+    /// <summary>
+    /// Phase 5: draw one designer element into a caller-sized container (hemosheet designer variant
+    /// stacks C# section widgets and lets other designer elements sit between them).
+    /// </summary>
+    public static void ComposeFlowElement(
+        IContainer container,
+        HprpDesignerElement element,
+        DesignerCanvasViewModel vm,
+        PdfReportContext context) =>
+        DrawElement(container, element, vm, context);
+
     private static void DrawElement(
         IContainer container,
         HprpDesignerElement element,

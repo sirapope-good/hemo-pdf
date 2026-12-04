@@ -483,6 +483,20 @@ Source of truth: `src/Hemo.Pdf.Core/Hprp/HprpWidgetIds.cs`
 
 `hemosheet.sub-header-bar`, `hemosheet.patient`, `hemosheet.session-meta`, `hemosheet.predialysis`, `hemosheet.vascular-access`, `hemosheet.assessment-pre-re`, `hemosheet.assessment-re`, `hemosheet.assessment-post`, `hemosheet.nursing-care-plan`, `hemosheet.assessment-other`, `hemosheet.labs`, `hemosheet.dialysis-records`, `hemosheet.uf-summary`, `hemosheet.nurse-records`, `hemosheet.doctor-records`, `hemosheet.medicine-records`, `hemosheet.progress-notes`, `hemosheet.footer-checklists`, `hemosheet.pre-post-hd-notes`, `hemosheet.post-vitals`, `hemosheet.avf-assessment`, `hemosheet.consent`
 
+### Hemosheet designer variants (clinical-03, Phase 5)
+
+`variants/default-designer` and `variants/thaiur-designer` set `layoutMode: designer` on the Default / Thai UR C# forms. Each C# section is one `dense` element; the designer decides order, omission (`omitWhenEmpty` / `when`), repeating `header` / `footer` bands, and may insert other designer elements (box-text, narrative, …) between sections at their box height. The dialysis table still absorbs the leftover page height with the C# row budget, so the shipped layouts print the same PDF as the C# variants (parity tests: `Clinical03DesignerParityApiTests`).
+
+| Form | Widgets (print order) |
+|------|-----------------------|
+| Default (`layoutKind: DefaultForm`) | `hemosheet-default.header`, `.top-band`, `.dialysis`, `.vitals`, `.fluid-summary`, `.footer` |
+| Thai UR (`layoutKind: ThaiUrForm`) | `hemosheet-thaiur.header`, `.top-band`, `.nursing-plan`, `.dialysis`, `.footer` (fluid summary + bottom block) |
+
+- The `.dialysis` element takes `columnHeaders` (HD list; the two HDF substitute headers are inserted after VP for HDF sessions) and `chrome.headerFill`.
+- Box heights of the section widgets are informational (Studio canvas); print height comes from the C# section. `POST /api/hprp/designer-measure` returns the printed section boxes.
+- These variants have no `ui.role`, so they are **not** HemoAdmin layout-profile choices; production still resolves `layoutProfile` → `default` / `thaiur` / `rama`. Reach them via Studio preview (`variant`) or a tenant override.
+- The C# variants (`default`, `thaiur`, `rama`) show a notice in the Studio canvas instead of a fake designer table.
+
 ## Hybrid load
 
 1. `FileHprpTemplateStore` scans `packages/*.hprp` **first** (mtime reload — no compile)
@@ -509,6 +523,7 @@ Resolve order: packed `.hprp` → unpacked folder → `HprpCatalog.TryGetDefinit
 | `GET` | `/api/hprp/packages/{id}?variant=` | Full manifest + layout + labels |
 | `PUT` | `/api/hprp/packages/{id}` | Validate, write the unpacked folder (source of truth), then `packages/{id}[.variant].hprp` (Studio write flag) |
 | `POST` | `/api/hprp/validate` | Dry-run `HprpValidator` |
+| `POST` | `/api/hprp/designer-measure` | clinical-03 designer variants: printed section boxes `{ sections: [{ id, widget, band, page, yMm, hMm }] }` (body = preview request; 404 for non-designer variants) |
 | `POST` | `/api/hprp/pack-from-templates` | Pack every unpacked report into `packages/` |
 | `POST` | `/api/hprp/pack-from-templates/{id}` | Pack one report (all variants) |
 

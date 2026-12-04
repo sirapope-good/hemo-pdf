@@ -153,6 +153,58 @@ public sealed class HprpStudioPreviewService
         return new HprpPreviewResult(pdf, warnings.Items);
     }
 
+    /// <summary>
+    /// Phase 5 (S9): section boxes of a clinical-03 designer variant (<c>layoutMode: designer</c>)
+    /// for the given package/data. Returns null when the template/variant is not a designer hemosheet.
+    /// </summary>
+    public async Task<IReadOnlyList<Hemo.Pdf.Layouts.Template04_Hemosheet.HemosheetDesignerSection>?> MeasureHemosheetDesignerAsync(
+        HprpStudioPreviewRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.TemplateId)
+            || !ClinicalReportCatalog.IsHemodialysisRecord(request.TemplateId.Trim()))
+            return null;
+
+        var tenant = _tenant.TenantCode;
+        var templateId = request.TemplateId.Trim();
+        var overlay = request.Package is not null
+            ? request.Package.ToPackage()
+            : _store.TryGetCached(tenant, templateId, request.Variant);
+        if (overlay is null || !HprpLayoutModes.IsDesigner(overlay.Manifest))
+            return null;
+
+        var variant = request.Variant ?? overlay.Manifest.Variant;
+        JsonElement data;
+        if (!string.IsNullOrWhiteSpace(request.EntityId))
+        {
+            var prepared = await _requestPipeline.PrepareAsync(
+                new GeneratePdfRequest
+                {
+                    ReportTemplateId = templateId,
+                    TenantCode = tenant,
+                    EntityId = request.EntityId.Trim(),
+                },
+                cancellationToken,
+                enforceEnablement: false);
+            data = prepared.Data;
+        }
+        else if (IsObject(request.Data))
+        {
+            data = request.Data;
+        }
+        else
+        {
+            var sample = HprpStudioSamplePayloads.TryLoad(_templatesRoot, templateId, variant, request.SampleScenario);
+            if (sample is null || !IsObject(sample.Value))
+                throw new PdfGenerationBadRequestException("No sample payload for this template. Send data or entityId.");
+            data = sample.Value;
+        }
+
+        data = HprpStudioSamplePayloads.ApplyHemosheetPreviewContext(data, overlay, variant);
+        var vm = Hemo.Pdf.Layouts.Template04_Hemosheet.HemosheetDataProvider.Map(data);
+        return Hemo.Pdf.Layouts.Template04_Hemosheet.HemosheetDesignerMeasure.Measure(overlay, vm, data);
+    }
+
     private static bool IsObject(JsonElement data) =>
         data.ValueKind == JsonValueKind.Object;
 }

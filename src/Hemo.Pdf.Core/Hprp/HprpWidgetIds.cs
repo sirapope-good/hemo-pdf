@@ -42,6 +42,48 @@ public static class HprpWidgetIds
     public const string HemosheetAvfAssessment = "hemosheet.avf-assessment";
     public const string HemosheetConsent = "hemosheet.consent";
 
+    // Phase 5 (option A): clinical-03 Default form sections wrapped as designer dense widgets
+    // (variant default-designer). Same C# pixels as DefaultHemosheetForm, placed by the designer.
+    public const string HemosheetDefaultHeader = "hemosheet-default.header";
+    public const string HemosheetDefaultTopBand = "hemosheet-default.top-band";
+    public const string HemosheetDefaultDialysis = "hemosheet-default.dialysis";
+    public const string HemosheetDefaultVitals = "hemosheet-default.vitals";
+    public const string HemosheetDefaultFluidSummary = "hemosheet-default.fluid-summary";
+    public const string HemosheetDefaultFooter = "hemosheet-default.footer";
+
+    /// <summary>clinical-03 Default form sections in print order (default-designer variant).</summary>
+    public static readonly IReadOnlyList<string> HemosheetDefaultFormWidgets =
+    [
+        HemosheetDefaultHeader,
+        HemosheetDefaultTopBand,
+        HemosheetDefaultDialysis,
+        HemosheetDefaultVitals,
+        HemosheetDefaultFluidSummary,
+        HemosheetDefaultFooter,
+    ];
+
+    // Phase 5: clinical-03 ThaiUr form sections (variant thaiur-designer).
+    public const string HemosheetThaiUrHeader = "hemosheet-thaiur.header";
+    public const string HemosheetThaiUrTopBand = "hemosheet-thaiur.top-band";
+    public const string HemosheetThaiUrNursingPlan = "hemosheet-thaiur.nursing-plan";
+    public const string HemosheetThaiUrDialysis = "hemosheet-thaiur.dialysis";
+    public const string HemosheetThaiUrFooter = "hemosheet-thaiur.footer";
+
+    /// <summary>clinical-03 ThaiUr form sections in print order (thaiur-designer variant).</summary>
+    public static readonly IReadOnlyList<string> HemosheetThaiUrFormWidgets =
+    [
+        HemosheetThaiUrHeader,
+        HemosheetThaiUrTopBand,
+        HemosheetThaiUrNursingPlan,
+        HemosheetThaiUrDialysis,
+        HemosheetThaiUrFooter,
+    ];
+
+    public static bool IsHemosheetFormWidget(string? id) =>
+        !string.IsNullOrWhiteSpace(id)
+        && id.Trim().StartsWith("hemosheet-", StringComparison.OrdinalIgnoreCase)
+        && All.Contains(id.Trim());
+
     public static readonly IReadOnlySet<string> BlockTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "field-grid",
@@ -91,6 +133,17 @@ public static class HprpWidgetIds
         HemosheetPostVitals,
         HemosheetAvfAssessment,
         HemosheetConsent,
+        HemosheetDefaultHeader,
+        HemosheetDefaultTopBand,
+        HemosheetDefaultDialysis,
+        HemosheetDefaultVitals,
+        HemosheetDefaultFluidSummary,
+        HemosheetDefaultFooter,
+        HemosheetThaiUrHeader,
+        HemosheetThaiUrTopBand,
+        HemosheetThaiUrNursingPlan,
+        HemosheetThaiUrDialysis,
+        HemosheetThaiUrFooter,
     };
 
     public static bool TryMapHemosheetSection(string widgetId, out HemosheetSectionId sectionId)

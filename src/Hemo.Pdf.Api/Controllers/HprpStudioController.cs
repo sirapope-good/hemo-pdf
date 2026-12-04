@@ -425,6 +425,21 @@ public sealed class HprpStudioController : ControllerBase
         return File(result.Pdf, "application/pdf");
     }
 
+    /// <summary>
+    /// Phase 5 (S9): printed section boxes (page, yMm, hMm) for a clinical-03 designer variant.
+    /// Body = preview request (templateId, variant, optional package / data / sampleScenario).
+    /// </summary>
+    [HttpPost("designer-measure")]
+    public async Task<IActionResult> DesignerMeasure(
+        [FromBody] HprpStudioPreviewRequest body,
+        CancellationToken cancellationToken)
+    {
+        var sections = await _preview.MeasureHemosheetDesignerAsync(body, cancellationToken);
+        if (sections is null)
+            return NotFound();
+        return Ok(new { sections });
+    }
+
     [HttpPost("validate")]
     public async Task<IActionResult> Validate([FromBody] HprpStudioPackageDto body, CancellationToken cancellationToken)
     {

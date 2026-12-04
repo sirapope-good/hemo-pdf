@@ -1,8 +1,12 @@
+using System.Text.Json;
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
 using Hemo.Pdf.Core.Hprp;
+using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Core.Models;
 using Hemo.Pdf.Core.Models.Hemosheet;
 using Hemo.Pdf.Layouts.Hprp;
+using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Hemosheet;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
@@ -61,6 +65,106 @@ internal sealed class ThaiUrHemosheetForm
                     mid.Item().Element(c => ThaiUrHemosheetFooter.ComposeBand(c, vm));
                 });
             });
+    }
+
+    // ───────────── Phase 5 (option A): thaiur-designer variant ─────────────
+
+    /// <summary>ThaiUr form sections as designer widgets — see <see cref="HemosheetDesignerEngine"/>.</summary>
+    internal static readonly HemosheetDesignerFormSpec DesignerSpec = new ThaiUrDesignerSpec();
+
+    public QuestLayout ComposeDesignerPage(
+        HemosheetReportViewModel vm,
+        PdfReportContext context,
+        HprpPackage package,
+        Func<DesignerCanvasViewModel> designerVm) =>
+        HemosheetDesignerEngine.Compose(DesignerSpec, vm, context, package, designerVm);
+
+    internal static DesignerPlan PlanDesigner(HprpPackage package, HemosheetReportViewModel vm, JsonElement? data) =>
+        HemosheetDesignerEngine.Plan(DesignerSpec, package, vm, data);
+
+    /// <summary>Painted dialysis rows of the C# form (<see cref="Compose"/>).</summary>
+    internal static int CSharpDialysisRows(HemosheetReportViewModel vm)
+    {
+        var notesFloorMm = ThaiUrHemosheetFooter.NurseNotesFloorHeightMm(vm);
+        var rows = BudgetDialysisRows(vm, EstimateAboveDialysisMm(vm), ThaiUrHemosheetFooter.BottomBlockHeightMm(vm, notesFloorMm));
+        return Math.Max(rows, vm.DialysisRecords.Count);
+    }
+
+    private sealed class ThaiUrDesignerSpec : HemosheetDesignerFormSpec
+    {
+        public override string DialysisWidget => HprpWidgetIds.HemosheetThaiUrDialysis;
+        public override float RowHeightMm => Rh;
+        public override float PageMarginMm => HemosheetThaiUrStyle.PageMarginMm;
+        public override TextStyle BaseText => ThaiUrText.Base;
+
+        public override bool Owns(string? widget) =>
+            HprpWidgetIds.HemosheetThaiUrFormWidgets.Any(id => HemosheetDesignerEngine.Is(widget, id));
+
+        public override float EstimateMm(string widget, HemosheetReportViewModel vm)
+        {
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrHeader))
+                return HeaderEstimateMm();
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrTopBand))
+                return TopBandEstimateMm();
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrNursingPlan))
+                return NursingPlanEstimateMm(vm);
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrFooter))
+                return ThaiUrHemosheetFooter.BottomBlockHeightMm(vm, ThaiUrHemosheetFooter.NurseNotesFloorHeightMm(vm));
+            return 0f; // dialysis: set by the row budget
+        }
+
+        public override int BudgetDialysisRows(HemosheetReportViewModel vm, float aboveMm, float belowMm) =>
+            ThaiUrHemosheetForm.BudgetDialysisRows(vm, aboveMm, belowMm);
+
+        public override float BudgetSlackMm(string widget) =>
+            HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrTopBand) ? TopBandContentSlackMm : 0f;
+
+        public override int PaintedRows(HemosheetReportViewModel vm, int budget) =>
+            Math.Max(budget, vm.DialysisRecords.Count);
+
+        public override void ComposeDialysis(IContainer c, HemosheetReportViewModel vm, int rows, IReadOnlyList<string>? headers) =>
+            DialysisTable(c, vm, rows, headers);
+
+        public override void ComposeSection(IContainer c, string widget, HemosheetReportViewModel vm)
+        {
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrHeader))
+                ThaiUrReportHeader.Compose(c, vm);
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrTopBand))
+                c.Border(Bw).Element(x => TopBand(x, vm));
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrNursingPlan))
+                NursingPlan(c, vm);
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetThaiUrFooter))
+                c.Border(Bw).Column(mid =>
+                {
+                    mid.Item().Element(x => FluidSummaryRow(x, vm));
+                    mid.Item().Element(x => ThaiUrHemosheetFooter.ComposeBand(x, vm));
+                });
+        }
+    }
+
+    // PreVital / filled cells can render taller than fixed-Rh estimates (QuestPDF table growth).
+    private const float TopBandContentSlackMm = 12f;
+
+    private static float HeaderEstimateMm() =>
+        HemosheetThaiUrStyle.TitleHeightMm + HemosheetThaiUrStyle.MetaRowHeightMm;
+
+    /// <summary>Top band incl. the content slack the C# budget adds above the dialysis table.</summary>
+    private static float TopBandEstimateMm() =>
+        Math.Max(PredialysisTotalHeightMm(), PrescriptionTotalHeightMm()) + TopBandContentSlackMm;
+
+    private static float NursingPlanEstimateMm(HemosheetReportViewModel vm)
+    {
+        var planRows = ThaiUrData.NursingPlanRows(vm);
+        var nursingBodyMm = 0f;
+        foreach (var (diagnosis, intervention, outcome) in planRows)
+        {
+            var lines = Math.Max(
+                EstimateWrappedLines(diagnosis),
+                Math.Max(EstimateWrappedLines(intervention), EstimateWrappedLines(outcome)));
+            nursingBodyMm += Math.Max(Rh, lines * Rh);
+        }
+
+        return HemosheetThaiUrStyle.HeaderBarHeightMm + nursingBodyMm;
     }
 
     /// <summary>Header + TopBand + Nursing Plan (no dialysis) — mm.</summary>

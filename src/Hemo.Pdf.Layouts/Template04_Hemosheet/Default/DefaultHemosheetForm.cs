@@ -1,8 +1,13 @@
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
 using Hemo.Pdf.Core.Hprp;
+using System.Text.Json;
+using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Core.Models;
 using Hemo.Pdf.Core.Models.Hemosheet;
+using Hemo.Pdf.Layouts.Designer;
 using Hemo.Pdf.Layouts.Hprp;
+using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Default;
 using Hemo.Pdf.Sections.Hemosheet;
 using ThaiUrDataHelper = Hemo.Pdf.Sections.ThaiUr.ThaiUrData;
@@ -27,11 +32,7 @@ internal sealed class DefaultHemosheetForm
         // Dialysis rows absorb leftover page space so the footer band sits flush on page 1.
         // Do NOT wrap header+body in one Border().Column — QuestPDF then orphans the header
         // on page 1 inside an empty bordered box when the stack overflows.
-        var notesFloorMm = DefaultHemosheetFooter.NurseNotesFloorHeightMm(vm);
-        var aboveDialysisMm = EstimateAboveDialysisMm(vm);
-        var bottomFloorMm = PrePostVitalsHeightMm
-            + DefaultHemosheetFooter.BottomBlockHeightMm(vm, notesFloorMm);
-        var dialysisRows = BudgetDialysisRows(vm, aboveDialysisMm, bottomFloorMm);
+        var dialysisRows = CSharpDialysisRows(vm);
         var dialysisHeaders = HprpHemosheetPlanInterpreter.TryDialysisHeaders(package, vm);
         var dialysisFill = HprpChrome.FileHeaderFillOrNull(HprpHemosheetPlanInterpreter.TryDialysisChrome(package));
 
@@ -56,6 +57,90 @@ internal sealed class DefaultHemosheetForm
                 page.Item().Element(c => FluidSummaryRow(c, vm));
                 page.Item().Element(c => DefaultHemosheetFooter.ComposeBand(c, vm));
             });
+    }
+
+    /// <summary>Dialysis row budget of the C# form (<see cref="Compose"/>).</summary>
+    internal static int CSharpDialysisRows(HemosheetReportViewModel vm)
+    {
+        var notesFloorMm = DefaultHemosheetFooter.NurseNotesFloorHeightMm(vm);
+        var aboveDialysisMm = EstimateAboveDialysisMm(vm);
+        var bottomFloorMm = PrePostVitalsHeightMm
+            + DefaultHemosheetFooter.BottomBlockHeightMm(vm, notesFloorMm);
+        return BudgetDialysisRows(vm, aboveDialysisMm, bottomFloorMm);
+    }
+
+    // ───────────── Phase 5 (option A): default-designer variant ─────────────
+
+    /// <summary>Default (CICM) form sections as designer widgets — see <see cref="HemosheetDesignerEngine"/>.</summary>
+    internal static readonly HemosheetDesignerFormSpec DesignerSpec = new DefaultDesignerSpec();
+
+    public QuestLayout ComposeDesignerPage(
+        HemosheetReportViewModel vm,
+        PdfReportContext context,
+        HprpPackage package,
+        Func<DesignerCanvasViewModel> designerVm) =>
+        HemosheetDesignerEngine.Compose(DesignerSpec, vm, context, package, designerVm);
+
+    internal static DesignerPlan PlanDesigner(HprpPackage package, HemosheetReportViewModel vm, JsonElement? data) =>
+        HemosheetDesignerEngine.Plan(DesignerSpec, package, vm, data);
+
+    internal static IReadOnlyList<HemosheetDesignerSection> MeasureDesigner(
+        HprpPackage package,
+        HemosheetReportViewModel vm,
+        JsonElement? data) =>
+        HemosheetDesignerEngine.Measure(DesignerSpec, package, vm, data);
+
+    internal static IReadOnlyList<string>? DesignerDialysisHeaders(
+        HprpDesignerElement element,
+        HprpPackage package,
+        HemosheetReportViewModel vm) =>
+        HemosheetDesignerEngine.DialysisHeaders(element, package, vm);
+
+    private sealed class DefaultDesignerSpec : HemosheetDesignerFormSpec
+    {
+        public override string DialysisWidget => HprpWidgetIds.HemosheetDefaultDialysis;
+        public override float RowHeightMm => Rh;
+        public override float PageMarginMm => HemosheetDefaultStyle.PageMarginMm;
+        public override TextStyle BaseText => DefaultText.Base;
+
+        public override bool Owns(string? widget) =>
+            HprpWidgetIds.HemosheetDefaultFormWidgets.Any(id => HemosheetDesignerEngine.Is(widget, id));
+
+        public override float EstimateMm(string widget, HemosheetReportViewModel vm)
+        {
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultHeader))
+                return HemosheetDefaultStyle.TitleHeightMm;
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultTopBand))
+                return Math.Max(PredialysisTotalHeightMm(), PrescriptionTotalHeightMm());
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultVitals))
+                return PrePostVitalsHeightMm;
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultFluidSummary))
+                return DefaultHemosheetFooter.FluidSummaryHeightMm;
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultFooter))
+                return DefaultHemosheetFooter.BottomBlockHeightMm(vm, DefaultHemosheetFooter.NurseNotesFloorHeightMm(vm))
+                    - DefaultHemosheetFooter.FluidSummaryHeightMm;
+            return 0f; // dialysis: set by the row budget
+        }
+
+        public override int BudgetDialysisRows(HemosheetReportViewModel vm, float aboveMm, float belowMm) =>
+            DefaultHemosheetForm.BudgetDialysisRows(vm, aboveMm, belowMm);
+
+        public override void ComposeDialysis(IContainer c, HemosheetReportViewModel vm, int rows, IReadOnlyList<string>? headers) =>
+            DialysisTable(c, vm, rows, headers);
+
+        public override void ComposeSection(IContainer c, string widget, HemosheetReportViewModel vm)
+        {
+            if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultHeader))
+                DefaultReportHeader.Compose(c, vm);
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultTopBand))
+                c.Border(Bw).Element(x => TopBand(x, vm));
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultVitals))
+                PrePostVitalsRow(c, vm);
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultFluidSummary))
+                FluidSummaryRow(c, vm);
+            else if (HemosheetDesignerEngine.Is(widget, HprpWidgetIds.HemosheetDefaultFooter))
+                DefaultHemosheetFooter.ComposeBand(c, vm);
+        }
     }
 
     /// <summary>Header + TopBand only (CICM has no ThaiUR Nursing Diagnosis band).</summary>

@@ -18,9 +18,15 @@ public sealed class HemosheetDataProvider : IReportDataProvider
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (context.Data is not JsonElement json || json.ValueKind != JsonValueKind.Object)
+        return Task.FromResult<object>(Map(context.Data as JsonElement?));
+    }
+
+    /// <summary>JSON report-data → view model (same mapping the renderer uses).</summary>
+    public static HemosheetReportViewModel Map(JsonElement? data)
+    {
+        if (data is not { ValueKind: JsonValueKind.Object } json)
         {
-            return Task.FromResult<object>(new HemosheetReportViewModel());
+            return new HemosheetReportViewModel();
         }
 
         var viewModel = JsonSerializer.Deserialize<HemosheetReportViewModel>(json.GetRawText(), JsonOptions)
@@ -31,7 +37,7 @@ public sealed class HemosheetDataProvider : IReportDataProvider
             viewModel.LayoutContext = HemosheetLayoutContextFallback.Build(viewModel);
         }
 
-        return Task.FromResult<object>(viewModel);
+        return viewModel;
     }
 }
 

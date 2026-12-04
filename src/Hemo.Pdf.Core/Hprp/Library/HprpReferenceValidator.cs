@@ -65,7 +65,7 @@ public static class HprpReferenceValidator
 
         CheckModeSections(package, designer, report);
         if (designer)
-            CheckDenseWidgets(package.Layout.Elements, "layout.elements", report);
+            CheckDenseWidgets(package.Layout.Elements, "layout.elements", report, IsHemosheetFormPackage(package));
         CheckLibrary(package, references, context, report);
         if (designer && context.Sample is { } sample && sample.ValueKind == JsonValueKind.Object)
             CheckBinds(package.Layout.Elements, "layout.elements", sample, report);
@@ -91,7 +91,22 @@ public static class HprpReferenceValidator
             report.Warnings.Add("layout.elements is ignored unless layoutMode is designer.");
     }
 
-    private static void CheckDenseWidgets(IReadOnlyList<HprpDesignerElement> elements, string path, HprpReferenceReport report)
+    /// <summary>
+    /// Phase 5: clinical-03 designer variants (layoutKind DefaultForm / ThaiUrForm) print the C#
+    /// hemosheet sections as dense widgets (<c>hemosheet-default.*</c>, <c>hemosheet-thaiur.*</c>).
+    /// </summary>
+    private static bool IsHemosheetFormPackage(HprpPackage package)
+    {
+        var kind = package.Manifest.LayoutKind?.Trim();
+        return string.Equals(kind, "DefaultForm", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(kind, "ThaiUrForm", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void CheckDenseWidgets(
+        IReadOnlyList<HprpDesignerElement> elements,
+        string path,
+        HprpReferenceReport report,
+        bool hemosheetForm = false)
     {
         for (var i = 0; i < elements.Count; i++)
         {
@@ -99,13 +114,14 @@ public static class HprpReferenceValidator
             var p = $"{path}[{i}]";
             if (string.Equals(el.Type?.Trim(), HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase)
                 && !string.IsNullOrWhiteSpace(el.Widget)
-                && !DesignerDenseWidgets.Contains(el.Widget.Trim()))
+                && !DesignerDenseWidgets.Contains(el.Widget.Trim())
+                && !(hemosheetForm && HprpWidgetIds.IsHemosheetFormWidget(el.Widget)))
             {
                 report.Errors.Add($"{p}.widget '{el.Widget}' is not supported in designer layouts (prints \"Unknown dense widget\").");
             }
 
             if (el.Children is { Count: > 0 } kids)
-                CheckDenseWidgets(kids, p + ".children", report);
+                CheckDenseWidgets(kids, p + ".children", report, hemosheetForm);
         }
     }
 

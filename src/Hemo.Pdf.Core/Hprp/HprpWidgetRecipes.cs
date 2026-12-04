@@ -297,6 +297,23 @@ public static class HprpWidgetRecipes
             HemosheetDialysisRecords,
         };
 
+        // Phase 5: clinical-03 Default form sections as designer dense widgets.
+        foreach (var id in HprpWidgetIds.HemosheetDefaultFormWidgets.Concat(HprpWidgetIds.HemosheetThaiUrFormWidgets))
+        {
+            var fields = new List<string> { "when" };
+            if (string.Equals(id, HprpWidgetIds.HemosheetDefaultDialysis, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(id, HprpWidgetIds.HemosheetThaiUrDialysis, StringComparison.OrdinalIgnoreCase))
+                fields.AddRange(["chrome.headerFill", "columnHeaders"]);
+            list.Add(new HprpWidgetRecipe
+            {
+                Id = id,
+                Kind = HprpWidgetRecipe.KindDense,
+                Slot = HprpWidgetRecipe.SlotBody,
+                AllowedOn = [ClinicalReportCatalog.HemodialysisRecord],
+                InspectorFields = fields,
+            });
+        }
+
         foreach (var id in HprpWidgetIds.All)
         {
             if (!id.StartsWith("hemosheet.", StringComparison.OrdinalIgnoreCase))
