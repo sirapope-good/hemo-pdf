@@ -52,7 +52,12 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
     public override object Compose(object dataModel, PdfReportContext context)
     {
         var viewModel = (HemosheetReportViewModel)dataModel;
-        var variant = HprpTemplatePaths.FromLayoutProfile(viewModel.LayoutContext.LayoutProfile);
+        var variant = HemosheetVariantResolver.Resolve(
+            _templates,
+            _tenant?.TenantCode ?? context.TenantCode,
+            ClinicalReportCatalog.HemodialysisRecord,
+            viewModel.LayoutContext.LayoutProfile,
+            viewModel.LayoutContext.ReportSettings.PdfLayoutVariant);
         var package = context.LayoutPackage
             ?? _templates?.TryGetCached(
                 _tenant?.TenantCode ?? context.TenantCode,

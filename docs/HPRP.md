@@ -300,7 +300,7 @@ Then in labels: `"extraNote": "หมายเหตุเพิ่ม"`. Litera
 | `menuGroup` | e.g. `clinical`, `standalone` |
 | `sortOrder` | Menu sort key |
 | `visibleInMenu` | When false, hidden from Reports accordion |
-| `role` | `hemosheetLayoutProfile` — HemoAdmin layout dropdown |
+| `role` | `hemosheetLayoutProfile` — HemoAdmin layout dropdown; `hemosheetDesignerVariant` — HemoAdmin designer-variant dropdown (shown only when the PDF engine is chosen) |
 | `profileLabel` | Dropdown label (catalog still uses `displayName`) |
 | `reportDataPath` | Optional Web.Api path template for convention fetch |
 | `parameters[]` | How FE builds preview `parameters` (`source`: `route` / `query` / `constant` / `default`) |
@@ -494,7 +494,9 @@ Source of truth: `src/Hemo.Pdf.Core/Hprp/HprpWidgetIds.cs`
 
 - The `.dialysis` element takes `columnHeaders` (HD list; the two HDF substitute headers are inserted after VP for HDF sessions) and `chrome.headerFill`.
 - Box heights of the section widgets are informational (Studio canvas); print height comes from the C# section. `POST /api/hprp/designer-measure` returns the printed section boxes.
-- These variants have no `ui.role`, so they are **not** HemoAdmin layout-profile choices; production still resolves `layoutProfile` → `default` / `thaiur` / `rama`. Reach them via Studio preview (`variant`) or a tenant override.
+- These variants carry `ui.role: hemosheetDesignerVariant` (not `hemosheetLayoutProfile`), so they never appear in the layout-profile dropdown. HemoAdmin lists them via `GET /api/templates?role=hemosheetDesignerVariant` in a separate **Hemosheet PDF template** dropdown that is shown only after the tenant chose the PDF engine (`useHemoPdfPreview`). Default = baseline: production still resolves `layoutProfile` → `default` / `thaiur` / `rama` unless the tenant explicitly opts in (see below). Studio preview (`variant`) and tenant overrides still work as before.
+
+**Tenant opt-in (`pdfLayoutVariant`, Phase 5.1):** report data carries `layoutContext.reportSettings.pdfLayoutVariant` (HemoAdmin setting, stored with the Hemosheet `ReportSetting`). `HemosheetVariantResolver` (Hemo.Pdf.Core) picks the package: the value is trimmed / lower-cased and must be an allowed designer variant (`default-designer`, `thaiur-designer`, `rama-designer`), must belong to the tenant's layout profile (`default-designer` ↔ `Default`, …) and its package must exist for the tenant/template store; otherwise it silently falls back to the baseline variant of the profile. Empty, `default`, unknown or mismatching values therefore render exactly like before. hemo-back validates on save (400 for an unknown value or a variant of another profile) and normalises on read.
 - The C# variants (`default`, `thaiur`, `rama`) show a notice in the Studio canvas instead of a fake designer table.
 
 ## Hybrid load
@@ -516,6 +518,7 @@ Resolve order: packed `.hprp` → unpacked folder → `HprpCatalog.TryGetDefinit
 | `GET` | `/api/report-catalog?menuOnly=` | FE menu catalog (manifest `ui` + fetch/renderer capability) |
 | `GET` | `/api/templates` | Unique report manifests (default variant) |
 | `GET` | `/api/templates?role=hemosheetLayoutProfile` | Hemosheet layout dropdown (`variant`, `layoutKind`, `layoutProfile`, `profileLabel`) |
+| `GET` | `/api/templates?role=hemosheetDesignerVariant` | Designer variants for the PDF-engine opt-in dropdown (same fields; baseline variants are not listed) |
 | `GET` | `/api/templates/{id}?variant=` | Manifest for that variant |
 | `POST` / `DELETE` | `/api/templates/{id}` | **410 Gone** — tenant uploads disabled |
 | `GET` | `/api/hprp/catalog` | Widget / adapter / entryMode lists for Studio |

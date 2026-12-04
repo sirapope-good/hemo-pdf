@@ -8,6 +8,33 @@ public static class HemosheetLayoutProfileReader
     public static bool IsThaiUr(JsonElement data) =>
         string.Equals(ReadLayoutProfile(data), nameof(HemosheetLayoutProfile.ThaiUr), StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// <c>layoutContext.reportSettings.pdfLayoutVariant</c> (tenant opt-in to a designer variant);
+    /// null when absent or empty.
+    /// </summary>
+    public static string? ReadPdfLayoutVariant(JsonElement data)
+    {
+        if (data.ValueKind != JsonValueKind.Object)
+            return null;
+        if (!data.TryGetProperty("layoutContext", out var layoutContext)
+            && !data.TryGetProperty("LayoutContext", out layoutContext))
+            return null;
+        if (layoutContext.ValueKind != JsonValueKind.Object)
+            return null;
+        if (!layoutContext.TryGetProperty("reportSettings", out var settings)
+            && !layoutContext.TryGetProperty("ReportSettings", out settings))
+            return null;
+        if (settings.ValueKind != JsonValueKind.Object)
+            return null;
+        if (!settings.TryGetProperty("pdfLayoutVariant", out var variant)
+            && !settings.TryGetProperty("PdfLayoutVariant", out variant))
+            return null;
+        if (variant.ValueKind != JsonValueKind.String)
+            return null;
+        var text = variant.GetString()?.Trim();
+        return string.IsNullOrEmpty(text) ? null : text;
+    }
+
     public static string? ReadLayoutProfile(JsonElement data)
     {
         if (data.ValueKind != JsonValueKind.Object)

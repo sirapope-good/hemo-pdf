@@ -11,6 +11,7 @@
   "requiresSignature": true,
   "language": "th",
   "ui": {
+    "role": "hemosheetDesignerVariant",
     "profileLabel": "Thai UR (designer)",
     "entryMode": "hemosheetList",
     "menuGroup": "clinical",

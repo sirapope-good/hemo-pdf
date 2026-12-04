@@ -81,7 +81,12 @@ public sealed class ReportPreviewService : IReportPreviewService
             _templates.TryGetCached(
                 request.TenantCode,
                 request.ReportTemplateId,
-                HprpTemplatePaths.FromLayoutProfile(profile))?.Manifest);
+                HemosheetVariantResolver.Resolve(
+                    _templates,
+                    request.TenantCode,
+                    request.ReportTemplateId,
+                    profile,
+                    HemosheetLayoutProfileReader.ReadPdfLayoutVariant(request.Data)))?.Manifest);
     }
 
     private static ReportDocument BuildHemosheetFormPdfModeDocument(GeneratePdfRequest request, string layoutProfile)

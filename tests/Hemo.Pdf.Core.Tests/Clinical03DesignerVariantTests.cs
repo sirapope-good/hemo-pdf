@@ -29,6 +29,7 @@ public class Clinical03DesignerVariantTests
     public void Variant_IsDesigner_ValidatesAndUsesHemosheetWidgets()
     {
         var package = LoadVariant();
+        Assert.Equal(HprpManifestUi.RoleHemosheetDesignerVariant, package.Manifest.Ui?.Role);
         Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
         Assert.Equal("DefaultForm", package.Manifest.LayoutKind);
         Assert.Equal(Variant, package.Manifest.Variant);
@@ -148,7 +149,8 @@ public class Clinical03DesignerVariantTests
         var package = LoadVariant("thaiur-designer");
         Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
         Assert.Equal("ThaiUrForm", package.Manifest.LayoutKind);
-        Assert.Null(package.Manifest.Ui?.Role); // not a HemoAdmin layout-profile choice
+        // A designer-variant choice, never a layout-profile choice (that dropdown must not change).
+        Assert.Equal(HprpManifestUi.RoleHemosheetDesignerVariant, package.Manifest.Ui?.Role);
         var validation = HprpValidator.Validate(package);
         Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
         Assert.Equal(

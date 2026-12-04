@@ -248,6 +248,12 @@ public sealed class HemosheetReportSettingsViewModel
     public string? HemosheetTemplate { get; init; }
     /// <summary>Preferred profile name (Default / Rama / ThaiUr). See BE LayoutProfile setting.</summary>
     public string? LayoutProfile { get; init; }
+    /// <summary>
+    /// Optional tenant opt-in to a designer variant of the layout profile
+    /// (<c>default-designer</c> / <c>thaiur-designer</c> / <c>rama-designer</c>). Empty = C# baseline.
+    /// See <see cref="Hemo.Pdf.Core.Hprp.HemosheetVariantResolver"/>.
+    /// </summary>
+    public string? PdfLayoutVariant { get; init; }
     public bool NurseInShiftEnabled { get; init; }
     /// <summary>
     /// When true, ThaiUR header shows Date + HD NO. in their own cell beside Diagnosis/Drug Allergy.

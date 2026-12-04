@@ -11,6 +11,7 @@
   "requiresSignature": true,
   "language": "th",
   "ui": {
+    "role": "hemosheetDesignerVariant",
     "profileLabel": "Default (designer)",
     "entryMode": "hemosheetList",
     "menuGroup": "clinical",

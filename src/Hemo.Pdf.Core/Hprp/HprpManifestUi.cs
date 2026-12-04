@@ -35,9 +35,17 @@ public sealed class HprpManifestUi
 
     public const string RoleHemosheetLayoutProfile = "hemosheetLayoutProfile";
 
+    /// <summary>
+    /// Phase 5: clinical-03 designer variants a tenant may pick (HemoAdmin, after choosing the PDF
+    /// engine). Listed separately from <see cref="RoleHemosheetLayoutProfile"/> so the baseline
+    /// layout-profile dropdown (Default / Rama / Thai UR) never changes.
+    /// </summary>
+    public const string RoleHemosheetDesignerVariant = "hemosheetDesignerVariant";
+
     public static readonly IReadOnlySet<string> Roles = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         RoleHemosheetLayoutProfile,
+        RoleHemosheetDesignerVariant,
     };
 
     /// <summary>When set, this package is a selectable layout (e.g. HemoAdmin hemosheet dropdown).</summary>

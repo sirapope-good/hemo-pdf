@@ -39,7 +39,12 @@ public static partial class PdfPrintFailures
             if (ClinicalReportCatalog.IsHemodialysisRecord(templateId)
                 && Enum.TryParse(HemosheetLayoutProfileReader.ReadLayoutProfile(request.Data), ignoreCase: true, out HemosheetLayoutProfile profile))
             {
-                variant = HprpTemplatePaths.FromLayoutProfile(profile);
+                variant = HemosheetVariantResolver.Resolve(
+                    templates,
+                    tenant,
+                    ClinicalReportCatalog.ResolveEngineTemplateId(templateId),
+                    profile,
+                    HemosheetLayoutProfileReader.ReadPdfLayoutVariant(request.Data));
             }
 
             package = templates?.TryGetCached(tenant, ClinicalReportCatalog.ResolveEngineTemplateId(templateId), variant);
