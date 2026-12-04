@@ -1,0 +1,109 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginMm": 2,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
+    "border": "none"
+  },
+  "elements": [
+    {
+      "id": "hd-header",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.header",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 206,
+        "hMm": 33
+      }
+    },
+    {
+      "id": "hd-top-band",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.top-band",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 33,
+        "wMm": 206,
+        "hMm": 67.5
+      }
+    },
+    {
+      "id": "hd-dialysis",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.dialysis",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 100.5,
+        "wMm": 206,
+        "hMm": 41
+      },
+      "chrome": {
+        "headerFill": "$branding.sectionHeaderBackground"
+      },
+      "columnHeaders": [
+        "Time",
+        "BP",
+        "MAP",
+        "Pulse",
+        "EBFR",
+        "AP",
+        "VP",
+        "TMP",
+        "Cond.",
+        "UFR",
+        "Total UF",
+        "Note"
+      ]
+    },
+    {
+      "id": "hd-vitals",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.vitals",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 141.5,
+        "wMm": 206,
+        "hMm": 6.5
+      }
+    },
+    {
+      "id": "hd-fluid",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.fluid-summary",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 148.0,
+        "wMm": 206,
+        "hMm": 6.5
+      }
+    },
+    {
+      "id": "hd-footer",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-default.footer",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 154.5,
+        "wMm": 206,
+        "hMm": 78.2
+      }
+    }
+  ]
+}

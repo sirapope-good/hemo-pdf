@@ -1,0 +1,21 @@
+{
+  "id": "clinical-03-hemodialysis-record",
+  "variant": "default-designer",
+  "layoutKind": "DefaultForm",
+  "layoutMode": "designer",
+  "layoutProfile": "Default",
+  "version": "1.0.0",
+  "displayName": "Hemodialysis Record (Designer)",
+  "engineVersion": 1,
+  "dataAdapter": "hemosheet-record",
+  "requiresSignature": true,
+  "language": "th",
+  "ui": {
+    "profileLabel": "Default (designer)",
+    "entryMode": "hemosheetList",
+    "menuGroup": "clinical",
+    "sortOrder": 30,
+    "visibleInMenu": false,
+    "parameters": []
+  }
+}

@@ -1,0 +1,96 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginMm": 2,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
+    "border": "none"
+  },
+  "elements": [
+    {
+      "id": "tu-header",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-thaiur.header",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 206,
+        "hMm": 27
+      }
+    },
+    {
+      "id": "tu-top-band",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-thaiur.top-band",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 27,
+        "wMm": 206,
+        "hMm": 92.4
+      }
+    },
+    {
+      "id": "tu-nursing-plan",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-thaiur.nursing-plan",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 119.4,
+        "wMm": 206,
+        "hMm": 23.4
+      }
+    },
+    {
+      "id": "tu-dialysis",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-thaiur.dialysis",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 142.8,
+        "wMm": 206,
+        "hMm": 44.6
+      },
+      "chrome": {
+        "headerFill": "$branding.sectionHeaderBackground"
+      },
+      "columnHeaders": [
+        "เวลา",
+        "BP",
+        "MAP",
+        "Pulse",
+        "EBFR",
+        "AP",
+        "VP",
+        "TMP",
+        "Cond.",
+        "UFR",
+        "Total UF",
+        "หมายเหตุ"
+      ]
+    },
+    {
+      "id": "tu-footer",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-thaiur.footer",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 187.4,
+        "wMm": 206,
+        "hMm": 98.2
+      }
+    }
+  ]
+}

@@ -1,0 +1,250 @@
+using System.IO.Compression;
+using System.Text.Json;
+using Hemo.Pdf.Core.Hprp;
+using Hemo.Pdf.Core.Hprp.Library;
+using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Core.Models.Hemosheet;
+using Hemo.Pdf.Layouts.Template04_Hemosheet;
+using Hemo.Pdf.Layouts.Template04_Hemosheet.Default;
+using Hemo.Pdf.Layouts.Template04_Hemosheet.ThaiUr;
+using Hemo.Pdf.Sections.Hemosheet;
+
+namespace Hemo.Pdf.Core.Tests;
+
+/// <summary>
+/// Phase 5 (option A): clinical-03 <c>default-designer</c> variant — designer element order around the
+/// C# hemosheet sections. Render parity (PDF text / pixels) lives in the integration tests.
+/// </summary>
+public class Clinical03DesignerVariantTests
+{
+    private const string TemplateId = "clinical-03-hemodialysis-record";
+    private const string Variant = "default-designer";
+
+    public static TheoryData<string> Fixtures => new()
+    {
+        "hd-av", "hd-perm", "hdf-av", "empty-hd", "long", "no-ac",
+    };
+
+    [Fact]
+    public void Variant_IsDesigner_ValidatesAndUsesHemosheetWidgets()
+    {
+        var package = LoadVariant();
+        Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
+        Assert.Equal("DefaultForm", package.Manifest.LayoutKind);
+        Assert.Equal(Variant, package.Manifest.Variant);
+
+        var validation = HprpValidator.Validate(package);
+        Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
+
+        var widgets = package.Layout.Elements.Select(e => e.Widget ?? "").ToList();
+        Assert.Equal(HprpWidgetIds.HemosheetDefaultFormWidgets, widgets);
+        Assert.All(widgets, w =>
+        {
+            Assert.True(HprpWidgetIds.IsHemosheetFormWidget(w));
+            Assert.Contains(w!, HprpWidgetIds.All);
+        });
+    }
+
+    [Fact]
+    public void PackedVariant_MatchesTemplateFolder()
+    {
+        var packages = RepoPath("packages");
+        var file = Path.Combine(packages, $"{TemplateId}.{Variant}.hprp");
+        Assert.True(File.Exists(file), file);
+        using var zip = ZipFile.OpenRead(file);
+        var packedLayout = JsonSerializer.Deserialize<HprpLayout>(Read(zip, "layout.json"), HprpJson.Options)!;
+        var packedManifest = JsonSerializer.Deserialize<HprpManifest>(Read(zip, "manifest.json"), HprpJson.Options)!;
+        var folder = LoadVariant();
+        Assert.Equal(folder.Manifest.LayoutMode, packedManifest.LayoutMode);
+        Assert.Equal(
+            folder.Layout.Elements.Select(e => (e.Id, e.Widget, e.Box.HMm)),
+            packedLayout.Elements.Select(e => (e.Id, e.Widget, e.Box.HMm)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void PlanDesigner_DialysisRowBudget_EqualsCSharpForm(string fixture)
+    {
+        var (vm, data) = LoadFixture(fixture);
+        var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
+        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
+        Assert.Equal(6, plan.Content.Count);
+        Assert.Empty(plan.Header);
+        Assert.Empty(plan.Footer);
+    }
+
+    [Fact]
+    public void DesignerDialysisHeaders_HdfInsertsSubstituteColumns()
+    {
+        var package = LoadVariant();
+        var dialysis = package.Layout.Elements.Single(e => e.Widget == HprpWidgetIds.HemosheetDefaultDialysis);
+
+        var (hdf, _) = LoadFixture("hdf-av");
+        Assert.True(HemosheetDialysisColumns.ShowHdf(hdf));
+        var hdfHeaders = DefaultHemosheetForm.DesignerDialysisHeaders(dialysis, package, hdf);
+        Assert.NotNull(hdfHeaders);
+        Assert.Equal(HemosheetDialysisColumns.HeaderColumnCount(true), hdfHeaders!.Count);
+        Assert.Equal("Substitute total", hdfHeaders[HemosheetDialysisColumns.SubstituteInsertAfterIndex + 1]);
+
+        var (hd, _) = LoadFixture("hd-av");
+        var hdHeaders = DefaultHemosheetForm.DesignerDialysisHeaders(dialysis, package, hd);
+        Assert.Equal(dialysis.ColumnHeaders, hdHeaders);
+    }
+
+    [Fact]
+    public void MeasureDesigner_SampleBoxesMatchLayoutHeights()
+    {
+        var package = LoadVariant();
+        var (vm, data) = LoadFixture("hd-av");
+        var sections = HemosheetDesignerMeasure.Measure(package, vm, data)!;
+        Assert.Equal(6, sections.Count);
+        Assert.All(sections, s => Assert.Equal(1, s.Page));
+        var y = 2f; // page margin
+        foreach (var s in sections)
+        {
+            Assert.Equal(y, s.YMm, 1);
+            var box = package.Layout.Elements.Single(e => e.Id == s.Id).Box.HMm;
+            Assert.True(Math.Abs(box - s.HMm) <= 0.5f, $"{s.Id}: layout {box} vs measured {s.HMm}");
+            y += s.HMm;
+        }
+    }
+
+    [Fact]
+    public void MeasureDesigner_LongFixture_FooterMovesToPage2()
+    {
+        var (vm, data) = LoadFixture("long");
+        var sections = HemosheetDesignerMeasure.Measure(LoadVariant(), vm, data)!;
+        Assert.Equal(1, sections.Single(s => s.Id == "hd-dialysis").Page);
+        Assert.Equal(2, sections.Single(s => s.Id == "hd-footer").Page);
+        Assert.All(sections, s => Assert.True(s.YMm + s.HMm <= 297f - 2f + 0.01f, s.Id));
+    }
+
+    [Fact]
+    public void PlanDesigner_OmitWhenEmptyElement_DropsOut_AndBudgetGrows()
+    {
+        var package = LoadVariant();
+        var (vm, data) = LoadFixture("hd-av");
+        var extra = JsonSerializer.Deserialize<HprpDesignerElement>(
+            """{"id":"note","type":"box-text","band":"content","text":"x","omitWhenEmpty":"$.noSuchField","box":{"xMm":0,"yMm":0,"wMm":206,"hMm":20}}""",
+            HprpJson.Options)!;
+        var keep = JsonSerializer.Deserialize<HprpDesignerElement>(
+            """{"id":"note2","type":"box-text","band":"content","text":"x","box":{"xMm":0,"yMm":0,"wMm":206,"hMm":20}}""",
+            HprpJson.Options)!;
+
+        var withOmitted = WithElements(package, package.Layout.Elements.Append(extra).ToList());
+        var planOmitted = DefaultHemosheetForm.PlanDesigner(withOmitted, vm, data);
+        Assert.DoesNotContain(planOmitted.Content, i => i.Element.Id == "note");
+        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), planOmitted.DialysisRows);
+
+        var withKept = WithElements(package, package.Layout.Elements.Append(keep).ToList());
+        var planKept = DefaultHemosheetForm.PlanDesigner(withKept, vm, data);
+        Assert.Contains(planKept.Content, i => i.Element.Id == "note2");
+        Assert.True(planKept.DialysisRows <= planOmitted.DialysisRows);
+    }
+
+    [Fact]
+    public void ThaiUrVariant_IsDesigner_ValidatesAndUsesThaiUrWidgets()
+    {
+        var package = LoadVariant("thaiur-designer");
+        Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
+        Assert.Equal("ThaiUrForm", package.Manifest.LayoutKind);
+        Assert.Null(package.Manifest.Ui?.Role); // not a HemoAdmin layout-profile choice
+        var validation = HprpValidator.Validate(package);
+        Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
+        Assert.Equal(
+            HprpWidgetIds.HemosheetThaiUrFormWidgets,
+            package.Layout.Elements.Select(e => e.Widget ?? "").ToList());
+        Assert.Empty(HprpReferenceValidator.Validate(package).Errors);
+        Assert.Empty(HprpReferenceValidator.Validate(LoadVariant()).Errors);
+    }
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    [InlineData("thaiur")]
+    public void ThaiUrPlan_DialysisRows_EqualCSharpForm(string fixture)
+    {
+        var (vm, data) = LoadFixture(fixture);
+        var plan = ThaiUrHemosheetForm.PlanDesigner(LoadVariant("thaiur-designer"), vm, data);
+        Assert.Equal(ThaiUrHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
+        Assert.Equal(5, plan.Content.Count);
+    }
+
+    [Fact]
+    public void ThaiUrMeasure_SampleBoxesMatchLayoutHeights_WithoutBudgetSlack()
+    {
+        var package = LoadVariant("thaiur-designer");
+        var (vm, data) = LoadFixture("thaiur");
+        var sections = HemosheetDesignerMeasure.Measure(package, vm, data)!;
+        Assert.Equal(5, sections.Count);
+        Assert.All(sections, s => Assert.Equal(1, s.Page));
+        foreach (var s in sections)
+        {
+            var box = package.Layout.Elements.Single(e => e.Id == s.Id).Box.HMm;
+            Assert.True(Math.Abs(box - s.HMm) <= 0.5f, $"{s.Id}: layout {box} vs measured {s.HMm}");
+        }
+    }
+
+    [Fact]
+    public void Measure_NonDesignerPackage_ReturnsNull()
+    {
+        var package = LoadVariant();
+        var manifest = JsonSerializer.Deserialize<HprpManifest>(
+            JsonSerializer.Serialize(package.Manifest, HprpJson.Options).Replace("\"designer\"", "\"sections\""),
+            HprpJson.Options)!;
+        var plain = new HprpPackage { Manifest = manifest, Layout = package.Layout };
+        var (vm, data) = LoadFixture("hd-av");
+        Assert.Null(HemosheetDesignerMeasure.Measure(plain, vm, data));
+    }
+
+    private static HprpPackage WithElements(HprpPackage p, IReadOnlyList<HprpDesignerElement> elements)
+    {
+        var layoutJson = JsonSerializer.Serialize(p.Layout, HprpJson.Options);
+        var layout = JsonSerializer.Deserialize<HprpLayout>(layoutJson, HprpJson.Options)!;
+        var withEls = JsonSerializer.Deserialize<HprpLayout>(
+            JsonSerializer.Serialize(new { page = layout.Page, elements }, HprpJson.Options),
+            HprpJson.Options)!;
+        return new HprpPackage { Manifest = p.Manifest, Layout = withEls, LabelsByLanguage = p.LabelsByLanguage };
+    }
+
+    private static HprpPackage LoadVariant(string variant = Variant)
+    {
+        var dir = Path.Combine(HprpTestAssets.TemplatesRoot(), "reports", TemplateId, "variants", variant);
+        return new HprpPackage
+        {
+            Manifest = JsonSerializer.Deserialize<HprpManifest>(
+                File.ReadAllText(Path.Combine(dir, HprpPackageReader.ManifestFileName)), HprpJson.Options)!,
+            Layout = JsonSerializer.Deserialize<HprpLayout>(
+                File.ReadAllText(Path.Combine(dir, HprpPackageReader.LayoutFileName)), HprpJson.Options)!,
+        };
+    }
+
+    private static (HemosheetReportViewModel Vm, JsonElement Data) LoadFixture(string name)
+    {
+        var path = Path.Combine(RepoPath(Path.Combine("assets", "mock-data")), $"template-04-hemosheet-{name}.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var data = doc.RootElement.Clone();
+        return (HemosheetDataProvider.Map(data), data);
+    }
+
+    private static string Read(ZipArchive zip, string name)
+    {
+        using var r = new StreamReader(zip.GetEntry(name)!.Open());
+        return r.ReadToEnd();
+    }
+
+    private static string RepoPath(string relative)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, relative);
+            if (Directory.Exists(candidate)
+                && !candidate.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+                && File.Exists(Path.Combine(dir.FullName, "assets", "mock-data", "template-04-hemosheet-hd-av.json")))
+                return candidate;
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException(relative + " not found from " + AppContext.BaseDirectory);
+    }
+}

@@ -1,0 +1,126 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json.Nodes;
+using UglyToad.PdfPig;
+
+namespace Hemo.Pdf.Integration.Tests;
+
+/// <summary>
+/// Phase 5 (option A): clinical-03 <c>default-designer</c> / <c>thaiur-designer</c> (designer element
+/// order over the C# sections) print the same document as the C# forms on the mock fixtures: same page
+/// count, same glyphs at the same positions, no render warnings. Pixel diffs: phase5/parity.py.
+/// </summary>
+public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicationFactory>
+{
+    private const string TemplateId = "clinical-03-hemodialysis-record";
+    private static int _user;
+    private readonly PdfApiWebApplicationFactory _factory;
+
+    public Clinical03DesignerParityApiTests(PdfApiWebApplicationFactory factory)
+    {
+        _factory = factory;
+    }
+
+    [Theory]
+    [InlineData("default", "hd-av")]
+    [InlineData("default", "hd-perm")]
+    [InlineData("default", "hdf-av")]
+    [InlineData("default", "empty-hd")]
+    [InlineData("default", "long")]
+    [InlineData("default", "no-ac")]
+    [InlineData("thaiur", "thaiur")]
+    [InlineData("thaiur", "hd-av")]
+    [InlineData("thaiur", "hd-perm")]
+    [InlineData("thaiur", "hdf-av")]
+    [InlineData("thaiur", "empty-hd")]
+    [InlineData("thaiur", "long")]
+    [InlineData("thaiur", "no-ac")]
+    public async Task DesignerVariant_PrintsSameDocumentAsCSharpForm(string csVariant, string fixture)
+    {
+        var data = JsonNode.Parse(File.ReadAllText(MockPath(fixture)))!;
+        var cs = await Preview(csVariant, data);
+        var designer = await Preview(csVariant + "-designer", data);
+
+        using var a = PdfDocument.Open(new MemoryStream(cs));
+        using var b = PdfDocument.Open(new MemoryStream(designer));
+        Assert.Equal(a.NumberOfPages, b.NumberOfPages);
+        for (var p = 1; p <= a.NumberOfPages; p++)
+        {
+            var pa = a.GetPage(p);
+            var pb = b.GetPage(p);
+            Assert.Equal(pa.Text, pb.Text);
+            Assert.Equal(Glyphs(pa), Glyphs(pb));
+        }
+
+        if (fixture == "long")
+            Assert.True(a.NumberOfPages >= 2);
+    }
+
+    [Fact]
+    public async Task DesignerMeasure_ReturnsSectionsForDesignerVariantOnly()
+    {
+        var client = Client();
+        var body = new JsonObject { ["templateId"] = TemplateId, ["variant"] = "default-designer" };
+        var ok = await client.PostAsync("/api/hprp/designer-measure", Json(body));
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var json = JsonNode.Parse(await ok.Content.ReadAsStringAsync())!;
+        var sections = json["sections"]!.AsArray();
+        Assert.Equal(6, sections.Count);
+        Assert.Equal("hd-header", sections[0]!["id"]!.GetValue<string>());
+        Assert.Equal("hd-footer", sections[^1]!["id"]!.GetValue<string>());
+
+        body["variant"] = "thaiur-designer";
+        var thaiur = await client.PostAsync("/api/hprp/designer-measure", Json(body));
+        Assert.Equal(HttpStatusCode.OK, thaiur.StatusCode);
+        Assert.Equal(5, JsonNode.Parse(await thaiur.Content.ReadAsStringAsync())!["sections"]!.AsArray().Count);
+
+        body["variant"] = "default";
+        var none = await client.PostAsync("/api/hprp/designer-measure", Json(body));
+        Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
+    }
+
+    private async Task<byte[]> Preview(string variant, JsonNode data)
+    {
+        var client = Client();
+        var body = new JsonObject { ["templateId"] = TemplateId, ["variant"] = variant, ["data"] = data.DeepClone() };
+        var response = await client.PostAsync("/api/hprp/preview", Json(body));
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.True(response.StatusCode == HttpStatusCode.OK, $"{variant}: {response.StatusCode} {Encoding.UTF8.GetString(bytes)}");
+        var warnings = response.Headers.TryGetValues("X-Hprp-Render-Warning-Count", out var v) ? int.Parse(v.First(), CultureInfo.InvariantCulture) : 0;
+        Assert.Equal(0, warnings);
+        return bytes;
+    }
+
+    private static List<string> Glyphs(UglyToad.PdfPig.Content.Page page) =>
+        page.Letters
+            .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Value}@{l.GlyphRectangle.Left:F1},{l.GlyphRectangle.Bottom:F1}"))
+            .ToList();
+
+    private static StringContent Json(JsonNode body) =>
+        new(body.ToJsonString(), Encoding.UTF8, "application/json");
+
+    private static string MockPath(string fixture)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var file = Path.Combine(dir.FullName, "assets", "mock-data", $"template-04-hemosheet-{fixture}.json");
+            if (File.Exists(file))
+                return file;
+            dir = dir.Parent;
+        }
+
+        throw new FileNotFoundException("mock fixture not found: " + fixture);
+    }
+
+    private HttpClient Client()
+    {
+        var client = _factory.CreateClient();
+        var n = Interlocked.Increment(ref _user);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", $"dev:c03parity{n}");
+        client.DefaultRequestHeaders.Add("X-Tenant-Code", "tenant-demo-a");
+        return client;
+    }
+}
