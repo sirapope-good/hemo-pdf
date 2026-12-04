@@ -71,6 +71,7 @@ public class HprpZipLimitsTests
         var ex = Assert.Throws<HprpPackageLimitException>(() => HprpPackageReader.ReadZip(Zip(zip =>
             Write(zip, "sample.json", new byte[4 * 1024 * 1024], CompressionLevel.Optimal))));
         Assert.Contains("zip bomb", ex.Message);
+        Assert.Contains(" KB → 4 MB", ex.Message);
         Assert.Contains("บีบอัด", ex.MessageTh);
     }
 

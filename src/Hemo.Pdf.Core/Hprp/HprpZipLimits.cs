@@ -72,7 +72,9 @@ public static class HprpZipLimits
         new LimitedReadStream(entry.Open(), Math.Min(entry.Length, MaxEntryUncompressedBytes), entry.FullName);
 
     private static string Mb(long bytes) =>
-        (bytes / 1024d / 1024d).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
+        bytes < 1024 * 1024
+            ? (bytes / 1024d).ToString("0.#", CultureInfo.InvariantCulture) + " KB"
+            : (bytes / 1024d / 1024d).ToString("0.#", CultureInfo.InvariantCulture) + " MB";
 
     private sealed class LimitedReadStream(Stream inner, long limit, string name) : Stream
     {

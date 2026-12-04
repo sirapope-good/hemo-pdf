@@ -361,7 +361,12 @@
     if (!$("importFile").files.length) throw new Error("เลือกไฟล์ .hprp ก่อน");
     const target = $("importTarget").value.trim();
     const { res, body } = await postImport(true, target ? { targetTemplateId: target } : null);
-    if (!res.ok) throw new Error(body.error || (body.errors || []).join(" ") || res.statusText);
+    if (!res.ok) {
+      const msg = body.error || (body.errors || []).join(" ") || res.statusText;
+      // Show it inside the dialog too (the status bar is behind the modal).
+      $("importPlan").innerHTML = `<div class="save-problem" role="alert">${esc(msg)}</div>`;
+      throw new Error(msg);
+    }
     lib.plan = body;
     renderPlan(body);
   }
