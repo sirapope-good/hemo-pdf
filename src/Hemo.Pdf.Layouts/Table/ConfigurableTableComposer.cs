@@ -36,9 +36,12 @@ public static class ConfigurableTableComposer
             return;
         }
 
+        var clip = HprpChrome.IsClipOverflow(chrome);
         container.Column(col =>
         {
-            col.Item().Element(c => ComposeHeader(c, model, bw, chrome));
+            col.Item().Element(c => ComposeHeader(
+                clip ? c.Height(model.HeaderHeightMm, Mm).MaxHeight(model.HeaderHeightMm, Mm) : c,
+                model, bw, chrome));
 
             var grouped = model.Rows
                 .GroupBy(r => r.GroupIndex)
@@ -46,7 +49,9 @@ public static class ConfigurableTableComposer
 
             foreach (var group in grouped)
             {
-                col.Item().Element(c => ComposeGroupBlock(c, group.ToList(), model, bw, chrome));
+                col.Item().Element(c => ComposeGroupBlock(
+                    clip ? c.Height(model.BlockHeightMm, Mm).MaxHeight(model.BlockHeightMm, Mm) : c,
+                    group.ToList(), model, bw, chrome));
             }
         });
     }
@@ -126,8 +131,7 @@ public static class ConfigurableTableComposer
                 .AlignMiddle()
                 .AlignCenter()
                 .PaddingHorizontal(0.5f)
-                .Text(groupLabel)
-                .Style(BodyTextStyle(chrome, false));
+                .Element(c => ComposeClippedText(c, groupLabel, BodyTextStyle(chrome, false), chrome, model.BlockHeightMm));
 
             row.RelativeItem(rightWeight)
                 .ExtendVertical()
@@ -137,7 +141,7 @@ public static class ConfigurableTableComposer
                     {
                         entryCol.Item()
                             .Height(model.SlotHeightMm, Mm)
-                            .Element(c => ComposeEntryRow(c, slot, preset, bw, chrome));
+                            .Element(c => ComposeEntryRow(c, slot, preset, bw, chrome, model.SlotHeightMm));
                     }
                 });
         });
@@ -148,7 +152,8 @@ public static class ConfigurableTableComposer
         HprpTableRowModel slot,
         ResolvedTablePreset preset,
         float bw,
-        HprpChrome? chrome)
+        HprpChrome? chrome,
+        float slotHeightMm)
     {
         var dayWeight = preset.DateColumns.DayWeight;
         var cells = slot.Cells;
@@ -162,8 +167,8 @@ public static class ConfigurableTableComposer
                 .PaddingHorizontal(1.2f)
                 .AlignMiddle()
                 .AlignCenter()
-                .Text(dayCell.Text)
-                .Style(BodyTextStyle(chrome, dayCell.Historical));
+                .Element(c => ComposeClippedText(
+                    c, dayCell.Text, BodyTextStyle(chrome, dayCell.Historical), chrome, slotHeightMm));
 
             for (var i = 0; i < preset.Columns.Count; i++)
             {
@@ -181,9 +186,42 @@ public static class ConfigurableTableComposer
                 if (col.Center)
                     box = box.AlignCenter();
 
-                box.Text(cell.Text)
-                    .Style(BodyTextStyle(chrome, cell.Historical || col.IsLab && cell.Historical));
+                box.Element(c => ComposeClippedText(
+                    c,
+                    cell.Text,
+                    BodyTextStyle(chrome, cell.Historical || col.IsLab && cell.Historical),
+                    chrome,
+                    slotHeightMm));
             }
+        });
+    }
+
+
+    /// <summary>
+    /// Opt-in: clip (and optionally cap line count) so wrapped text cannot grow a
+    /// budgeted slot/block. When <see cref="HprpChrome.ClipOverflow"/> is off, this is a plain Text.
+    /// </summary>
+    private static void ComposeClippedText(
+        IContainer container,
+        string text,
+        TextStyle style,
+        HprpChrome? chrome,
+        float maxHeightMm)
+    {
+        _ = maxHeightMm;
+        if (!HprpChrome.IsClipOverflow(chrome))
+        {
+            container.Text(text).Style(style);
+            return;
+        }
+
+        var maxLines = HprpChrome.ResolveCellMaxLines(chrome);
+        container.Text(t =>
+        {
+            t.DefaultTextStyle(style);
+            if (maxLines > 0)
+                t.ClampLines(maxLines, "…");
+            t.Span(text);
         });
     }
 
