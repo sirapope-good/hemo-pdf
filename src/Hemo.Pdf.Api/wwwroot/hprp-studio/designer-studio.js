@@ -233,6 +233,31 @@
     return String((stateRef.draft.manifest && stateRef.draft.manifest.layoutMode) || "").toLowerCase() === "designer";
   }
 
+  /**
+   * Phase 5 (S9): clinical-03 C# variants (default / thaiur / rama) print through the C# hemosheet
+   * forms, not designer elements. Never fake a designer canvas for them (the old tbl_main promotion);
+   * show a notice and point at the PDF preview / the default-designer variant instead.
+   */
+  function isCSharpHemosheet() {
+    const manifest = stateRef.draft && stateRef.draft.manifest;
+    if (!manifest || isDesignerPackage()) return false;
+    const packId = String(manifest.id || "");
+    return packId.indexOf("clinical-03-hemodialysis-record") === 0
+      || String(manifest.dataAdapter || "") === "hemosheet-record";
+  }
+
+  function hemosheetLocked() {
+    if (!isCSharpHemosheet()) return false;
+    const msg = "clinical-03 variant นี้พิมพ์ด้วยฟอร์ม C# — แก้ element ไม่ได้ (ดู PDF preview หรือเปิด variant default-designer)";
+    if (typeof window !== "undefined" && window.console) window.console.info(msg);
+    const banner = document.getElementById("designerOverflowBanner");
+    if (banner) {
+      banner.classList.remove("hidden");
+      banner.textContent = msg;
+    }
+    return true;
+  }
+
   function ensureElements() {
     if (!stateRef.draft.layout) stateRef.draft.layout = {};
     if (!stateRef.draft.layout.elements) stateRef.draft.layout.elements = [];
@@ -1096,6 +1121,7 @@
 
   function promoteToDesignerIfNeeded() {
     ensureElements();
+    if (isCSharpHemosheet()) return false;
     const manifest = stateRef.draft.manifest || (stateRef.draft.manifest = {});
     const layout = stateRef.draft.layout;
 
@@ -1681,6 +1707,23 @@
     ensureElements();
     reflowElements();
     host.innerHTML = "";
+
+    if (isCSharpHemosheet()) {
+      const note = document.createElement("div");
+      note.className = "designer-csharp-note";
+      note.style.cssText = "margin:24px;padding:16px 18px;border:1px dashed #b45309;background:#fffbeb;color:#78350f;border-radius:8px;font-size:13px;line-height:1.6;max-width:640px";
+      note.innerHTML =
+        "<strong>Hemodialysis Record — ฟอร์ม C#</strong><br>"
+        + "variant นี้พิมพ์ด้วย C# composer (DefaultHemosheetForm / ThaiUr / Rama) ไม่ได้ใช้ designer element จึงไม่แสดง canvas ปลอม "
+        + "ดูผลจริงที่ <em>PDF preview</em> · ถ้าต้องการจัดลำดับ / ซ่อน section ในดีไซเนอร์ ให้เปิด variant <code>default-designer</code>";
+      host.appendChild(note);
+      const banner = document.getElementById("designerOverflowBanner");
+      if (banner) {
+        banner.classList.add("hidden");
+        banner.textContent = "";
+      }
+      return;
+    }
 
     const m = pageMetrics();
     const { page, pageH, margins, contentW, scale, landscape, sheetW, gaps } = m;
@@ -2578,9 +2621,42 @@
     if (widget === "clinical.prescription-columns")
       return renderPrescriptionColumnsHtml(el, data, scale, packLabels);
 
+    if (widget.indexOf("hemosheet-default.") === 0 || widget.indexOf("hemosheet-thaiur.") === 0)
+      return renderHemosheetSectionBlockHtml(el, widget, boxHeightMm);
+
     const root = document.createElement("div");
     root.className = "ph-dense";
     root.textContent = "dense: " + (el.widget || el.id);
+    return root;
+  }
+
+  /** Phase 5 (S9): clinical-03 default-designer / thaiur-designer sections — labeled blocks at the printed height. */
+  const HEMOSHEET_SECTION_LABELS = {
+    "hemosheet-default.header": "Header — โลโก้ · ชื่อรายงาน · ข้อมูลผู้ป่วย",
+    "hemosheet-default.top-band": "Assessment · Volume · Hemodialysis Prescription · Anticoagulant",
+    "hemosheet-default.dialysis": "Dialysis table — Time / BP / MAP / Pulse / … (แถวขยายตามพื้นที่ที่เหลือ)",
+    "hemosheet-default.vitals": "Pre / Post vital signs",
+    "hemosheet-default.fluid-summary": "Fluid summary — NSS · Glucose · Extra fluid · UF",
+    "hemosheet-default.footer": "Complication · Nursing · Health education · Medication · Nurse notes",
+    "hemosheet-thaiur.header": "Header (ThaiUR) — ชื่อรายงาน · ข้อมูลผู้ป่วย",
+    "hemosheet-thaiur.top-band": "Pre-dialysis · Assessment · Prescription (ThaiUR)",
+    "hemosheet-thaiur.nursing-plan": "Nursing diagnosis / intervention / evaluation",
+    "hemosheet-thaiur.dialysis": "Dialysis table — เวลา / BP / MAP / … (แถวขยายตามพื้นที่ที่เหลือ)",
+    "hemosheet-thaiur.footer": "Fluid summary · Checks · Nephrologist · Nurse notes · Post vital",
+  };
+
+  function renderHemosheetSectionBlockHtml(el, widget, boxHeightMm) {
+    const root = document.createElement("div");
+    root.className = "ph-dense ph-hemosheet-section";
+    root.style.cssText = "height:100%;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px 8px;background:repeating-linear-gradient(135deg,#f8fafc,#f8fafc 8px,#eef2f7 8px,#eef2f7 16px);color:#334155;font-size:11px";
+    const title = document.createElement("div");
+    title.style.fontWeight = "600";
+    title.textContent = HEMOSHEET_SECTION_LABELS[widget] || widget;
+    const meta = document.createElement("div");
+    meta.style.opacity = "0.75";
+    meta.textContent = "C# section · " + widget + " · ~" + Number(boxHeightMm || 0).toFixed(1) + " mm (ความสูงจริงตาม PDF preview)";
+    root.appendChild(title);
+    root.appendChild(meta);
     return root;
   }
 
@@ -3941,6 +4017,7 @@
   function insertElementInnerBelow(newEl) {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     if (canvasTools) canvasTools.pushHistory();
     newEl.band = newEl.band || "content";
     newEl.place = "below";
@@ -4022,6 +4099,7 @@
   function wrapSelectionInFrame() {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     const ids = getSelectedIdsInLayoutOrder();
     if (!ids.length) {
       if (setStatusRef) setStatusRef("เลือกอย่างน้อย 1 block ก่อนห่อกรอบ", "err");
@@ -5809,6 +5887,7 @@
   function addDataGrid() {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     if (canvasTools) canvasTools.pushHistory();
     const m = pageMetrics();
     const id = "grid_" + Math.random().toString(36).slice(2, 7);
@@ -5840,6 +5919,7 @@
     const inner = !!(opts && opts.inner);
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     const id = "tbl_" + Math.random().toString(36).slice(2, 7);
     const el = {
       id,
@@ -5867,6 +5947,7 @@
   function addHeader(presetId) {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     if (canvasTools) canvasTools.pushHistory();
     const ids = Object.keys(headerPresets);
     const pid = presetId || "clinical-header-thaiur";
@@ -6289,6 +6370,7 @@
   function insertFragment(fragmentId) {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     const frag = fragmentPresets[fragmentId];
     if (!frag || !Array.isArray(frag.elements) || !frag.elements.length) {
       setStatusRef("Fragment not found: " + fragmentId, "err");
@@ -6486,6 +6568,7 @@
     const inner = !!(opts && opts.inner);
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     const id = "box_" + Math.random().toString(36).slice(2, 7);
     const el = {
       id,
@@ -6514,6 +6597,7 @@
     const inner = !!(opts && opts.inner);
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     const id = "frow_" + Math.random().toString(36).slice(2, 7);
     const el = {
       id,
@@ -6559,6 +6643,7 @@
   function addNarrative() {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     if (canvasTools) canvasTools.pushHistory();
     const m = pageMetrics();
     const id = "narr_" + Math.random().toString(36).slice(2, 7);
@@ -6586,6 +6671,7 @@
   function addPageOf() {
     ensureElements();
     promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
     if (canvasTools) canvasTools.pushHistory();
     const id = "pageof_" + Math.random().toString(36).slice(2, 7);
     stateRef.draft.layout.elements.push({
