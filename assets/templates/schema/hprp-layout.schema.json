@@ -159,6 +159,8 @@
         },
         "border": { "type": "string", "enum": ["none", "thin", "medium"] },
         "fontSize": { "type": "number" },
+        "clipOverflow": { "type": "boolean" },
+        "cellMaxLines": { "type": "integer", "minimum": 1, "maximum": 20 },
         "rowHeightMm": { "type": "number" },
         "headerHeightMm": { "type": "number", "exclusiveMinimum": 0, "maximum": 80 },
         "headerAlign": { "type": "string", "enum": ["top", "middle", "bottom"] },

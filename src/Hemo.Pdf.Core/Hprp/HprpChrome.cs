@@ -38,6 +38,21 @@ public sealed class HprpChrome
     [JsonPropertyName("fontSize")]
     public float? FontSize { get; init; }
 
+    /// <summary>
+    /// When true, annual/monthly group blocks are hard-clamped to the budgeted height
+    /// and cell text is clipped so a wrapped cell cannot push later rows out of a fixed box.
+    /// Default (omitted / false) keeps current wrapping behaviour for other templates.
+    /// </summary>
+    [JsonPropertyName("clipOverflow")]
+    public bool? ClipOverflow { get; init; }
+
+    /// <summary>
+    /// Max lines of body cell text when <see cref="ClipOverflow"/> is set.
+    /// Omitted / 0 = clip to the slot height only.
+    /// </summary>
+    [JsonPropertyName("cellMaxLines")]
+    public int? CellMaxLines { get; init; }
+
     [JsonPropertyName("rowHeightMm")]
     public float? RowHeightMm { get; init; }
 
@@ -249,6 +264,9 @@ public sealed class HprpChrome
         if (chrome.FontSize is <= 0 or >= 48)
             errors.Add($"{path}.fontSize must be between 0 and 48.");
 
+        if (chrome.CellMaxLines is < 1 or > 20)
+            errors.Add($"{path}.cellMaxLines must be between 1 and 20.");
+
         if (chrome.RowHeightMm is <= 0 or > 200)
             errors.Add($"{path}.rowHeightMm must be between 0 and 200.");
 
@@ -449,6 +467,8 @@ public sealed class HprpChrome
             Border = overlay.Border ?? bas.Border,
             SegmentBorder = overlay.SegmentBorder ?? bas.SegmentBorder,
             FontSize = overlay.FontSize ?? bas.FontSize,
+            ClipOverflow = overlay.ClipOverflow ?? bas.ClipOverflow,
+            CellMaxLines = overlay.CellMaxLines ?? bas.CellMaxLines,
             RowHeightMm = overlay.RowHeightMm ?? bas.RowHeightMm,
             SplitAtMm = overlay.SplitAtMm ?? bas.SplitAtMm,
             ColumnWidths = overlay.ColumnWidths ?? bas.ColumnWidths,
@@ -464,4 +484,10 @@ public sealed class HprpChrome
             VAlign = overlay.VAlign ?? bas.VAlign,
         };
     }
+
+    public static bool IsClipOverflow(HprpChrome? chrome) => chrome?.ClipOverflow == true;
+
+    /// <summary>0 = no extra line cap (clip to the slot when <see cref="IsClipOverflow"/> is on).</summary>
+    public static int ResolveCellMaxLines(HprpChrome? chrome) =>
+        chrome?.CellMaxLines is > 0 and <= 20 ? chrome.CellMaxLines.Value : 0;
 }
