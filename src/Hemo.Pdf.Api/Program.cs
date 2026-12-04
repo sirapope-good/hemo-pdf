@@ -201,7 +201,8 @@ public sealed class Program
 
                 policy.WithOrigins(origins)
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    .WithExposedHeaders(RenderWarningHeaders.Count, RenderWarningHeaders.List);
             });
         });
     }

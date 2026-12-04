@@ -415,9 +415,14 @@ public sealed class HprpStudioController : ControllerBase
         [FromBody] HprpStudioPreviewRequest body,
         CancellationToken cancellationToken)
     {
-        var pdfBytes = await _preview.PreviewAsync(body, cancellationToken);
+        var result = await _preview.PreviewWithWarningsAsync(body, cancellationToken);
         Response.Headers.CacheControl = "no-store";
-        return File(pdfBytes, "application/pdf");
+        // Phase 4.6 (S7): clamped cells / hidden rows. Count is exact; the list is capped so the
+        // header stays small behind proxies. Non-ASCII is \u-escaped by System.Text.Json.
+        Response.Headers[RenderWarningHeaders.Count] = result.Warnings.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (result.Warnings.Count > 0)
+            Response.Headers[RenderWarningHeaders.List] = RenderWarningHeaders.Serialize(result.Warnings);
+        return File(result.Pdf, "application/pdf");
     }
 
     [HttpPost("validate")]

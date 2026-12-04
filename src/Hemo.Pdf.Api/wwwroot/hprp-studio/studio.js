@@ -1943,7 +1943,61 @@ async function fetchPreviewBlob() {
     } catch { /* keep text */ }
     throw new Error(msg || res.statusText);
   }
+  showPdfClampWarnings(res);
   return res.blob();
+}
+
+// Phase 4.6 (S7): the server reports cells it had to clamp ("…") or grid rows it could not fit.
+// The canvas uses its own JS layout, so this is the only place a real-PDF overflow shows up.
+function parsePdfClampWarnings(res) {
+  const count = Number(res.headers.get("X-Hprp-Render-Warning-Count") || 0) || 0;
+  let items = [];
+  try {
+    const raw = res.headers.get("X-Hprp-Render-Warnings");
+    if (raw) items = JSON.parse(raw) || [];
+  } catch { items = []; }
+  return { count: Math.max(count, items.length), items };
+}
+
+function describePdfClampWarning(w) {
+  const where = [w.element, w.column].filter((x) => x && String(x).trim()).join(" / ");
+  const row = w.row ? ` (แถว ${w.row})` : "";
+  return w.kind === "rows-hidden"
+    ? `${where || "data-grid"}: แถวที่ไม่พอพื้นที่ ${w.row || ""}`.trim()
+    : `${where || "?"}${row}`;
+}
+
+function showPdfClampWarnings(res) {
+  const box = document.getElementById("pdfClampBanner");
+  if (!box) return;
+  const { count, items } = parsePdfClampWarnings(res);
+  state.pdfClampWarnings = { count, items };
+  box.innerHTML = "";
+  if (!count) {
+    box.classList.add("hidden");
+    return;
+  }
+  const title = document.createElement("strong");
+  title.textContent = `ข้อความถูกตัด ${count} จุด`;
+  box.appendChild(title);
+  const hint = document.createElement("span");
+  hint.className = "muted";
+  hint.textContent = " — PDF จริงย่อด้วย \u201c…\u201d เพราะข้อความยาวเกินช่อง (ขยายช่อง/ลดฟอนต์ หรือตั้ง cellMaxLines)";
+  box.appendChild(hint);
+  const ul = document.createElement("ul");
+  items.slice(0, 8).forEach((w) => {
+    const li = document.createElement("li");
+    li.textContent = describePdfClampWarning(w);
+    ul.appendChild(li);
+  });
+  if (count > Math.min(items.length, 8)) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = `และอีก ${count - Math.min(items.length, 8)} จุด`;
+    ul.appendChild(li);
+  }
+  box.appendChild(ul);
+  box.classList.remove("hidden");
 }
 
 async function preview() {

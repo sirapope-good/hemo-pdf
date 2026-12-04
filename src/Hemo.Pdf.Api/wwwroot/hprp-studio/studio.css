@@ -459,6 +459,18 @@ button.tb-icon {
   display: none;
 }
 
+/* Phase 4.6 (S7): server-reported clamped cells from the last PDF preview */
+.pdf-clamp-banner {
+  padding: 6px 10px;
+  background: #4a2f0b;
+  color: #ffe7c2;
+  font-size: 12px;
+  border-bottom: 1px solid #c98a2b;
+}
+.pdf-clamp-banner ul { margin: 4px 0 0 18px; padding: 0; }
+.pdf-clamp-banner .muted { color: #e8c999; }
+.pdf-clamp-banner.hidden { display: none; }
+
 .designer-sheet-stack {
   display: flex;
   flex-direction: column;

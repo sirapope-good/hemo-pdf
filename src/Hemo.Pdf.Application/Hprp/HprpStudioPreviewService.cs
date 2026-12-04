@@ -4,6 +4,7 @@ using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Exceptions;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Models;
+using Hemo.Pdf.Core.Rendering;
 using Microsoft.Extensions.Options;
 
 namespace Hemo.Pdf.Application.Hprp;
@@ -53,7 +54,14 @@ public sealed class HprpStudioPreviewService
         _templatesRoot = HprpDiskPaths.ResolveExistingOrConfigured(options.Value.RootPath);
     }
 
-    public async Task<byte[]> PreviewAsync(HprpStudioPreviewRequest request, CancellationToken cancellationToken)
+    public async Task<byte[]> PreviewAsync(HprpStudioPreviewRequest request, CancellationToken cancellationToken) =>
+        (await PreviewWithWarningsAsync(request, cancellationToken)).Pdf;
+
+    /// <summary>
+    /// Phase 4.6 (S7): same render as <see cref="PreviewAsync"/>, plus the cells the composers
+    /// clamped ("…") or rows they could not show, so Studio can warn instead of failing silently.
+    /// </summary>
+    public async Task<HprpPreviewResult> PreviewWithWarningsAsync(HprpStudioPreviewRequest request, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.TemplateId))
             throw new PdfGenerationBadRequestException("templateId is required.");
@@ -140,9 +148,14 @@ public sealed class HprpStudioPreviewService
             overlay);
 
         var renderer = _renderers.Create(generate.ReportTemplateId);
-        return await renderer.RenderReportAsync(context, cancellationToken);
+        using var warnings = RenderWarnings.Begin();
+        var pdf = await renderer.RenderReportAsync(context, cancellationToken);
+        return new HprpPreviewResult(pdf, warnings.Items);
     }
 
     private static bool IsObject(JsonElement data) =>
         data.ValueKind == JsonValueKind.Object;
 }
+
+/// <summary>Preview PDF bytes plus the overflow warnings collected while rendering it.</summary>
+public sealed record HprpPreviewResult(byte[] Pdf, IReadOnlyList<RenderWarning> Warnings);
