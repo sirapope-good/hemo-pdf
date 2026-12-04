@@ -33,18 +33,14 @@ public class Clinical08ConsentDesignerParityTests
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.Header, StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(
-            2,
-            package.Layout.Elements.Count(e =>
-                string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)));
-        Assert.Contains(
+        // Phase 5: one flowing body (flowParagraphs) replaces the two fixed paragraph windows
+        // (paragraphCount 16 / paragraphFrom 16) that dropped item 3, item 6 and the closing line.
+        var body = Assert.Single(
             package.Layout.Elements,
-            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)
-                && e.Chrome?.ParagraphCount == 16);
-        Assert.Contains(
-            package.Layout.Elements,
-            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase)
-                && e.Chrome?.ParagraphFrom == 16);
+            e => string.Equals(e.Type, HprpDesignerElementTypes.Narrative, StringComparison.OrdinalIgnoreCase));
+        Assert.True(body.Chrome?.FlowParagraphs);
+        Assert.Null(body.Chrome?.ParagraphFrom);
+        Assert.Null(body.Chrome?.ParagraphCount);
         Assert.Contains(
             package.Layout.Elements,
             e => string.Equals(e.Type, HprpDesignerElementTypes.PageOf, StringComparison.OrdinalIgnoreCase));
