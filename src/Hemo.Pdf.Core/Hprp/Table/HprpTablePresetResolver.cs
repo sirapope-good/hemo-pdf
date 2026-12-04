@@ -32,7 +32,13 @@ public static class HprpTablePresetResolver
         if (overrides is not { Count: > 0 })
             return baseColumns;
 
-        var map = baseColumns.ToDictionary(c => c.Id, StringComparer.OrdinalIgnoreCase);
+        // Phase 4.5: duplicate ids (bad inline preset) must not throw at print time — first one wins;
+        // HprpLayoutRules rejects such layouts on Save/Validate.
+        baseColumns = baseColumns
+            .GroupBy(c => c.Id ?? "", StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+        var map = baseColumns.ToDictionary(c => c.Id ?? "", StringComparer.OrdinalIgnoreCase);
         foreach (var o in overrides)
         {
             if (string.IsNullOrWhiteSpace(o.Id))
@@ -58,7 +64,7 @@ public static class HprpTablePresetResolver
         }
 
         // Preserve base order, append new override ids at end.
-        var ordered = baseColumns.Select(c => map[c.Id]).ToList();
+        var ordered = baseColumns.Select(c => map[c.Id ?? ""]).ToList();
         foreach (var o in overrides)
         {
             if (string.IsNullOrWhiteSpace(o.Id))

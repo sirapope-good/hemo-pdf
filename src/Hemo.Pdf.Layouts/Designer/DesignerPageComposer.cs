@@ -92,6 +92,23 @@ public static class DesignerPageComposer
         DesignerCanvasViewModel vm,
         PdfReportContext context)
     {
+        // Phase 4.5: name the element in failures (save-guard dry-render + print problem details).
+        try
+        {
+            DrawElementCore(container, element, vm, context);
+        }
+        catch (Exception ex) when (ex is not HprpElementRenderException and not OperationCanceledException)
+        {
+            throw new HprpElementRenderException(element.Id, element.Type, ex);
+        }
+    }
+
+    private static void DrawElementCore(
+        IContainer container,
+        HprpDesignerElement element,
+        DesignerCanvasViewModel vm,
+        PdfReportContext context)
+    {
         var type = element.Type?.Trim().ToLowerInvariant() ?? "";
 
         switch (type)

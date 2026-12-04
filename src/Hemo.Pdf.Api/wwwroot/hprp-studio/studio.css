@@ -1705,6 +1705,19 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
 
 .dense-hint.hidden { display: none; }
 
+/* Phase 4.5 save-guard problem (422) under the Save button */
+.save-problem {
+  margin: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid #e06c75;
+  border-radius: 6px;
+  background: rgba(224, 108, 117, 0.12);
+  color: #ffd7da;
+  font-size: 13px;
+}
+.save-problem ul { margin: 4px 0 0 18px; padding: 0; }
+.save-problem.hidden { display: none; }
+
 .node-list li.preview-affects .id { color: var(--ok); }
 .node-list li.preview-affects::before {
   content: "● ";

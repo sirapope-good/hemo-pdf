@@ -191,10 +191,16 @@ async function api(path, options) {
   let body = null;
   try { body = text ? JSON.parse(text) : null; } catch { body = { raw: text }; }
   if (!res.ok) {
-    const errors = body && body.errors
-      ? body.errors.join("\n")
+    const list = body && Array.isArray(body.errors)
+      ? body.errors.map((e) => (typeof e === "string" ? e : (e && (e.messageTh || e.message)) || JSON.stringify(e)))
+      : null;
+    const errors = list
+      ? list.join("\n")
       : (body && (body.message || body.error || body.title || body.raw)) || text || res.statusText;
-    throw new Error(typeof errors === "string" ? errors : JSON.stringify(errors));
+    const err = new Error(typeof errors === "string" ? errors : JSON.stringify(errors));
+    err.status = res.status;
+    if (body && body.code === "layout-invalid") err.problem = body;
+    throw err;
   }
   return body;
 }
@@ -2125,7 +2131,32 @@ async function loadSampleScenarios(templateId) {
 
 async function validate() {
   await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(currentBody()) });
+  clearSaveProblem();
   setStatus("Valid package.", "ok");
+}
+
+/** Phase 4.5: show the save-guard 422 (element/column + reason in Thai) right under Save. */
+function showSaveProblem(err) {
+  const box = document.getElementById("saveProblem");
+  if (!box) return;
+  const problem = err && err.problem;
+  if (!problem) { clearSaveProblem(); return; }
+  const items = (problem.errors || []).map((e) => (e && (e.messageTh || e.message)) || String(e));
+  box.innerHTML = "";
+  const title = document.createElement("strong");
+  title.textContent = problem.title || "ยังไม่ได้บันทึก";
+  box.appendChild(title);
+  const ul = document.createElement("ul");
+  items.forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+  box.appendChild(ul);
+  box.classList.remove("hidden");
+}
+
+function clearSaveProblem() {
+  const box = document.getElementById("saveProblem");
+  if (!box) return;
+  box.classList.add("hidden");
+  box.innerHTML = "";
 }
 
 function firstFileHeaderFill(layout) {
@@ -2176,6 +2207,7 @@ async function save() {
     method: "PUT",
     body: JSON.stringify(body),
   });
+  clearSaveProblem();
   const packed = await api(`/api/hprp/packages/${encodeURIComponent(item.id)}${query}`);
   if (result && result.scope) showEditLayer(result.scope, result.revision);
   state.draft = {
@@ -2298,13 +2330,13 @@ if (els.fileImport) {
   });
 }
 ["btnValidate", "btnValidateJson"].forEach((id) => {
-  onClick(id, () => validate().catch((err) => setStatus(err.message, "err")));
+  onClick(id, () => validate().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
 });
 ["btnPackThis", "btnPackThisJson"].forEach((id) => {
   onClick(id, () => packSelectedFromDisk().catch((err) => setStatus(err.message, "err")));
 });
 ["btnSave", "btnSaveJson"].forEach((id) => {
-  onClick(id, () => save().catch((err) => setStatus(err.message, "err")));
+  onClick(id, () => save().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
 });
 if (els.btnPreview)
   els.btnPreview.addEventListener("click", () => preview().catch((err) => setStatus(err.message, "err")));

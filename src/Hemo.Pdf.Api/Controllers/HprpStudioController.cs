@@ -32,6 +32,7 @@ public sealed class HprpStudioController : ControllerBase
     private readonly LayeredHprpTemplateStore? _layers;
     private readonly HprpTemplateEditService? _edits;
     private readonly HprpLibraryService? _library;
+    private readonly HprpSaveGuard _guard;
 
     public HprpStudioController(
         HprpPackService pack,
@@ -43,11 +44,13 @@ public sealed class HprpStudioController : ControllerBase
         HprpHeaderPresetStore headerPresets,
         HprpFragmentPresetStore fragmentPresets,
         HprpAdapterSchemaStore adapterSchemas,
+        HprpSaveGuard guard,
         LayeredHprpTemplateStore? layers = null,
         HprpTemplateEditService? edits = null,
         HprpLibraryService? library = null)
     {
         _library = library;
+        _guard = guard;
         _layers = layers;
         _edits = edits;
         _pack = pack;
@@ -335,6 +338,11 @@ public sealed class HprpStudioController : ControllerBase
         if (!validation.IsValid)
             return BadRequest(new { errors = validation.Errors });
 
+        // Phase 4.5 save-guard: reject layouts that would fail (or silently drop columns) at print time.
+        var issues = await _guard.CheckAsync(body, templateId, resolvedVariant, cancellationToken);
+        if (issues.Count > 0)
+            return LayoutProblem(issues);
+
         if (_edits is not null)
         {
             // Template DB: Save appends a revision to the global layer (default) or a tenant override.
@@ -413,7 +421,7 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     [HttpPost("validate")]
-    public IActionResult Validate([FromBody] HprpStudioPackageDto body)
+    public async Task<IActionResult> Validate([FromBody] HprpStudioPackageDto body, CancellationToken cancellationToken)
     {
         var package = body.ToPackage();
         var validation = _pack.Validate(package);
@@ -437,6 +445,10 @@ public sealed class HprpStudioController : ControllerBase
         var errors = validation.Errors.Concat(references.Errors).ToList();
         if (errors.Count > 0)
             return BadRequest(new { errors, warnings = references.Warnings });
+
+        var issues = await _guard.CheckAsync(body, package.Manifest.Id, package.Manifest.Variant, cancellationToken);
+        if (issues.Count > 0)
+            return LayoutProblem(issues);
         return Ok(new
         {
             valid = true,
@@ -444,6 +456,27 @@ public sealed class HprpStudioController : ControllerBase
             references = references.References.Select(r => new { r.Kind, r.Id, r.ElementPath, r.Via }),
             checkedBinds = references.CheckedBinds,
         });
+    }
+
+    /// <summary>422 problem details naming each element/column (Studio shows <c>errors[].messageTh</c> next to Save).</summary>
+    private ObjectResult LayoutProblem(IReadOnlyList<HprpLayoutIssue> issues)
+    {
+        var problem = new ProblemDetails
+        {
+            Type = "https://hemo-pdf/problems/layout-invalid",
+            Title = "แม่แบบนี้ยังพิมพ์ไม่ได้ จึงยังไม่บันทึก",
+            Status = StatusCodes.Status422UnprocessableEntity,
+            Detail = string.Join(" ", issues.Select(i => i.MessageTh)),
+            Instance = HttpContext?.Request.Path,
+        };
+        problem.Extensions["code"] = "layout-invalid";
+        problem.Extensions["errors"] = issues;
+        problem.Extensions["traceId"] = HttpContext?.TraceIdentifier;
+        return new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity,
+            ContentTypes = { "application/problem+json" },
+        };
     }
 
     private static T Typed<T>(System.Text.Json.JsonElement raw)

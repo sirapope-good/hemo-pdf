@@ -85,6 +85,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHprpTablePresetCatalog, Hprp.HprpTablePresetCatalog>();
         services.AddSingleton<IHprpHeaderPresetCatalog, Hprp.HprpHeaderPresetCatalog>();
         services.AddScoped<Hprp.HprpStudioPreviewService>();
+        services.AddScoped<Hprp.HprpSaveGuard>();
         services.AddScoped<IReportCatalogService, ReportCatalogService>();
 
         services.AddHttpClient<IHemosheetReportDataClient, HemosheetReportDataClient>(client =>
