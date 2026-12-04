@@ -426,6 +426,35 @@ public sealed class HprpStudioController : ControllerBase
     }
 
     /// <summary>
+    /// Phase 6 (canvas vs PDF overlay): one page of the preview render as PNG.
+    /// Same body as <c>preview</c> (incl. real-data <c>entityId</c>). Headers: X-Hprp-Page-Count,
+    /// X-Hprp-Dpi and the render-warning headers.
+    /// </summary>
+    [HttpPost("preview-image")]
+    [EnableRateLimiting("PdfGeneration")]
+    [Produces("image/png")]
+    public async Task<IActionResult> PreviewImage(
+        [FromBody] HprpStudioPreviewRequest body,
+        [FromQuery] int page = 1,
+        [FromQuery] int dpi = 72,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _preview.PreviewImagesAsync(body, dpi, cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        if (result is null)
+            return Problem(statusCode: 422, title: "This template does not render through QuestPDF pages; use the PDF preview.");
+        var index = Math.Clamp(page, 1, result.Pages.Count) - 1;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Response.Headers["X-Hprp-Page-Count"] = result.Pages.Count.ToString(inv);
+        Response.Headers["X-Hprp-Page"] = (index + 1).ToString(inv);
+        Response.Headers["X-Hprp-Dpi"] = result.Dpi.ToString(inv);
+        Response.Headers[RenderWarningHeaders.Count] = result.Warnings.Count.ToString(inv);
+        if (result.Warnings.Count > 0)
+            Response.Headers[RenderWarningHeaders.List] = RenderWarningHeaders.Serialize(result.Warnings);
+        return File(result.Pages[index], "image/png");
+    }
+
+    /// <summary>
     /// Phase 5 (S9): printed section boxes (page, yMm, hMm) for a clinical-03 designer variant.
     /// Body = preview request (templateId, variant, optional package / data / sampleScenario).
     /// </summary>

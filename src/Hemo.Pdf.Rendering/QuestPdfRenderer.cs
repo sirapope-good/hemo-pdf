@@ -98,6 +98,21 @@ public sealed class QuestPdfRenderer : IPdfRenderer
         {
             cancellationToken.ThrowIfCancellationRequested();
             using var chrome = ReportSectionHeaderChrome.Begin(sectionHeaderBackground);
+            var capture = Hemo.Pdf.Core.Rendering.PageImageCapture.Current;
+            if (capture is not null)
+            {
+                // Phase 6: Studio canvas overlay — PNG pages instead of a PDF.
+                capture.Pages = document
+                    .GenerateImages(new ImageGenerationSettings
+                    {
+                        ImageFormat = ImageFormat.Png,
+                        RasterDpi = capture.Dpi,
+                    })
+                    .ToList();
+                cancellationToken.ThrowIfCancellationRequested();
+                return capture.Pages.Count > 0 ? capture.Pages[0] : [];
+            }
+
             using var stream = new MemoryStream();
             document.GeneratePdf(stream);
             cancellationToken.ThrowIfCancellationRequested();
