@@ -1,6 +1,7 @@
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
+using Hemo.Pdf.Core.Formatting;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Models;
 
@@ -26,7 +27,8 @@ internal static class ReportPipeline
             TenantCode = request.TenantCode,
             EntityId = request.EntityId,
             Branding = branding,
-            Data = request.Data,
+            // S8: zero-width spaces at Thai word boundaries so QuestPDF wraps between words.
+            Data = ThaiLineBreaks.SegmentJson(request.Data),
             Signatures = signatures,
             Parameters = request.Parameters ?? new Dictionary<string, object?>(),
             Metadata = BuildMetadata(request, branding, templateDefinition),
