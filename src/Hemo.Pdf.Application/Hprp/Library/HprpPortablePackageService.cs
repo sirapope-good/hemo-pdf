@@ -190,6 +190,40 @@ public sealed class HprpPortablePackageService
         CancellationToken cancellationToken = default)
     {
         var (package, layer, normalizedVariant, sample, exportedTenant) = Source(templateId, variant, tenantCode, revisionId);
+        return await BuildExportAsync(package, layer, normalizedVariant, sample, exportedTenant, embedLibrary, cancellationToken);
+    }
+
+    /// <summary>Layer reported for an editor draft export (not read from a stored layer).</summary>
+    public const string DraftLayer = "draft";
+
+    /// <summary>
+    /// Phase 4.5 (S14): the editor's unsaved draft goes through the same packer as <see cref="ExportAsync"/>
+    /// (library items embedded, sample included) instead of a browser-side zip of manifest/layout/labels only.
+    /// </summary>
+    public Task<HprpExportResult> ExportDraftAsync(
+        HprpPackage draft,
+        JsonElement? sample,
+        string? tenantCode,
+        bool embedLibrary = true,
+        CancellationToken cancellationToken = default)
+    {
+        var normalizedVariant = HprpTemplatePaths.NormalizeVariant(draft.Manifest.Variant);
+        var effectiveSample = sample is { ValueKind: JsonValueKind.Object or JsonValueKind.Array } given
+            ? given
+            : HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, draft.Manifest.Id, normalizedVariant)
+                ?? _layers.TryGetSample(tenantCode, draft.Manifest.Id, normalizedVariant);
+        return BuildExportAsync(draft, DraftLayer, normalizedVariant, effectiveSample, tenantCode?.Trim() ?? "", embedLibrary, cancellationToken);
+    }
+
+    private async Task<HprpExportResult> BuildExportAsync(
+        HprpPackage package,
+        string layer,
+        string normalizedVariant,
+        JsonElement? sample,
+        string exportedTenant,
+        bool embedLibrary,
+        CancellationToken cancellationToken)
+    {
         var embedded = new List<HprpEmbeddedLibraryItem>();
         var missing = new List<string>();
         if (embedLibrary)

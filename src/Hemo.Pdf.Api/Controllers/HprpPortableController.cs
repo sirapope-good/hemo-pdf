@@ -50,18 +50,46 @@ public sealed class HprpPortableController : ControllerBase
         try
         {
             var result = await _portable.ExportAsync(templateId, variant, tenant, embed, revisionId, cancellationToken);
-            Response.Headers["X-Hprp-Embedded"] = string.Join(",", result.Embedded);
-            Response.Headers["X-Hprp-Missing"] = string.Join(",", result.Missing);
-            Response.Headers["X-Hprp-Version"] = result.Version ?? "";
-            Response.Headers["X-Hprp-Engine-Version"] = result.EngineVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            Response.Headers["X-Hprp-Layer"] = result.Layer;
-            Response.Headers["X-Hprp-Tenant"] = result.TenantCode;
+            WriteExportHeaders(result);
             return File(result.Bytes, "application/octet-stream", result.FileName);
         }
         catch (KeyNotFoundException ex)
         {
             return NotFound(new { error = ex.Message });
         }
+    }
+
+    /// <summary>
+    /// Phase 4.5 (S14): export the editor's current draft (body = studio package, may be unsaved) through the
+    /// same packer as GET export: library items embedded, sample included. Nothing is stored.
+    /// </summary>
+    [HttpPost("{templateId}/export")]
+    [RequestSizeLimit(MaxUploadBytes)]
+    public async Task<IActionResult> ExportDraft(
+        string templateId,
+        [FromBody] HprpStudioPackageDto body,
+        [FromQuery] string? tenant,
+        CancellationToken cancellationToken,
+        [FromQuery] bool embed = true)
+    {
+        if (_portable is null)
+            return Disabled();
+        var draft = body.ToPackage();
+        if (!string.Equals(draft.Manifest.Id, templateId, StringComparison.OrdinalIgnoreCase))
+            throw new PdfGenerationBadRequestException($"manifest.id '{draft.Manifest.Id}' does not match '{templateId}'.");
+        var result = await _portable.ExportDraftAsync(draft, body.Sample, tenant, embed, cancellationToken);
+        WriteExportHeaders(result);
+        return File(result.Bytes, "application/octet-stream", result.FileName);
+    }
+
+    private void WriteExportHeaders(HprpExportResult result)
+    {
+        Response.Headers["X-Hprp-Embedded"] = string.Join(",", result.Embedded);
+        Response.Headers["X-Hprp-Missing"] = string.Join(",", result.Missing);
+        Response.Headers["X-Hprp-Version"] = result.Version ?? "";
+        Response.Headers["X-Hprp-Engine-Version"] = result.EngineVersion.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Response.Headers["X-Hprp-Layer"] = result.Layer;
+        Response.Headers["X-Hprp-Tenant"] = result.TenantCode;
     }
 
     /// <summary>

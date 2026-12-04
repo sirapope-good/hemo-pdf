@@ -1967,27 +1967,38 @@ async function downloadPdf() {
   setStatus("Downloaded " + name + " (same bytes as preview).", "ok");
 }
 
+// Phase 4.5 (S14): the draft goes through the server packer (same as the home export): library items
+// embedded + sample included, so the file opens on another machine. Validated first, nothing is saved.
 async function exportHprp() {
-  if (typeof JSZip === "undefined")
-    throw new Error("JSZip failed to load.");
   const body = currentBody();
-  await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(body) });
-  const zip = new JSZip();
-  zip.file("manifest.json", JSON.stringify(body.manifest || {}, null, 2));
-  zip.file("layout.json", JSON.stringify(body.layout || {}, null, 2));
-  const labels = body.labels || {};
-  for (const [lang, map] of Object.entries(labels)) {
-    if (!map || typeof map !== "object") continue;
-    zip.file(`labels.${lang}.json`, JSON.stringify(map, null, 2));
+  try {
+    await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(body) });
+    clearSaveProblem();
+  } catch (err) {
+    showSaveProblem(err);
+    throw err;
   }
-  const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
   const id = (body.manifest && body.manifest.id) || (state.selected && state.selected.id) || "package";
-  const variant = (body.manifest && body.manifest.variant) || (state.selected && state.selected.variant);
-  const filename = variant && String(variant).toLowerCase() !== "default"
-    ? `${id}.${variant}.hprp`
-    : `${id}.hprp`;
-  triggerDownload(blob, filename);
-  setStatus("Exported " + filename + " (validated).", "ok");
+  const qs = new URLSearchParams();
+  if (studioAccess.templateDb && editScope() === "tenant") qs.set("tenant", els.tenant.value.trim() || "local");
+  const res = await fetch(`/api/hprp/packages/${encodeURIComponent(id)}/export?${qs}`, {
+    method: "POST",
+    headers: { ...headers(), "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    let msg = res.statusText;
+    try { const b = await res.json(); msg = b.error || b.detail || b.title || msg; } catch (_) { /* keep */ }
+    throw new Error("Export failed: " + msg);
+  }
+  const cd = res.headers.get("Content-Disposition") || "";
+  const m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd);
+  const filename = m ? decodeURIComponent(m[1] || m[2]) : `${id}.hprp`;
+  triggerDownload(await res.blob(), filename);
+  const embedded = (res.headers.get("X-Hprp-Embedded") || "").split(",").filter(Boolean);
+  const missing = (res.headers.get("X-Hprp-Missing") || "").split(",").filter(Boolean);
+  setStatus(`ส่งออก ${filename} แล้ว (ฉบับร่างที่แก้ไขอยู่) · แนบส่วนประกอบ ${embedded.length} รายการ`
+    + (missing.length ? ` · หาไม่พบ: ${missing.join(", ")}` : ""), missing.length ? "err" : "ok");
 }
 
 async function importHprpFile(file) {

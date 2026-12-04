@@ -108,6 +108,41 @@ public class HprpSafetyNetApiTests : IClassFixture<TemplateDbPdfApiWebApplicatio
         Assert.Equal("", none.Headers.GetValues("X-Hprp-Tenant").Single());
     }
 
+    [Fact]
+    public async Task EditorDraftExport_UsesServerPacker_EmbedsLibraryAndSample_AndIsNotSaved()
+    {
+        var admin = Client(tenant: "hosp-draft");
+        var file = await Read(admin, $"/api/hprp/packages/{C01}?scope=file");
+        var draft = JsonNode.Parse(file.ToJsonString())!.AsObject();
+        var labels = draft["labels"] as JsonObject ?? new JsonObject();
+        draft["labels"] = labels;
+        if (labels["en"] is not JsonObject en)
+            labels["en"] = en = new JsonObject();
+        en["zzSafetyNetMarker"] = "UNSAVED-DRAFT-7";
+
+        var stored = await admin.GetAsync($"/api/hprp/packages/{C01}/export");
+        var response = await admin.PostAsync($"/api/hprp/packages/{C01}/export", HprpTemplateDbApiTests.Json(draft));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("draft", response.Headers.GetValues("X-Hprp-Layer").Single());
+        var embedded = response.Headers.GetValues("X-Hprp-Embedded").Single();
+        Assert.False(string.IsNullOrEmpty(embedded));
+        Assert.Equal(stored.Headers.GetValues("X-Hprp-Embedded").Single(), embedded);
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        using (var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read))
+        {
+            Assert.Contains(zip.Entries, e => e.FullName.StartsWith("library/", StringComparison.Ordinal));
+            Assert.Contains(zip.Entries, e => e.FullName == "sample.json");
+        }
+        Assert.Contains("UNSAVED-DRAFT-7", ZipText(bytes));
+
+        var revisions = await Read(admin, $"/api/hprp/revisions?templateId={C01}&tenant=hosp-draft");
+        Assert.Equal(0, revisions["total"]!.GetValue<int>());
+
+        var mismatch = await admin.PostAsync("/api/hprp/packages/clinical-02-epo-drug/export", HprpTemplateDbApiTests.Json(draft));
+        Assert.Equal(HttpStatusCode.BadRequest, mismatch.StatusCode);
+    }
+
     private static string ZipText(byte[] bytes)
     {
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
