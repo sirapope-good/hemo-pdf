@@ -1,6 +1,8 @@
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Core.Rendering;
+using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -43,14 +45,24 @@ public static class ConfigurableBoxTextComposer
             labelStyle = labelStyle.FontSize(chrome.FontSize.Value);
         }
 
+        // Phase 4.6: fixed-height slot -> clamp to the lines that fit (no-op when it fits) and report.
+        const float ptPerMm = 72f / 25.4f;
+        var id = string.IsNullOrWhiteSpace(element.Id) ? "box-text" : element.Id!;
+        var fontSize = chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : ThaiUrFontSize;
+        var innerHMm = Math.Max(3f, element.Box.HMm) - 2 * bw / ptPerMm;
+        var innerWMm = element.Box.WMm - 2 * bw / ptPerMm - (split <= 0 ? 4f / ptPerMm : 0f);
+
         if (element.Items is { Count: > 0 } items)
         {
+            var flexSum = items.Sum(it => it.Flex is > 0 ? it.Flex.Value : 1f);
             box.Row(row =>
             {
                 for (var i = 0; i < items.Count; i++)
                 {
                     var item = items[i];
                     var flex = item.Flex is > 0 ? item.Flex.Value : 1f;
+                    var slot = FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
+                    var site = new RenderSite(id, string.IsNullOrWhiteSpace(item.Label) ? $"item{i + 1}" : item.Label!.Trim());
                     IContainer cell = row.RelativeItem(flex);
                     if (split > 0 && i < items.Count - 1)
                         cell = cell.BorderRight(split);
@@ -58,7 +70,7 @@ public static class ConfigurableBoxTextComposer
                         cell = cell.PaddingHorizontal(1.2f, Mm);
                     cell = cell.AlignMiddle();
                     cell = AlignContainer(cell, item.Align ?? "left");
-                    ComposeItem(cell, item, data, labelStyle, style);
+                    ComposeItem(cell, item, data, labelStyle, style, slot, site);
                 }
             });
             return;
@@ -67,7 +79,13 @@ public static class ConfigurableBoxTextComposer
         var align = (element.Align ?? "center").Trim().ToLowerInvariant();
         box = AlignContainer(box, align);
         var text = ResolveText(element, data);
-        box.Text(string.IsNullOrWhiteSpace(text) ? "\u00A0" : text).Style(style);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            box.Text("\u00A0").Style(style);
+            return;
+        }
+
+        box.FitText(text, style, FitSlot.FromMm(innerHMm, fontSize, innerWMm, lineHeight: 1f, bold: true), new RenderSite(id, "text"));
     }
 
     public static string ResolveText(HprpDesignerElement element, JsonElement? data)
@@ -108,7 +126,9 @@ public static class ConfigurableBoxTextComposer
         HprpBoxTextItem item,
         JsonElement? data,
         TextStyle labelStyle,
-        TextStyle valueStyle)
+        TextStyle valueStyle,
+        FitSlot slot,
+        RenderSite site)
     {
         var primary = ResolveItemValue(item.Bind, item.Text, data);
         var stacked = !string.IsNullOrWhiteSpace(primary)
@@ -132,7 +152,22 @@ public static class ConfigurableBoxTextComposer
             return;
         }
 
-        cell.Text(t => WriteItemSpans(t, item, data, labelStyle, valueStyle));
+        var cap = PdfFitText.LineCap(FormatItemPlain(item, data), slot, site);
+        if (cap <= 0)
+        {
+            cell.ScaleToFit().Text(t =>
+            {
+                t.ClampLines(1, "…");
+                WriteItemSpans(t, item, data, labelStyle, valueStyle);
+            });
+            return;
+        }
+
+        cell.Text(t =>
+        {
+            t.ClampLines(cap, "…");
+            WriteItemSpans(t, item, data, labelStyle, valueStyle);
+        });
     }
 
     private static void WriteItemSpans(
@@ -205,6 +240,9 @@ public static class ConfigurableBoxTextComposer
         var selected = Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(root, path);
         return Hemo.Pdf.Core.Hprp.HprpJsonPath.AsString(selected);
     }
+
+    // ThaiUrText.Base size when the chrome does not set one.
+    private const float ThaiUrFontSize = HemosheetThaiUrStyle.BaseFontSize;
 
     private static IContainer AlignContainer(IContainer box, string align) =>
         align.Trim().ToLowerInvariant() switch

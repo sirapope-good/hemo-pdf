@@ -1,6 +1,8 @@
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Core.Rendering;
+using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
@@ -51,12 +53,21 @@ public static class ConfigurableFieldRowComposer
             return;
         }
 
+        // Phase 4.6: fixed-height slot -> clamp to the lines that fit (no-op when it fits) and report.
+        const float ptPerMm = 72f / 25.4f;
+        var id = string.IsNullOrWhiteSpace(element.Id) ? "field-row" : element.Id!;
+        var innerHMm = Math.Max(3f, element.Box.HMm) - 2 * bw / ptPerMm;
+        var innerWMm = element.Box.WMm - 2 * bw / ptPerMm - (split <= 0 ? 4f / ptPerMm : 0f);
+        var flexSum = segments.Sum(s => s.Flex is > 0 ? s.Flex.Value : 1f);
+
         box.Row(row =>
         {
             for (var i = 0; i < segments.Count; i++)
             {
                 var segment = segments[i];
                 var flex = segment.Flex is > 0 ? segment.Flex.Value : 1f;
+                var slot = FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
+                var site = new RenderSite(id, string.IsNullOrWhiteSpace(segment.Label) ? $"segment{i + 1}" : segment.Label!.Trim());
                 IContainer cell = row.RelativeItem(flex);
                 if (split > 0 && i < segments.Count - 1)
                     cell = cell.BorderRight(split);
@@ -66,9 +77,9 @@ public static class ConfigurableFieldRowComposer
                 cell = AlignContainer(cell, segment.Align ?? "left");
                 var kind = (segment.Kind ?? HprpFieldRowSegmentKinds.Text).Trim().ToLowerInvariant();
                 if (kind == HprpFieldRowSegmentKinds.Options)
-                    ComposeOptions(cell, segment, data, labelStyle, valueStyle);
+                    ComposeOptions(cell, segment, data, labelStyle, valueStyle, slot, site);
                 else
-                    ComposeText(cell, segment, data, labelStyle, valueStyle);
+                    ComposeText(cell, segment, data, labelStyle, valueStyle, slot, site);
             }
         });
     }
@@ -78,7 +89,9 @@ public static class ConfigurableFieldRowComposer
         HprpFieldRowSegment segment,
         JsonElement? data,
         TextStyle labelStyle,
-        TextStyle valueStyle)
+        TextStyle valueStyle,
+        FitSlot slot,
+        RenderSite site)
     {
         var bound = ResolveBound(segment.Bind, data);
         var options = segment.Options ?? Array.Empty<HprpFieldOption>();
@@ -110,7 +123,15 @@ public static class ConfigurableFieldRowComposer
             return;
         }
 
-        cell.Text(t => WriteOptions(t, options, bound, labelStyle, valueStyle, segment.Label));
+        var plain = (string.IsNullOrWhiteSpace(segment.Label) ? "" : segment.Label!.TrimEnd() + " ")
+            + string.Join("  ", options.Select(o => $"{CheckedMark} {HprpFieldRowMatching.DisplayLabel(o)}"));
+        var cap = PdfFitText.LineCap(plain, slot, site);
+        cell.Text(t =>
+        {
+            if (cap > 0)
+                t.ClampLines(cap, "…");
+            WriteOptions(t, options, bound, labelStyle, valueStyle, segment.Label);
+        });
     }
 
     private static void WriteOptions(
@@ -140,14 +161,21 @@ public static class ConfigurableFieldRowComposer
         HprpFieldRowSegment segment,
         JsonElement? data,
         TextStyle labelStyle,
-        TextStyle valueStyle)
+        TextStyle valueStyle,
+        FitSlot slot,
+        RenderSite site)
     {
         var value = ResolveBound(segment.Bind, data);
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
             value = segment.Text!.Trim();
 
+        var cap = string.IsNullOrWhiteSpace(value)
+            ? 0
+            : PdfFitText.LineCap((string.IsNullOrWhiteSpace(segment.Label) ? "" : segment.Label!.TrimEnd() + " ") + value, slot, site);
         cell.Text(t =>
         {
+            if (cap > 0)
+                t.ClampLines(cap, "…");
             if (!string.IsNullOrWhiteSpace(segment.Label))
                 t.Span(segment.Label!.TrimEnd() + " ").Style(labelStyle);
 
