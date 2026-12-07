@@ -3,6 +3,8 @@
   "customerId": "hemopro-local",
   "displayName": "Hemodialysis Pro (Local)",
   "header": {
+    "logoPath": null,
+    "logoUrl": null,
     "companyLines": [
       "Hemodialysis Pro",
       "Local Development Tenant"
@@ -12,12 +14,13 @@
     "showPageNumber": true
   },
   "footer": {
-    "disclaimerText": "เอกสารนี้จัดทำโดยระบบ HemodialysisPro",
+    "disclaimerText": "\u0E40\u0E2D\u0E01\u0E2A\u0E32\u0E23\u0E19\u0E35\u0E49\u0E08\u0E31\u0E14\u0E17\u0E33\u0E42\u0E14\u0E22\u0E23\u0E30\u0E1A\u0E1A HemodialysisPro",
     "showSignatures": true
   },
   "style": {
     "primaryFontFamily": "Sarabun",
     "accentColor": "#1a5276",
-    "sectionHeaderBackground": "#C0C0FF"
-  }
+    "sectionHeaderBackground": "#FFAB5C"
+  },
+  "headerSectionOverride": null
 }
