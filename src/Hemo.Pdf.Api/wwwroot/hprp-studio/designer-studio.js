@@ -402,11 +402,40 @@
     return true;
   }
 
+  /**
+   * Preview parity with HprpDesignerFreedomPaging (PDF): a freedom-row config-table (e.g. SOAP
+   * progress-note-soap-v1) with more sample rows than slots is shown as one window per page.
+   * Windows are transient clones (chrome.rowFrom/rowCount) — never written back to the draft.
+   */
+  function expandFreedomWindows(list) {
+    if (!global.TableLayoutEngine || !global.TableLayoutEngine.freedomWindows || !sampleData) return list;
+    const out = [];
+    list.forEach((el) => {
+      const preset = el && el.type === "config-table" ? resolveTablePreset(el) : null;
+      const windows = preset ? global.TableLayoutEngine.freedomWindows(el, preset, sampleData) : null;
+      if (!windows) {
+        out.push(el);
+        return;
+      }
+      windows.forEach((w, i) => {
+        const clone = Object.assign({}, el, {
+          chrome: Object.assign({}, el.chrome || {}, { rowFrom: w.rowFrom, rowCount: w.rowCount }),
+          box: Object.assign({}, el.box || {}),
+        });
+        Object.defineProperty(clone, "__pagingOf", { value: el, enumerable: false });
+        Object.defineProperty(clone, "__pagingIndex", { value: i, enumerable: false });
+        out.push(clone);
+      });
+    });
+    return out;
+  }
+
   function reflowElements() {
     ensureElements();
     stripGroupChildSegmentBorders();
     const { contentW, contentH, gaps, pageH, margins, scale } = pageMetrics();
-    const els = stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData));
+    const els = expandFreedomWindows(
+      stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData)));
     const collapseMm = borderCollapseMm(scale);
 
     function filterBand(name) {
@@ -541,6 +570,10 @@
     }
 
     // packRows already wrote flow-relative box on each element — do not overwrite with page-absolute coords.
+    // Paging windows are preview-only clones: keep the saved element's box in sync with window 0.
+    els.forEach((e) => {
+      if (e.__pagingOf && e.__pagingIndex === 0) Object.assign(e.__pagingOf.box, e.box);
+    });
 
     lastFlow = {
       pages,
