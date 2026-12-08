@@ -6,13 +6,32 @@
     "name": "Sample Patient",
     "unit": "Hemodialysis Unit"
   },
+  "header": {
+    "logoBase64": null,
+    "patient": {
+      "name": "Sample Patient",
+      "hn": "6512620",
+      "identityNumber": "3101401131780",
+      "age": 55,
+      "allergies": ["ไม่มีแพ้ยา"],
+      "coverage": "สปสช.",
+      "diagnosis": "ESRD, DM, HT",
+      "underlying": "ESRD, DM, HT",
+      "hdPerWeek": "3"
+    },
+    "unit": { "id": -1, "fullName": "Hemodialysis Unit" },
+    "layoutContext": { "reportSettings": { "showDateAndHdNo": false, "showHdPerWeek": true } }
+  },
   "fields": [
     { "label": "ยาที่แพ้", "value": "ไม่มีแพ้ยา" },
     { "label": "โรคประจำตัว", "value": "DM / HT" },
     { "label": "สาเหตุโรคไต", "value": "เบาหวานลงไต" },
-    { "label": "หมายเหตุ", "value": "ตัวอย่างสำหรับ Studio" },
-    { "label": "รายการให้ความรู้", "value": "รายการให้ความรู้ขับจาก .hprp ของแพ็กเกจ" }
+    { "label": "หมายเหตุ", "value": "" }
   ],
-  "columnHeaders": [],
-  "rows": []
+  "columnHeaders": ["วันที่", "หัวข้อที่ให้ความรู้", "รายละเอียด", "ผู้ให้ความรู้"],
+  "rows": [
+    ["05/08/2026", "Nutrition, Vascular access, Exercise", "", "Nurse A"],
+    ["08/08/2026", "Fluid control, Medication", "จำกัดน้ำดื่มไม่เกิน 750 ml/วัน", "Nurse A"],
+    ["12/08/2026", "KT preparation", "", "Nurse B"]
+  ]
 }

@@ -6,13 +6,32 @@
     "name": "Sample Patient",
     "unit": "Hemodialysis Unit"
   },
+  "header": {
+    "logoBase64": null,
+    "patient": {
+      "name": "Sample Patient",
+      "hn": "6512620",
+      "identityNumber": "3101401131780",
+      "age": 55,
+      "allergies": ["ไม่มีแพ้ยา"],
+      "coverage": "สปสช.",
+      "diagnosis": "ESRD, DM, HT",
+      "underlying": "ESRD, DM, HT",
+      "hdPerWeek": "3"
+    },
+    "unit": { "id": -1, "fullName": "Hemodialysis Unit" },
+    "layoutContext": { "reportSettings": { "showDateAndHdNo": false, "showHdPerWeek": true } }
+  },
   "fields": [
     { "label": "Allergies", "value": "No known drug allergy" },
     { "label": "Underlying", "value": "DM / HT" },
     { "label": "Cause of kidney disease", "value": "Diabetic nephropathy" },
-    { "label": "Note", "value": "Studio sample payload" },
-    { "label": "Checklist", "value": "Education checklist content is package-driven (.hprp)." }
+    { "label": "Note", "value": "" }
   ],
-  "columnHeaders": [],
-  "rows": []
+  "columnHeaders": ["Date", "Topics", "Details", "Educator"],
+  "rows": [
+    ["05/08/2026", "Nutrition, Vascular access, Exercise", "", "Nurse A"],
+    ["08/08/2026", "Fluid control, Medication", "Limit fluid to 750 ml/day", "Nurse A"],
+    ["12/08/2026", "KT preparation", "", "Nurse B"]
+  ]
 }
