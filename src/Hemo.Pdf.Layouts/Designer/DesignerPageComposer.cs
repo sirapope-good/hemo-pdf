@@ -327,7 +327,8 @@ public static class DesignerPageComposer
             element.Bindings,
             vm.Labels,
             vm.Data,
-            element.Box.HMm);
+            element.Box.HMm,
+            element.Chrome?.RowFrom ?? 0);
 
         ConfigurableTableComposer.Compose(container, layout, vm.BoundModel, element.Id, element.Box.WMm);
     }
