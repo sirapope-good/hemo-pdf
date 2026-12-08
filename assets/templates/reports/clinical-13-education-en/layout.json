@@ -18,7 +18,17 @@
       "place": "below",
       "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
     },
-
+    {
+      "id": "period",
+      "type": "field-row",
+      "band": "content",
+      "place": "below",
+      "segments": [
+        { "kind": "text", "label": "Period", "bind": "$.period", "flex": 1, "blankLine": false, "align": "left" }
+      ],
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 7 },
+      "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 8 }
+    },
     {
       "id": "grid",
       "type": "data-grid",
@@ -26,7 +36,7 @@
       "place": "below",
       "bindRows": "$.rows",
       "columnHeadersBind": "$.columnHeaders",
-      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 250 },
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 242 },
       "chrome": {
         "fontSize": 8,
         "border": "thin",
