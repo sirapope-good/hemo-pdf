@@ -64,7 +64,28 @@ public sealed class ReportPreviewService : IReportPreviewService
         if (ClinicalReportCatalog.UsesDensePdfPreview(request.ReportTemplateId))
             return true;
 
+        if (UsesCanvasPackage(request))
+            return true;
+
         return UsesHemosheetFormPdfPreview(request, layoutProfileName);
+    }
+
+    /// <summary>
+    /// Designer / absolute packages compose straight to QuestPDF pages (DesignerCanvasViewModel /
+    /// AbsoluteCanvasViewModel); the DOM preview composers only understand HprpBoundViewModel.
+    /// QA HEM-1074 round 1: clinical-10 Patient Data (designer) hit the DOM path and failed with
+    /// InvalidCastException → 500 "ไม่สามารถดึงข้อมูลรายงานจาก server ได้".
+    /// </summary>
+    private bool UsesCanvasPackage(GeneratePdfRequest request)
+    {
+        if (ClinicalReportCatalog.IsHemodialysisRecord(request.ReportTemplateId))
+            return false; // clinical-03 variants: see UsesHemosheetFormPdfPreview.
+
+        var package = _templates.TryGetCached(
+            request.TenantCode,
+            ClinicalReportCatalog.ResolveEngineTemplateId(request.ReportTemplateId));
+        return package is not null
+            && (HprpLayoutModes.IsDesigner(package.Manifest) || HprpLayoutModes.IsAbsolute(package.Manifest));
     }
 
     private bool UsesHemosheetFormPdfPreview(GeneratePdfRequest request, string layoutProfileName)
