@@ -30,6 +30,45 @@ public static class PdfTickMark
     public static bool IsTick(string? value) =>
         !string.IsNullOrWhiteSpace(value) && TickValues.Contains(value.Trim());
 
+    /// <summary>
+    /// Inline vector tick inside a text run, sized to the font (replaces the ✓ glyph in
+    /// "[✓]" / "(✓)" option marks — same tofu problem on Linux).
+    /// </summary>
+    public static void Inline(TextDescriptor text, float fontSizePt)
+    {
+        var size = Math.Max(4f, fontSizePt * 0.8f);
+        text.Element(TextInjectedElementAlignment.AboveBaseline)
+            .Width(size)
+            .Height(size)
+            .Svg(TickSvg)
+            .FitArea();
+    }
+
+    /// <summary>
+    /// Writes an option mark: <paramref name="open"/> + tick (vector) or blank + <paramref name="close"/>,
+    /// e.g. "[✓]" / "[ ]" or "(✓)" / "( )", without needing a font that has U+2713.
+    /// </summary>
+    public static void InlineMark(TextDescriptor text, bool on, char open, char close, float fontSizePt, TextStyle? style = null)
+    {
+        var o = text.Span(open.ToString());
+        if (style is not null)
+            o.Style(style);
+        if (on)
+        {
+            Inline(text, fontSizePt);
+        }
+        else
+        {
+            // Same width as the tick so checked / unchecked marks line up.
+            var size = Math.Max(4f, fontSizePt * 0.8f);
+            text.Element(TextInjectedElementAlignment.AboveBaseline).Width(size).Height(size);
+        }
+
+        var c = text.Span(close.ToString());
+        if (style is not null)
+            c.Style(style);
+    }
+
     public static void Render(IContainer container, float sizePt = DefaultSizePt)
     {
         container

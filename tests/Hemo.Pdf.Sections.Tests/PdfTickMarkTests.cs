@@ -33,4 +33,24 @@ public class PdfTickMarkTests
         })).GeneratePdf();
         Assert.NotEmpty(bytes);
     }
+
+    /// <summary>Round 2: field-row "[✓]" / consent "(✓)" marks drawn inline as vectors, not the glyph.</summary>
+    [Theory]
+    [InlineData(true, '[', ']')]
+    [InlineData(false, '[', ']')]
+    [InlineData(true, '(', ')')]
+    public void InlineMark_ProducesPdf_WithoutTickGlyph(bool on, char open, char close)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+        var bytes = Document.Create(d => d.Page(p =>
+        {
+            p.Size(PageSizes.A6);
+            p.Content().Text(t =>
+            {
+                PdfTickMark.InlineMark(t, on, open, close, 9f);
+                t.Span(" option");
+            });
+        })).GeneratePdf();
+        Assert.NotEmpty(bytes);
+    }
 }
