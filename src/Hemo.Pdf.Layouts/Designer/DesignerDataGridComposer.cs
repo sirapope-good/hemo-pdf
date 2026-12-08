@@ -140,6 +140,13 @@ public static class DesignerDataGridComposer
                 var column = i < columns.Count && !string.IsNullOrWhiteSpace(columns[i])
                     ? columns[i]
                     : $"#{i + 1}";
+                if (PdfTickMark.IsTick(cells[i]))
+                {
+                    // Font-independent tick (Sarabun has no ✓ glyph → tofu square on Linux).
+                    PdfTickMark.Render(cell.PaddingVertical(0.3f, Unit.Millimetre));
+                    continue;
+                }
+
                 cell
                     .PaddingHorizontal(0.6f)
                     .AlignMiddle()
