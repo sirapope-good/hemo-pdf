@@ -476,6 +476,7 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     [InlineData("clinical-12-education-th")]
     [InlineData("clinical-13-education-en")]
     [InlineData("clinical-14-mar-month")]
+    [InlineData("clinical-15-hd-summary")]
     public async Task Preview_DesignerClinicalPack_ReturnsPdfMode(string templateId)
     {
         var response = await PostPreviewAsync("tenant-a", templateId, new

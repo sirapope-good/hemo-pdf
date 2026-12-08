@@ -7,16 +7,97 @@
     "name": "Sample Patient",
     "unit": "Hemodialysis Unit"
   },
+  "header": {
+    "logoBase64": null,
+    "patient": {
+      "name": "Sample Patient",
+      "hn": "6512620",
+      "identityNumber": "3101401131780",
+      "age": 55,
+      "allergies": [
+        "ไม่มีแพ้ยา"
+      ],
+      "coverage": "สปสช.",
+      "diagnosis": "ESRD, DM, HT",
+      "underlying": "ESRD, DM, HT",
+      "hdPerWeek": "3"
+    },
+    "unit": {
+      "id": -1,
+      "fullName": "Hemodialysis Unit"
+    },
+    "layoutContext": {
+      "reportSettings": {
+        "showDateAndHdNo": false,
+        "showHdPerWeek": true
+      }
+    }
+  },
+  "summary": {
+    "sessions": "3",
+    "completed": "3",
+    "avgUf": "2.5",
+    "firstSession": "05/08/2026",
+    "lastCompleted": "12/08/2026"
+  },
   "fields": [
-    { "label": "Month", "value": "2026-08" },
-    { "label": "Sessions", "value": "3" },
-    { "label": "Completed", "value": "3" },
-    { "label": "Avg UF (L)", "value": "2.4" }
+    {
+      "label": "Month",
+      "value": "2026-08"
+    },
+    {
+      "label": "Sessions",
+      "value": "3"
+    },
+    {
+      "label": "Completed",
+      "value": "3"
+    },
+    {
+      "label": "Avg UF goal (L)",
+      "value": "2.5"
+    },
+    {
+      "label": "First session",
+      "value": "05/08/2026"
+    },
+    {
+      "label": "Last completed",
+      "value": "12/08/2026"
+    }
   ],
-  "columnHeaders": ["Date", "Type", "Pre (kg)", "Post (kg)", "UF goal (L)", "Hours"],
+  "columnHeaders": [
+    "วันที่",
+    "ประเภท",
+    "น้ำหนักก่อน (kg)",
+    "น้ำหนักหลัง (kg)",
+    "UF goal (L)",
+    "ชั่วโมง"
+  ],
   "rows": [
-    ["05/08/2026", "HD", "65.2", "62.8", "2.5", "4"],
-    ["08/08/2026", "HD", "64.9", "62.6", "2.4", "4"],
-    ["12/08/2026", "HD", "65.5", "62.9", "2.6", "4"]
+    [
+      "05/08/2026",
+      "HD",
+      "65.2",
+      "62.8",
+      "2.5",
+      "4"
+    ],
+    [
+      "08/08/2026",
+      "HD",
+      "64.9",
+      "62.6",
+      "2.4",
+      "4"
+    ],
+    [
+      "12/08/2026",
+      "HD",
+      "65.5",
+      "62.9",
+      "2.6",
+      "4"
+    ]
   ]
 }

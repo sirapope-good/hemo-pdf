@@ -1,8 +1,9 @@
 {
   "id": "clinical-15-hd-summary",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "displayName": "Hemodialysis Summary",
   "engineVersion": 1,
+  "layoutMode": "designer",
   "dataAdapter": "flatten-dto",
   "requiresSignature": false,
   "language": "th",
