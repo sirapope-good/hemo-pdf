@@ -27,6 +27,7 @@ public sealed class HprpStudioHomeController : ControllerBase
     private readonly HprpTenantDirectory? _tenants;
     private readonly LayeredHprpTemplateStore? _layers;
     private readonly HprpPackService _pack;
+    private readonly IHemoAdminTenantSource? _hemoAdmin;
 
     public HprpStudioHomeController(
         IOptions<HprpTemplateOptions> options,
@@ -34,7 +35,8 @@ public sealed class HprpStudioHomeController : ControllerBase
         HprpStudioTemplateService? templates = null,
         HprpTemplateEnablementService? enablement = null,
         HprpTenantDirectory? tenants = null,
-        LayeredHprpTemplateStore? layers = null)
+        LayeredHprpTemplateStore? layers = null,
+        IHemoAdminTenantSource? hemoAdmin = null)
     {
         _options = options.Value;
         _pack = pack;
@@ -42,6 +44,33 @@ public sealed class HprpStudioHomeController : ControllerBase
         _enablement = enablement;
         _tenants = tenants;
         _layers = layers;
+        _hemoAdmin = hemoAdmin;
+    }
+
+    /// <summary>Response header with the HemoAdmin master-list state (<see cref="HemoAdminTenantStates"/>).</summary>
+    public const string TenantMasterHeader = "X-Hprp-Tenant-Master";
+
+    /// <summary>
+    /// Phase 7: tenant list with the HemoAdmin master DB when the caller is a HemoAdmin identity (its own
+    /// token is forwarded; HemoAdmin applies its permission / region scope). Fails open to local sources.
+    /// </summary>
+    private async Task<IReadOnlyList<HprpTenantInfo>> ListTenantsAsync(HprpTenantDirectory directory, CancellationToken cancellationToken)
+    {
+        var result = HemoAdminTenantResult.Off;
+        if (_hemoAdmin is { Enabled: true })
+        {
+            var token = HemoAdminJwt.IsHemoAdminIdentity(User) ? BearerToken() : null;
+            result = await _hemoAdmin.ListAsync(token, cancellationToken);
+        }
+
+        Response.Headers[TenantMasterHeader] = result.State;
+        return directory.List(result.Tenants);
+    }
+
+    private string? BearerToken()
+    {
+        var header = Request.Headers.Authorization.ToString();
+        return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? header["Bearer ".Length..].Trim() : null;
     }
 
     /// <summary>Current Studio user and what the UI may offer (admin actions are still enforced server-side).</summary>
@@ -130,12 +159,12 @@ public sealed class HprpStudioHomeController : ControllerBase
 
     /// <summary>Template × tenant matrix. Column "default" applies to every tenant without its own value.</summary>
     [HttpGet("enablement")]
-    public IActionResult Matrix()
+    public async Task<IActionResult> Matrix(CancellationToken cancellationToken)
     {
         if (_templates is null || _enablement is null || _tenants is null)
             return Disabled();
 
-        var tenants = _tenants.List();
+        var tenants = await ListTenantsAsync(_tenants, cancellationToken);
         var rows = _templates.Overview()
             .GroupBy(r => r.Id, StringComparer.OrdinalIgnoreCase)
             .Select(g =>
@@ -186,11 +215,11 @@ public sealed class HprpStudioHomeController : ControllerBase
     }
 
     [HttpGet("tenants")]
-    public IActionResult Tenants()
+    public async Task<IActionResult> Tenants(CancellationToken cancellationToken)
     {
         if (_tenants is null)
             return Disabled();
-        return Ok(_tenants.List());
+        return Ok(await ListTenantsAsync(_tenants, cancellationToken));
     }
 
     [HttpPost("tenants")]

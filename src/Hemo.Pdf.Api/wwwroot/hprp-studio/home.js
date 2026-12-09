@@ -58,6 +58,7 @@
 
   async function api(path, options) {
     const res = await fetch(path, Object.assign({}, options, { headers: Object.assign(headers(), options && options.headers) }));
+    api.lastHeaders = res.headers;
     const text = await res.text();
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch (_) { body = { raw: text }; }
@@ -299,7 +300,23 @@
   async function loadTenants() {
     if (!state.me.templateDb) { state.tenants = []; return; }
     state.tenants = await api("/api/hprp/tenants");
+    state.tenantMaster = tenantMasterState();
   }
+
+  /** Phase 7: X-Hprp-Tenant-Master = ok | error | off | no-token (HemoAdmin master tenant list). */
+  function tenantMasterState() {
+    const h = api.lastHeaders && api.lastHeaders.get("X-Hprp-Tenant-Master");
+    return h || "off";
+  }
+
+  const TENANT_MASTER_NOTE = {
+    ok: ["ok", "รายชื่อ tenant จาก HemoAdmin (master DB) + tenant ที่รู้จักใน Hemo-PDF"],
+    error: ["err", "ดึงรายชื่อจาก HemoAdmin ไม่ได้ — แสดงเฉพาะ tenant ที่รู้จักใน Hemo-PDF"],
+    "no-token": ["", "เปิด Studio จากปุ่มใน HemoAdmin (หรือใส่ token ของ HemoAdmin) เพื่อดึงรายชื่อ tenant จาก master DB"],
+    off: ["", "ยังไม่ได้เชื่อม HemoAdmin (HemoPdf:HemoAdmin:BaseUrl) — แสดง tenant ที่รู้จักใน Hemo-PDF"],
+  };
+
+  const TENANT_STATUS_LABEL = { active: "ใช้งาน", suspended: "ระงับ", provisioning: "กำลังติดตั้ง" };
 
   function openOverrideDialog(row) {
     const sel = $("ovTenant");
@@ -418,6 +435,7 @@
     }
     table.innerHTML = `<tr><td class="empty">กำลังโหลด…</td></tr>`;
     state.matrix = await api("/api/hprp/enablement");
+    state.tenantMaster = tenantMasterState();
     state.tenants = state.matrix.tenants || [];
     renderTenantChips();
     renderMatrix();
@@ -426,12 +444,18 @@
 
   function renderTenantChips() {
     const box = $("tenantList");
-    const sourceLabel = { branding: "branding", manual: "เพิ่มเอง", revisions: "มี override", enablement: "มีการตั้งค่า" };
+    const sourceLabel = { hemoadmin: "HemoAdmin", branding: "branding", manual: "เพิ่มเอง", revisions: "มี override", enablement: "มีการตั้งค่า" };
     box.innerHTML = "";
+    const note = TENANT_MASTER_NOTE[state.tenantMaster || "off"] || TENANT_MASTER_NOTE.off;
+    const noteEl = document.createElement("div");
+    noteEl.className = "small tenant-master-note " + (note[0] === "err" ? "err" : "muted");
+    noteEl.textContent = note[1];
+    box.appendChild(noteEl);
     state.tenants.forEach((t) => {
       const chip = document.createElement("span");
-      chip.className = "tenant-chip";
-      chip.innerHTML = `<b>${esc(t.tenantCode)}</b>${t.displayName ? " " + esc(t.displayName) : ""}`
+      chip.className = "tenant-chip" + (t.status && t.status !== "active" ? " inactive" : "");
+      const status = t.status ? ` <span class="badge${t.status === "active" ? "" : " off"}">${esc(TENANT_STATUS_LABEL[t.status] || t.status)}</span>` : "";
+      chip.innerHTML = `<b>${esc(t.tenantCode)}</b>${t.displayName ? " " + esc(t.displayName) : ""}${status}`
         + `<span class="src">${esc((t.sources || []).map((s) => sourceLabel[s] || s).join(", "))}</span>`;
       if (t.removable && canWrite()) {
         const rm = document.createElement("button");
@@ -450,7 +474,7 @@
       }
       box.appendChild(chip);
     });
-    if (!state.tenants.length) box.innerHTML = `<span class="muted small">ยังไม่มี tenant</span>`;
+    if (!state.tenants.length) box.insertAdjacentHTML("beforeend", `<span class="muted small">ยังไม่มี tenant</span>`);
   }
 
   function renderMatrix() {
@@ -632,6 +656,22 @@
   }
 
   // ---------- wire ----------
+  // Phase 7: the HemoAdmin "Report Studio" button opens /hprp-studio/?tenant=CODE#token=… — the token
+  // rides in the URL fragment (never sent to a server or written to access logs); keep it like a pasted
+  // token, then strip it from the address bar and history.
+  (function takeHemoAdminHandoff() {
+    const query = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash ? window.location.hash.slice(1) : "");
+    const handoff = fragment.get("token");
+    const tenant = fragment.get("tenant") || query.get("tenant");
+    try {
+      if (handoff) localStorage.setItem("hprp.token", handoff.trim());
+      if (tenant) localStorage.setItem("hprp.tenant", tenant.trim());
+    } catch (_) { /* storage blocked */ }
+    if (handoff && window.history && window.history.replaceState)
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (handoff) state.handoff = true;
+  })();
   try {
     const t = localStorage.getItem("hprp.token");
     if (t) els.token.value = t;

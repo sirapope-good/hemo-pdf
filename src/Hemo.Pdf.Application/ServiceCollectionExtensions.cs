@@ -88,6 +88,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Hprp.HprpSaveGuard>();
         services.AddScoped<IReportCatalogService, ReportCatalogService>();
 
+        // HEM-1074 Phase 7: HemoAdmin master tenant list (caller's token; off when HemoAdmin:BaseUrl is empty).
+        services.AddSingleton<Hprp.Studio.HemoAdminTenantCache>();
+        services.AddHttpClient<Hprp.Studio.IHemoAdminTenantSource, Hprp.Studio.HemoAdminTenantSource>();
+
         services.AddHttpClient<IHemosheetReportDataClient, HemosheetReportDataClient>(client =>
         {
             var baseUrl = options.WebApi.BaseUrl?.Trim();

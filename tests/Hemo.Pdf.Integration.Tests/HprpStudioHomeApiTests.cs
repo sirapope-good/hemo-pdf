@@ -143,6 +143,10 @@ public class HprpStudioHomeApiTests : IClassFixture<TemplateDbPdfApiWebApplicati
         Assert.Contains(tenants!, t => t!["tenantCode"]!.GetValue<string>() == "hosp-x");
         Assert.Contains(tenants!, t => t!["tenantCode"]!.GetValue<string>() == "tenant-demo-a");
 
+        // Phase 7: HemoAdmin master list is off unless HemoPdf:HemoAdmin:BaseUrl is set.
+        using (var raw = await admin.GetAsync("/api/hprp/tenants"))
+            Assert.Equal("off", Assert.Single(raw.Headers.GetValues("X-Hprp-Tenant-Master")));
+
         Assert.Equal(HttpStatusCode.OK, (await admin.DeleteAsync("/api/hprp/tenants/hosp-x")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.DeleteAsync("/api/hprp/tenants/hosp-x")).StatusCode);
     }

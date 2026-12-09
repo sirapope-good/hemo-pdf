@@ -45,6 +45,12 @@ public sealed class HemoPdfOptions
 
     public WebApiOptions WebApi { get; set; } = new();
 
+    /// <summary>
+    /// HEM-1074 Phase 7: HemoAdmin.Api (control plane, master DB). Studio reads the authoritative
+    /// tenant list from it with the caller's own HemoAdmin token. Empty BaseUrl = off.
+    /// </summary>
+    public HemoAdminApiOptions HemoAdmin { get; set; } = new();
+
     public string[] CorsOrigins { get; set; } = [];
 }
 
@@ -75,6 +81,22 @@ public sealed class HemoAdminJwtOptions
     public string Key { get; set; } = "";
 
     public bool Enabled => !string.IsNullOrWhiteSpace(Issuer) && !string.IsNullOrWhiteSpace(Key);
+}
+
+public sealed class HemoAdminApiOptions
+{
+    /// <summary>Base URL of HemoAdmin.Api (e.g. http://localhost:8600). Empty = master tenant list off.</summary>
+    public string BaseUrl { get; set; } = "";
+
+    /// <summary>Tenant list path relative to <see cref="BaseUrl"/> (HemoAdmin <c>GET api/tenants</c>).</summary>
+    public string TenantsPath { get; set; } = "api/tenants";
+
+    public int TimeoutSeconds { get; set; } = 5;
+
+    /// <summary>Per-caller cache of the master list (0 = no cache).</summary>
+    public int CacheSeconds { get; set; } = 60;
+
+    public bool Enabled => !string.IsNullOrWhiteSpace(BaseUrl);
 }
 
 public sealed class WebApiOptions
