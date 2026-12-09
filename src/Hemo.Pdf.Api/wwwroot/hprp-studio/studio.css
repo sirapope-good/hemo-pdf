@@ -1728,6 +1728,12 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
   font-size: 13px;
 }
 .save-problem ul { margin: 4px 0 0 18px; padding: 0; }
+/* Review fix 1: validate warnings (binds not in the sample) reuse the box in amber */
+.save-problem.warn {
+  border-color: #e5a50a;
+  background: rgba(229, 165, 10, 0.12);
+  color: #ffe8b0;
+}
 
 /* Phase 4.5 (S3): unsaved-change badge + optional save note */
 .dirty-badge {
@@ -1922,6 +1928,7 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
 
 .status.ok { color: var(--ok); }
 .status.err { color: var(--danger); }
+.status.warn { color: #e5a50a; }
 
 /* ── Phase 6 inspector: property groups / color / scrub ───────────── */
 .inspector .insp-group {

@@ -2280,10 +2280,74 @@ async function loadSampleScenarios(templateId) {
   }
 }
 
+/**
+ * Review fix 1: /api/hprp/validate returns { valid, warnings[], checkedBinds } — warnings are binds that are not
+ * in the sample data (a typo prints a blank on the real PDF). Shown instead of a bare "Valid package.".
+ */
+function validateWarningsOf(result) {
+  const list = result && Array.isArray(result.warnings) ? result.warnings : [];
+  return list.map((w) => (typeof w === "string" ? w : (w && (w.messageTh || w.message)) || "")).filter((w) => w.trim());
+}
+
+function showValidateWarnings(warnings) {
+  const box = document.getElementById("saveProblem");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!warnings || !warnings.length) {
+    box.classList.add("hidden");
+    box.classList.remove("warn");
+    return;
+  }
+  const title = document.createElement("strong");
+  title.textContent = "\u0e04\u0e33\u0e40\u0e15\u0e37\u0e2d\u0e19 " + warnings.length
+    + " \u0e08\u0e38\u0e14 (\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e14\u0e49 \u0e41\u0e15\u0e48\u0e0a\u0e48\u0e2d\u0e07\u0e40\u0e2b\u0e25\u0e48\u0e32\u0e19\u0e35\u0e49\u0e08\u0e30\u0e27\u0e48\u0e32\u0e07\u0e43\u0e19 PDF)";
+  box.appendChild(title);
+  const ul = document.createElement("ul");
+  warnings.slice(0, 12).forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+  if (warnings.length > 12) {
+    const li = document.createElement("li");
+    li.textContent = "+" + (warnings.length - 12) + " more";
+    ul.appendChild(li);
+  }
+  box.appendChild(ul);
+  box.classList.add("warn");
+  box.classList.remove("hidden");
+}
+
 async function validate() {
-  await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(currentBody()) });
+  const result = await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(currentBody()) });
   clearSaveProblem();
-  setStatus("Valid package.", "ok");
+  const warnings = validateWarningsOf(result);
+  if (warnings.length) {
+    showValidateWarnings(warnings);
+    setStatus(`Valid package with ${warnings.length} warning(s):\n- ` + warnings.join("\n- "), "warn");
+  } else {
+    setStatus("Valid package." + (result && result.checkedBinds ? ` (${result.checkedBinds} binds checked)` : ""), "ok");
+  }
+  return result;
+}
+
+/** Review fix 1: before Save, ask when validate reports warnings. Returns false when the user cancels. */
+async function confirmSaveWarnings(body) {
+  let result = null;
+  try {
+    result = await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(body) });
+  } catch (_) {
+    return true; // structural problems: the PUT save-guard (422) reports them in Thai
+  }
+  const warnings = validateWarningsOf(result);
+  if (!warnings.length) return true;
+  const shown = warnings.slice(0, 10).map((w) => "- " + w).join("\n")
+    + (warnings.length > 10 ? `\n(+${warnings.length - 10} more)` : "");
+  const ok = window.confirm(
+    `Validate found ${warnings.length} warning(s):\n${shown}\n\n`
+    + "\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e35\u0e48 bind \u0e44\u0e21\u0e48\u0e40\u0e08\u0e2d\u0e08\u0e30\u0e27\u0e48\u0e32\u0e07\u0e43\u0e19 PDF \u2014 \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e15\u0e48\u0e2d\u0e44\u0e2b\u0e21? (Save anyway?)"
+  );
+  if (!ok) {
+    showValidateWarnings(warnings);
+    setStatus("Save cancelled: fix the warnings above, or save again and confirm to keep them.", "warn");
+  }
+  return ok;
 }
 
 /** Phase 4.5: show the save-guard 422 (element/column + reason in Thai) right under Save. */
@@ -2293,6 +2357,7 @@ function showSaveProblem(err) {
   const problem = err && err.problem;
   if (!problem) { clearSaveProblem(); return; }
   const items = (problem.errors || []).map((e) => (e && (e.messageTh || e.message)) || String(e));
+  box.classList.remove("warn");
   box.innerHTML = "";
   const title = document.createElement("strong");
   title.textContent = problem.title || "ยังไม่ได้บันทึก";
@@ -2306,6 +2371,7 @@ function showSaveProblem(err) {
 function clearSaveProblem() {
   const box = document.getElementById("saveProblem");
   if (!box) return;
+  box.classList.remove("warn");
   box.classList.add("hidden");
   box.innerHTML = "";
 }
@@ -2353,6 +2419,7 @@ async function save() {
 
   const body = currentBody();
   const item = state.selected;
+  if (!(await confirmSaveWarnings(body))) return;
   const query = packageQuery(item);
   const note = saveNoteValue();
   const putQuery = note ? query + (query ? "&" : "?") + "note=" + encodeURIComponent(note) : query;

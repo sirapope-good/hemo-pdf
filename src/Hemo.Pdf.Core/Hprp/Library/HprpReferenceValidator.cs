@@ -211,7 +211,9 @@ public static class HprpReferenceValidator
     /// </summary>
     public static bool? Resolves(JsonElement root, string bind)
     {
-        var path = bind.Trim();
+        var path = NormalizeBindPath(bind);
+        if (path is null)
+            return null;
         if (path == "$")
             return true;
         if (!path.StartsWith("$.", StringComparison.Ordinal))
@@ -266,6 +268,24 @@ public static class HprpReferenceValidator
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Same normalisation the renderers apply: <c>demographics.gender</c> and <c>.demographics.gender</c> mean
+    /// <c>$.demographics.gender</c>. Branding tokens (<c>$branding.*</c>) and other <c>$</c>-forms are not data binds
+    /// and return null (not checked).
+    /// </summary>
+    public static string? NormalizeBindPath(string? bind)
+    {
+        if (string.IsNullOrWhiteSpace(bind))
+            return null;
+        var path = bind.Trim();
+        if (path == "$" || path.StartsWith("$.", StringComparison.Ordinal) || path.StartsWith("$[", StringComparison.Ordinal))
+            return path;
+        if (path.StartsWith('$'))
+            return null;
+        path = path.TrimStart('.');
+        return path.Length == 0 ? null : "$." + path;
     }
 
     private static bool TryGetPropertyIgnoreCase(JsonElement element, string name, out JsonElement value)
