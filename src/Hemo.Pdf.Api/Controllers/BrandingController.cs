@@ -39,12 +39,57 @@ public sealed class BrandingController : ControllerBase
         var tenantCode = RequireTenantCode();
         var existing = await _store.GetByTenantCodeAsync(tenantCode, cancellationToken);
 
+        var updated = BrandingStyleUpdates.Apply(existing, request, tenantCode, out var error);
+        if (updated is null)
+            return BadRequest(new { message = error });
+
+        await _store.SaveAsync(updated, cancellationToken);
+        return Ok(MapDto(updated, tenantCode));
+    }
+
+    private string RequireTenantCode()
+    {
+        if (string.IsNullOrWhiteSpace(_tenant.TenantCode))
+            throw new InvalidOperationException("Tenant code is required.");
+        return _tenant.TenantCode.Trim();
+    }
+
+    internal static BrandingProfileDto MapDto(CustomerBrandingProfile profile, string tenantCode) =>
+        new()
+        {
+            TenantCode = string.IsNullOrWhiteSpace(profile.TenantCode) ? tenantCode : profile.TenantCode,
+            CustomerId = profile.CustomerId,
+            DisplayName = profile.DisplayName,
+            Style = new BrandingStyleDto
+            {
+                PrimaryFontFamily = profile.Style?.PrimaryFontFamily ?? "Sarabun",
+                AccentColor = profile.Style?.AccentColor,
+                SectionHeaderBackground = profile.Style?.SectionHeaderBackground,
+            },
+        };
+}
+
+/// <summary>Shared style merge for <c>PUT api/branding/style</c> and the Studio <c>PUT api/hprp/branding/style</c>.</summary>
+internal static class BrandingStyleUpdates
+{
+    /// <summary>
+    /// Returns the profile to save (null + <paramref name="error"/> when a color is invalid). <c>null</c> request
+    /// fields keep the existing value; an empty string clears the override (layout defaults apply).
+    /// </summary>
+    public static CustomerBrandingProfile? Apply(
+        CustomerBrandingProfile existing,
+        BrandingStyleUpdateRequest request,
+        string tenantCode,
+        out string? error)
+    {
+        error = null;
         var sectionHeader = ReportSectionHeaderChrome.Normalize(request.SectionHeaderBackground);
         if (request.SectionHeaderBackground is not null
             && request.SectionHeaderBackground.Trim().Length > 0
             && sectionHeader is null)
         {
-            return BadRequest(new { message = "sectionHeaderBackground must be a hex color like #C0C0FF." });
+            error = "sectionHeaderBackground must be a hex color like #C0C0FF.";
+            return null;
         }
 
         var accent = ReportSectionHeaderChrome.Normalize(request.AccentColor);
@@ -52,10 +97,11 @@ public sealed class BrandingController : ControllerBase
             && request.AccentColor.Trim().Length > 0
             && accent is null)
         {
-            return BadRequest(new { message = "accentColor must be a hex color like #1A5276." });
+            error = "accentColor must be a hex color like #1A5276.";
+            return null;
         }
 
-        var updated = new CustomerBrandingProfile
+        return new CustomerBrandingProfile
         {
             TenantCode = tenantCode,
             CustomerId = string.IsNullOrWhiteSpace(existing.CustomerId) ? tenantCode : existing.CustomerId,
@@ -76,31 +122,7 @@ public sealed class BrandingController : ControllerBase
                     : sectionHeader,
             },
         };
-
-        await _store.SaveAsync(updated, cancellationToken);
-        return Ok(MapDto(updated, tenantCode));
     }
-
-    private string RequireTenantCode()
-    {
-        if (string.IsNullOrWhiteSpace(_tenant.TenantCode))
-            throw new InvalidOperationException("Tenant code is required.");
-        return _tenant.TenantCode.Trim();
-    }
-
-    private static BrandingProfileDto MapDto(CustomerBrandingProfile profile, string tenantCode) =>
-        new()
-        {
-            TenantCode = string.IsNullOrWhiteSpace(profile.TenantCode) ? tenantCode : profile.TenantCode,
-            CustomerId = profile.CustomerId,
-            DisplayName = profile.DisplayName,
-            Style = new BrandingStyleDto
-            {
-                PrimaryFontFamily = profile.Style?.PrimaryFontFamily ?? "Sarabun",
-                AccentColor = profile.Style?.AccentColor,
-                SectionHeaderBackground = profile.Style?.SectionHeaderBackground,
-            },
-        };
 }
 
 public sealed class BrandingProfileDto

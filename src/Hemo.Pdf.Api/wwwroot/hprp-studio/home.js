@@ -438,8 +438,60 @@
     state.tenantMaster = tenantMasterState();
     state.tenants = state.matrix.tenants || [];
     renderTenantChips();
+    renderBrandingTenants();
     renderMatrix();
     await loadEnablementLog();
+  }
+
+  // ---------- Phase 8: tenant section-header color (moved from HemoAdmin) ----------
+  const HEX = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+  function renderBrandingTenants() {
+    const list = $("bTenantList");
+    list.innerHTML = state.tenants.map((t) =>
+      `<option value="${esc(t.tenantCode)}">${esc(t.displayName || "")}</option>`).join("");
+    const input = $("bTenant");
+    if (!input.value) {
+      const preferred = els.tenant.value.trim().toLowerCase();
+      const pick = state.tenants.find((t) => t.tenantCode === preferred) || state.tenants[0];
+      if (pick) {
+        input.value = pick.tenantCode;
+        loadBranding().catch((err) => setStatus(err.message, "err"));
+      }
+    }
+  }
+
+  function showBrandingColor(hex) {
+    const value = hex && HEX.test(hex) ? hex.toUpperCase() : "";
+    $("bColorText").value = value;
+    if (value) $("bColor").value = value.slice(0, 7).toLowerCase();
+    $("bSwatch").style.background = value ? value.slice(0, 7) : "transparent";
+    $("bSwatch").title = value || "สีตามแม่แบบ";
+  }
+
+  async function loadBranding() {
+    const tenant = $("bTenant").value.trim().toLowerCase();
+    $("bInfo").textContent = "";
+    if (!tenant) return;
+    const body = await api(`/api/hprp/branding?tenant=${encodeURIComponent(tenant)}`);
+    state.branding = body;
+    showBrandingColor(body.style && body.style.sectionHeaderBackground);
+    $("bInfo").textContent = (body.ownProfile ? (body.displayName || tenant) : tenant + " — ยังไม่มีไฟล์ branding (ใช้ default)")
+      + (body.style && body.style.sectionHeaderBackground ? "" : " • ใช้สีตามแม่แบบ");
+  }
+
+  async function saveBranding(clear) {
+    const tenant = $("bTenant").value.trim().toLowerCase();
+    if (!tenant) { setStatus("ใส่รหัส tenant ก่อน", "err"); return; }
+    const color = clear ? "" : $("bColorText").value.trim();
+    if (!clear && !HEX.test(color)) { setStatus("สีต้องเป็น hex เช่น #C0C0FF", "err"); return; }
+    const body = await api(`/api/hprp/branding/style?tenant=${encodeURIComponent(tenant)}`, {
+      method: "PUT",
+      body: JSON.stringify({ sectionHeaderBackground: color }),
+    });
+    showBrandingColor(body.style && body.style.sectionHeaderBackground);
+    setStatus(clear ? `${tenant}: กลับไปใช้สีตามแม่แบบแล้ว` : `${tenant}: บันทึกสีหัวข้อ ${color.toUpperCase()} แล้ว (มีผลกับการพิมพ์ครั้งถัดไป)`, "ok");
+    await loadBranding();
   }
 
   function renderTenantChips() {
@@ -690,6 +742,14 @@
   $("btnReloadHome").addEventListener("click", () => reloadAll().catch((err) => setStatus(err.message, "err")));
   $("btnNewBlank").addEventListener("click", () => openBlankDialog().catch((err) => setStatus(err.message, "err")));
   $("btnAddTenant").addEventListener("click", () => addTenant().catch((err) => setStatus(err.message, "err")));
+  $("bTenant").addEventListener("change", () => loadBranding().catch((err) => setStatus(err.message, "err")));
+  $("bColor").addEventListener("input", () => showBrandingColor($("bColor").value));
+  $("bColorText").addEventListener("change", () => {
+    const v = $("bColorText").value.trim();
+    if (HEX.test(v)) showBrandingColor(v);
+  });
+  $("btnBrandingSave").addEventListener("click", () => saveBranding(false).catch((err) => setStatus(err.message, "err")));
+  $("btnBrandingClear").addEventListener("click", () => saveBranding(true).catch((err) => setStatus(err.message, "err")));
   $("btnLogSearch").addEventListener("click", () => { state.log.skip = 0; loadLog().catch((err) => setStatus(err.message, "err")); });
   $("btnLogPrev").addEventListener("click", () => { state.log.skip = Math.max(0, state.log.skip - state.log.take); loadLog().catch((err) => setStatus(err.message, "err")); });
   $("btnLogNext").addEventListener("click", () => { state.log.skip += state.log.take; loadLog().catch((err) => setStatus(err.message, "err")); });
