@@ -1922,3 +1922,58 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
 
 .status.ok { color: var(--ok); }
 .status.err { color: var(--danger); }
+
+/* ── Phase 6 inspector: property groups / color / scrub ───────────── */
+.inspector .insp-group {
+  border-top: 1px solid var(--line);
+  margin: 8px -12px 0;
+  padding: 0 12px;
+}
+.inspector .insp-group > summary.insp-group-title {
+  cursor: pointer;
+  list-style: none;
+  padding: 8px 0 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text);
+  user-select: none;
+}
+.inspector .insp-group > summary.insp-group-title::-webkit-details-marker { display: none; }
+.inspector .insp-group > summary.insp-group-title::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  color: var(--muted);
+  transition: transform 0.12s ease;
+}
+.inspector .insp-group[open] > summary.insp-group-title::before { transform: rotate(90deg); }
+.inspector .insp-group-body { padding-bottom: 8px; }
+.inspector .insp-btn-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.inspector .insp-btn-row button { flex: 1 1 auto; }
+
+.inspector .insp-color { margin: 10px 0 4px; }
+.inspector .insp-color-label { display: block; color: var(--muted); font-size: 0.75rem; margin-bottom: 4px; }
+.inspector .insp-color-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.inspector .insp-color-row input.insp-color-swatch {
+  width: 32px;
+  height: 28px;
+  padding: 2px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.inspector .insp-color-row input.insp-color-hex {
+  flex: 1 1 90px;
+  width: auto;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.inspector .insp-color-token {
+  font-size: 0.72rem;
+  padding: 4px 8px;
+}
+.inspector .insp-color-token.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.inspector input::placeholder { color: var(--muted); font-style: italic; }

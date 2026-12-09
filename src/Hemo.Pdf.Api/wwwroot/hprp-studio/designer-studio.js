@@ -3947,9 +3947,10 @@
     document.addEventListener("pointerup", onUp);
   }
 
-  function deleteElement(id) {
+  function deleteElement(id, opts) {
+    const batch = !!(opts && opts.batch);
     ensureElements();
-    if (canvasTools) canvasTools.pushHistory();
+    if (canvasTools && !batch) canvasTools.pushHistory();
     const loc = findElementLocation(id);
     if (!loc) return;
     loc.list.splice(loc.index, 1);
@@ -3976,9 +3977,21 @@
         ? selectedElementIds.values().next().value
         : null;
     }
+    if (batch) return;
     reflowElements();
     renderAll();
     if (setStatusRef) setStatusRef("ลบ widget แล้ว", "ok");
+  }
+
+  /** Phase 6: delete the whole multi-selection as one undo step. */
+  function deleteElements(ids) {
+    const list = (ids || []).filter((id) => findElementById(id));
+    if (!list.length) return;
+    if (canvasTools) canvasTools.pushHistory();
+    list.forEach((id) => deleteElement(id, { batch: true }));
+    reflowElements();
+    renderAll();
+    if (setStatusRef) setStatusRef("ลบ " + list.length + " widget แล้ว", "ok");
   }
 
   function startGroupSplitDrag(e, groupId, metrics) {
@@ -4203,6 +4216,97 @@
       setStatusRef("ห่อ " + picked.length + " ชิ้นในกรอบนอก (group.chrome.border=thin)", "ok");
   }
 
+  /** Phase 6: types whose chrome.headerFill paints the block (Studio + PDF). */
+  const HEADER_FILL_TYPES = ["box-text", "field-row", "data-grid"];
+  const HEADER_FILL_DEFAULT = { "box-text": "#c8b8e8", "field-row": "#ffffff", "data-grid": "#c8b8e8" };
+
+  /** Elements the generic Layout / Appearance / Size groups edit: the whole selection. */
+  function inspectorTargets(primary) {
+    if (selectedElementIds.size <= 1) return [primary];
+    const out = [];
+    selectedElementIds.forEach((id) => {
+      const e = findElementById(id);
+      if (e && out.indexOf(e) < 0) out.push(e);
+    });
+    if (out.indexOf(primary) < 0) out.unshift(primary);
+    return out;
+  }
+
+  /** One undo step for an edit applied to every target. */
+  function editTargets(targets, fn, reflow) {
+    if (canvasTools) canvasTools.pushHistory();
+    targets.forEach(fn);
+    if (reflow !== false) reflowElements();
+    renderAll();
+  }
+
+  function mixedSelect(labelText, options, values, onPick) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.textContent = labelText;
+    const sel = document.createElement("select");
+    if (m.mixed) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = kit.MIXED;
+      o.selected = true;
+      o.disabled = true;
+      sel.appendChild(o);
+    }
+    options.forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      if (!m.mixed && String(m.value) === v) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", () => {
+      if (sel.value) onPick(sel.value);
+    });
+    lab.appendChild(sel);
+    return lab;
+  }
+
+  function mixedCheck(labelText, values, onSet) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.className = "check-lab";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !m.mixed && !!m.value;
+    cb.indeterminate = m.mixed;
+    if (m.mixed) cb.setAttribute("aria-checked", "mixed");
+    cb.addEventListener("change", () => onSet(cb.checked));
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(labelText + (m.mixed ? " (Mixed)" : "")));
+    return lab;
+  }
+
+  function mixedNumber(labelText, values, attrs, onSet) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.textContent = labelText;
+    const input = document.createElement("input");
+    input.type = "number";
+    Object.keys(attrs || {}).forEach((k) => { input[k] = attrs[k]; });
+    if (m.mixed) {
+      input.value = "";
+      input.placeholder = kit.MIXED;
+    } else {
+      input.value = m.value == null ? "" : String(m.value);
+    }
+    input.addEventListener("change", () => {
+      if (input.value === "") return;
+      const v = Number(input.value);
+      if (Number.isFinite(v)) onSet(v);
+    });
+    lab.appendChild(input);
+    return lab;
+  }
+
   function renderInspector() {
     const insp = elsRef.inspector;
     if (!insp || !isStudioCanvas()) return;
@@ -4223,119 +4327,79 @@
       return;
     }
 
+    const kit = global.DesignerInspectorKit;
+    const targets = inspectorTargets(el);
+    const multi = targets.length > 1;
+
     const head = document.createElement("div");
     head.className = "insp-head";
-    head.innerHTML = `<strong>${escapeHtml(el.type)}</strong> <span class="muted">${escapeHtml(el.id)}</span>`;
+    head.innerHTML = multi
+      ? `<strong>${targets.length} selected</strong> <span class="muted">${escapeHtml(el.type)} · ${escapeHtml(el.id)} …</span>`
+      : `<strong>${escapeHtml(el.type)}</strong> <span class="muted">${escapeHtml(el.id)}</span>`;
     insp.appendChild(head);
 
-    if (selectedElementIds.size > 1) {
+    if (multi) {
       const multiNote = document.createElement("p");
       multiNote.className = "muted";
-      multiNote.textContent = selectedElementIds.size
-        + " selected · Shift+คลิกเพิ่ม/ถอด · Add to library จะบันทึกเป็น Fragment";
+      multiNote.textContent = "ค่าที่ต่างกันแสดงเป็น Mixed · แก้ตรงนี้ = แก้ทุกชิ้นที่เลือก · Shift+คลิกเพิ่ม/ถอด · Add to library จะบันทึกเป็น Fragment";
       insp.appendChild(multiNote);
     }
 
     const del = document.createElement("button");
     del.type = "button";
     del.className = "danger-btn";
-    del.textContent = "ลบ widget";
-    del.addEventListener("click", () => deleteElement(el.id));
+    del.textContent = multi ? "ลบ " + targets.length + " widget" : "ลบ widget";
+    del.addEventListener("click", () => {
+      if (multi) deleteElements(targets.map((t) => t.id));
+      else deleteElement(el.id);
+    });
     insp.appendChild(del);
 
-    const placeLab = document.createElement("label");
-    placeLab.textContent = "วาง (place)";
-    const placeSel = document.createElement("select");
-    [["below", "ต่อล่าง"], ["beside", "ต่อข้าง"]].forEach(([v, t]) => {
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = t;
-      if (String(el.place || "below") === v) o.selected = true;
-      placeSel.appendChild(o);
-    });
-    placeSel.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.place = placeSel.value;
-      reflowElements();
-      renderAll();
-    });
-    placeLab.appendChild(placeSel);
-    insp.appendChild(placeLab);
+    // ── Layout ──────────────────────────────────────────────
+    const layout = kit ? kit.section(insp, "layout", "Layout · การวาง", true) : insp;
 
-    const bandLab = document.createElement("label");
-    bandLab.textContent = "โซนหน้า (band)";
-    const bandSel = document.createElement("select");
-    [
-      ["content", "Content (ไหลหลายหน้า)"],
-      ["header", "Header (ซ้ำทุกหน้า)"],
-      ["super-header", "Super header (ชื่อรายงาน ฯลฯ)"],
-      ["footer", "Footer (ซ้ำทุกหน้า)"],
-      ["super-footer", "Super footer (Page of ฯลฯ)"],
-    ].forEach(([v, t]) => {
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = t;
-      if (resolveBand(el) === v) o.selected = true;
-      bandSel.appendChild(o);
-    });
-    bandSel.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.band = bandSel.value;
-      reflowElements();
-      renderAll();
-    });
-    bandLab.appendChild(bandSel);
-    insp.appendChild(bandLab);
+    layout.appendChild(mixedSelect(
+      "วาง (place)",
+      [["below", "ต่อล่าง"], ["beside", "ต่อข้าง"]],
+      targets.map((t) => String(t.place || "below")),
+      (v) => editTargets(targets, (t) => { t.place = v; })));
+
+    layout.appendChild(mixedSelect(
+      "โซนหน้า (band)",
+      [
+        ["content", "Content (ไหลหลายหน้า)"],
+        ["header", "Header (ซ้ำทุกหน้า)"],
+        ["super-header", "Super header (ชื่อรายงาน ฯลฯ)"],
+        ["footer", "Footer (ซ้ำทุกหน้า)"],
+        ["super-footer", "Super footer (Page of ฯลฯ)"],
+      ],
+      targets.map((t) => resolveBand(t)),
+      (v) => editTargets(targets, (t) => { t.band = v; })));
     const bandHint = document.createElement("p");
     bandHint.className = "muted";
     bandHint.textContent = "Header/Footer ซ้ำทุกหน้า · Content เกินสูงสุดจะเปิดหน้าถัดไปอัตโนมัติ";
-    insp.appendChild(bandHint);
+    layout.appendChild(bandHint);
 
-    const borderLab = document.createElement("label");
-    borderLab.className = "check-lab";
-    const borderCb = document.createElement("input");
-    borderCb.type = "checkbox";
-    borderCb.checked = borderOn(el.chrome);
-    borderCb.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.chrome = el.chrome || {};
-      el.chrome.border = borderCb.checked ? "thin" : "none";
-      renderAll();
-    });
-    borderLab.appendChild(borderCb);
-    borderLab.appendChild(
-      document.createTextNode(
-        el.type === "group" ? " กรอบนอก section (พิมพ์ได้ — ลูกปิดขอบเองได้)" : " เส้นขอบ block"
-      )
-    );
-    insp.appendChild(borderLab);
+    layout.appendChild(mixedCheck(
+      " ชิดล่างโซนเนื้อหา (snap footer เมื่อมีที่ว่าง)",
+      targets.map((t) => {
+        const v = String((t.chrome && t.chrome.vAlign) || "top").toLowerCase();
+        return v === "bottom" || v === "end";
+      }),
+      (on) => editTargets(targets, (t) => {
+        t.chrome = t.chrome || {};
+        if (on) t.chrome.vAlign = "bottom";
+        else delete t.chrome.vAlign;
+      })));
 
-    const snapLab = document.createElement("label");
-    snapLab.className = "check-lab";
-    const snapCb = document.createElement("input");
-    snapCb.type = "checkbox";
-    const vAlign = String((el.chrome && el.chrome.vAlign) || "top").toLowerCase();
-    snapCb.checked = vAlign === "bottom" || vAlign === "end";
-    snapCb.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.chrome = el.chrome || {};
-      if (snapCb.checked) el.chrome.vAlign = "bottom";
-      else delete el.chrome.vAlign;
-      reflowElements();
-      renderAll();
-    });
-    snapLab.appendChild(snapCb);
-    snapLab.appendChild(document.createTextNode(" ชิดล่างโซนเนื้อหา (snap footer เมื่อมีที่ว่าง)"));
-    insp.appendChild(snapLab);
-
-    if (el.type === "group") {
+    if (!multi && el.type === "group") {
       const gHint = document.createElement("p");
       gHint.className = "muted";
       gHint.textContent =
         "Group = กรอบห่อลูก " +
         ((el.children && el.children.length) || 0) +
         " ชิ้น · เปิดเส้นขอบตรงนี้เพื่อตีกรอบนอกสุดแม้ลูกเป็น border:none";
-      insp.appendChild(gHint);
+      layout.appendChild(gHint);
 
       const splitLab = document.createElement("label");
       splitLab.textContent = "splitAtMm (คอลัมน์วันที่)";
@@ -4354,9 +4418,11 @@
         renderAll();
       });
       splitLab.appendChild(splitIn);
-      insp.appendChild(splitLab);
+      layout.appendChild(splitLab);
     }
 
+    const btnRow = document.createElement("div");
+    btnRow.className = "insp-btn-row";
     const wrapBtn = document.createElement("button");
     wrapBtn.type = "button";
     wrapBtn.textContent = "ห่อ selection เป็นกรอบนอก (frame)";
@@ -4364,56 +4430,104 @@
     wrapBtn.addEventListener("click", () => {
       wrapSelectionInFrame();
     });
-    insp.appendChild(wrapBtn);
+    btnRow.appendChild(wrapBtn);
 
     const fitBtn = document.createElement("button");
     fitBtn.type = "button";
     fitBtn.textContent = "กว้างพอดีขอบ (auto width)";
     fitBtn.addEventListener("click", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.manualWidth = false;
-      reflowElements();
-      renderAll();
+      editTargets(targets, (t) => { t.manualWidth = false; });
     });
-    insp.appendChild(fitBtn);
+    btnRow.appendChild(fitBtn);
 
-    const fillRowBtn = document.createElement("button");
-    fillRowBtn.type = "button";
-    fillRowBtn.textContent = "กว้างเต็มแถว (fill row)";
-    fillRowBtn.title = "ขยาย block นี้ให้เต็มพื้นที่แนวนอนที่เหลือในแถว";
-    fillRowBtn.addEventListener("click", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      const m = pageMetrics();
-      el.box.wMm = maxWidthInRow(el, m.contentW, m.margins, m.gaps, m.scale);
-      el.manualWidth = true;
-      reflowElements();
-      renderAll();
-    });
-    insp.appendChild(fillRowBtn);
+    if (!multi) {
+      const fillRowBtn = document.createElement("button");
+      fillRowBtn.type = "button";
+      fillRowBtn.textContent = "กว้างเต็มแถว (fill row)";
+      fillRowBtn.title = "ขยาย block นี้ให้เต็มพื้นที่แนวนอนที่เหลือในแถว";
+      fillRowBtn.addEventListener("click", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        const m = pageMetrics();
+        el.box.wMm = maxWidthInRow(el, m.contentW, m.margins, m.gaps, m.scale);
+        el.manualWidth = true;
+        reflowElements();
+        renderAll();
+      });
+      btnRow.appendChild(fillRowBtn);
+    }
+    layout.appendChild(btnRow);
 
-    if (el.type === "config-table") {
-      renderTableInspector(insp, el);
-    }
-    if (el.type === "data-grid") {
-      renderDataGridInspector(insp, el);
-    }
-    if (el.type === "header") {
-      renderHeaderInspector(insp, el);
-    }
-    if (el.type === "box-text") {
-      renderBoxTextInspector(insp, el);
-    }
-    if (el.type === "field-row") {
-      renderFieldRowInspector(insp, el);
-    }
-    if (el.type === "narrative") {
-      renderNarrativeInspector(insp, el);
-    }
-    if (el.type === "page-of") {
-      renderPageOfInspector(insp, el);
+    // ── Appearance ─────────────────────────────────────────
+    const look = kit ? kit.section(insp, "appearance", "Appearance · เส้น / สี", true) : insp;
+    look.appendChild(mixedCheck(
+      !multi && el.type === "group" ? " กรอบนอก section (พิมพ์ได้ — ลูกปิดขอบเองได้)" : " เส้นขอบ block",
+      targets.map((t) => borderOn(t.chrome)),
+      (on) => editTargets(targets, (t) => {
+        t.chrome = t.chrome || {};
+        t.chrome.border = on ? "thin" : "none";
+      }, false)));
+
+    const fillTargets = targets.filter((t) => HEADER_FILL_TYPES.indexOf(String(t.type)) >= 0);
+    if (kit && fillTargets.length) {
+      const fills = kit.mixed(fillTargets.map((t) => (t.chrome && t.chrome.headerFill) || ""));
+      look.appendChild(kit.colorField({
+        label: fillTargets.length === targets.length ? "สีพื้น (headerFill)" : "สีพื้น (headerFill · " + fillTargets.length + " ชิ้น)",
+        value: fills.value,
+        mixed: fills.mixed,
+        previewHex: HEADER_FILL_DEFAULT[String(fillTargets[0].type)] || "#ffffff",
+        tokens: [["$branding.sectionHeaderBackground", "Branding"], ["", "Default"]],
+        onChange: (v) => editTargets(fillTargets, (t) => {
+          t.chrome = t.chrome || {};
+          if (v) t.chrome.headerFill = v;
+          else delete t.chrome.headerFill;
+        }, false),
+      }));
     }
 
-    renderBoxFields(insp, el);
+    if (multi) {
+      look.appendChild(mixedNumber(
+        "fontSize (pt)",
+        targets.map((t) => (t.chrome && t.chrome.fontSize != null ? Number(t.chrome.fontSize) : null)),
+        { step: "0.5", min: "4" },
+        (v) => editTargets(targets, (t) => {
+          t.chrome = t.chrome || {};
+          t.chrome.fontSize = v;
+        }, false)));
+    }
+
+    // ── Content (type-specific) ────────────────────────────
+    if (!multi) {
+      const typeBody = kit ? kit.section(insp, "content:" + el.type, "Content · " + el.type, true) : insp;
+      if (el.type === "config-table") renderTableInspector(typeBody, el);
+      if (el.type === "data-grid") renderDataGridInspector(typeBody, el);
+      if (el.type === "header") renderHeaderInspector(typeBody, el);
+      if (el.type === "box-text") renderBoxTextInspector(typeBody, el);
+      if (el.type === "field-row") renderFieldRowInspector(typeBody, el);
+      if (el.type === "narrative") renderNarrativeInspector(typeBody, el);
+      if (el.type === "page-of") renderPageOfInspector(typeBody, el);
+      if (!typeBody.childNodes.length && typeBody.parentNode && typeBody.parentNode.parentNode === insp)
+        insp.removeChild(typeBody.parentNode);
+    } else {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "รายละเอียดเฉพาะชนิด (คอลัมน์ / ข้อความ / binding) แก้ได้เมื่อเลือกชิ้นเดียว";
+      insp.appendChild(note);
+    }
+
+    // ── Size ───────────────────────────────────────────────
+    const size = kit ? kit.section(insp, "size", "Size · ขนาด (mm)", !multi) : insp;
+    if (!multi) {
+      renderBoxFields(size, el);
+    } else {
+      size.appendChild(mixedNumber(
+        "box.hMm",
+        targets.map((t) => (t.box ? Number(t.box.hMm) || 0 : 0)),
+        { step: "0.5", min: String(MIN_BOX_TEXT_H) },
+        (v) => editTargets(targets, (t) => {
+          t.box = t.box || {};
+          t.box.hMm = Math.max(minHeightForElement(t), v);
+        })));
+    }
   }
 
   function resolveBoxText(el, data) {
@@ -6816,6 +6930,7 @@
     saveHeaderPresetFromElement,
     saveTablePresetFromElement,
     deleteElement,
+    deleteElements,
     loadCatalogExtras,
   };
 
