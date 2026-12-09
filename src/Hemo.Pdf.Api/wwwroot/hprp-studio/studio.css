@@ -2042,3 +2042,19 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
   border-radius: 6px;
   color: var(--muted);
 }
+
+/* ── Phase 6 snapping guides ──────────────────────────────────────── */
+.designer-sheet .snap-guide { position: absolute; pointer-events: none; z-index: 40; }
+.designer-sheet .snap-guide-v { top: 0; bottom: 0; width: 0; border-left: 1px solid #ff3b8d; }
+.designer-sheet .snap-guide-h { left: 0; right: 0; height: 0; border-top: 1px solid #ff3b8d; }
+.designer-sheet .snap-badge {
+  position: absolute;
+  z-index: 41;
+  pointer-events: none;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ff3b8d;
+  color: #fff;
+  font: 600 10px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+}

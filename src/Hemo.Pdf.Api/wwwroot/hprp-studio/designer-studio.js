@@ -3891,6 +3891,70 @@
     reflowElements();
   }
 
+  /** Phase 6 snap: widths that land the right edge on another block's edge / page fractions, or match a width. */
+  function widthSnapTargets(target, contentW) {
+    const x0 = Number(target.box && target.box.xMm) || 0;
+    const edges = [contentW, contentW / 2, contentW / 3, (contentW * 2) / 3, contentW / 4, (contentW * 3) / 4];
+    const widths = [];
+    (stateRef.draft.layout.elements || []).forEach((e) => {
+      if (e === target || e.hidden || !e.box) return;
+      const w = Number(e.box.wMm) || 0;
+      if (w > 0) {
+        edges.push((Number(e.box.xMm) || 0) + w);
+        widths.push(w);
+      }
+    });
+    return edges.map((x) => x - x0).filter((w) => w >= MIN_BLOCK_W).concat(widths);
+  }
+
+  /** Phase 6 snap: heights of blocks in the same row (or the same column stack). */
+  function heightSnapTargets(el) {
+    const loc = findElementLocation(el.id);
+    const out = [];
+    if (loc && loc.parent && isGroup(loc.parent)) {
+      loc.list.forEach((c) => { if (c !== el && !c.hidden && c.box) out.push(Number(c.box.hMm) || 0); });
+      return out;
+    }
+    const band = resolveBand(el);
+    const y = Number(el.box && el.box.yMm) || 0;
+    (stateRef.draft.layout.elements || []).forEach((e) => {
+      if (e === el || e.hidden || !e.box || resolveBand(e) !== band) return;
+      if (Math.abs((Number(e.box.yMm) || 0) - y) < 0.01) out.push(Number(e.box.hMm) || 0);
+    });
+    return out;
+  }
+
+  /** Live size badge + snap guide lines while resizing (removed by the next full render). */
+  function drawResizeGuides(el, snappedW, snappedH) {
+    const node = document.querySelector('.designer-element[data-element-id="' + el.id + '"]');
+    if (!node || !node.parentNode) return;
+    const sheet = node.parentNode;
+    const left = parseFloat(node.style.left) || 0;
+    const top = parseFloat(node.style.top) || 0;
+    const w = parseFloat(node.style.width) || 0;
+    const h = parseFloat(node.style.height) || 0;
+    if (snappedW) {
+      const g = document.createElement("div");
+      g.className = "snap-guide snap-guide-v";
+      g.style.left = (left + w) + "px";
+      sheet.appendChild(g);
+    }
+    if (snappedH) {
+      const g = document.createElement("div");
+      g.className = "snap-guide snap-guide-h";
+      g.style.top = (top + h) + "px";
+      sheet.appendChild(g);
+    }
+    const loc = findElementLocation(el.id);
+    const wt = loc && loc.parent && isGroup(loc.parent) ? loc.parent : el;
+    const badge = document.createElement("div");
+    badge.className = "snap-badge";
+    badge.textContent = (Number(wt.box.wMm) || 0).toFixed(1) + " × " + (Number(el.box.hMm) || 0).toFixed(1) + " mm";
+    badge.style.left = (left + w + 4) + "px";
+    badge.style.top = (top + h + 4) + "px";
+    sheet.appendChild(badge);
+  }
+
   function startResizeDrag(e, el, dir, metrics) {
     if (canvasTools) canvasTools.pushHistory();
     const startX = e.clientX;
@@ -3928,9 +3992,21 @@
     function onMove(ev) {
       const dx = (ev.clientX - startX) / metrics.scale;
       const dy = (ev.clientY - startY) / metrics.scale;
+      // Phase 6 snapping: 0.5 mm grid + edges / widths / row heights of other blocks (6 px). Alt = free.
+      const kit = global.DesignerInspectorKit;
+      const snapOn = !!kit && !ev.altKey;
+      const thr = 6 / metrics.scale;
+      let snappedW = false;
+      let snappedH = false;
+      let rawW = startWidthTarget + dx;
+      if (snapOn && (dir === "e" || dir === "se")) {
+        const r = kit.snap(rawW, widthSnapTargets(widthTarget, contentW), thr, 0.5);
+        rawW = r.value;
+        snappedW = r.target != null;
+      }
       if (dir === "e" || dir === "se") {
         if (pairSibling) {
-          let nextW = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, startWidthTarget + dx));
+          let nextW = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, rawW));
           let sibW = pairTotal - nextW;
           if (sibW < MIN_BLOCK_W) {
             sibW = MIN_BLOCK_W;
@@ -3941,16 +4017,23 @@
           pairSibling.box.wMm = sibW;
           pairSibling.manualWidth = true;
         } else {
-          widthTarget.box.wMm = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, startWidthTarget + dx));
+          widthTarget.box.wMm = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, rawW));
           widthTarget.manualWidth = true;
         }
       }
       if (dir === "s" || dir === "se") {
-        el.box.hMm = Math.max(minHeightForElement(el), startH + dy);
+        let rawH = startH + dy;
+        if (snapOn) {
+          const r = kit.snap(rawH, heightSnapTargets(el), thr, 0.5);
+          rawH = r.value;
+          snappedH = r.target != null;
+        }
+        el.box.hMm = Math.max(minHeightForElement(el), rawH);
       }
       reflowElements();
       renderCanvas();
       selectedElementId = el.id;
+      drawResizeGuides(el, snappedW, snappedH);
     }
     function onUp() {
       document.removeEventListener("pointermove", onMove);
