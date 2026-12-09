@@ -67,9 +67,11 @@
   }
 
   function packColumnGroup(group, widthMm, gaps, scale) {
-    const kids = (group.children || []).slice(0, MAX_GROUP_CHILDREN);
-    group.children = kids;
+    const all = (group.children || []).slice(0, MAX_GROUP_CHILDREN);
+    group.children = all;
     group.direction = group.direction || "column";
+    // Phase 6: hidden children (Layers eye) keep their box but take no space — same as PDF DropHidden.
+    const kids = all.filter((k) => !k.hidden);
     if (!kids.length) {
       group.box = group.box || {};
       group.box.wMm = widthMm;
@@ -107,7 +109,7 @@
     if (isGroup(e)) {
       const gx = originX + (Number(e.box.xMm) || 0);
       const gy = originY + (Number(e.box.yMm) || 0);
-      const kids = e.children || [];
+      const kids = (e.children || []).filter((k) => !k.hidden);
       kids.forEach((child, idx) => {
         items.push({
           kind: "element",
@@ -392,6 +394,10 @@
 
   function shouldIncludeInFlow(el, data) {
     if (!el) return false;
+    // Phase 6 Layers: hidden never prints (HprpDesignerOmit); a group whose children are all hidden drops too.
+    if (el.hidden) return false;
+    if (isGroup(el) && Array.isArray(el.children) && el.children.length && el.children.every((k) => k.hidden))
+      return false;
     if (data == null) return true;
     const omitPath = el.omitWhenEmpty != null ? String(el.omitWhenEmpty).trim() : "";
     if (omitPath) return pathIsTruthy(data, omitPath);
@@ -1947,6 +1953,7 @@
           wrap.classList.add("outside-margin");
         }
         if (!borderOn(el.chrome)) wrap.classList.add("no-border");
+        if (el.locked) wrap.classList.add("locked");
         // Page-absolute coordinates
         wrap.style.left = item.xMm * scale + "px";
         wrap.style.top = item.yMm * scale + "px";
@@ -1986,6 +1993,8 @@
           }
           // Sync inspector immediately — startMoveDrag only re-renders after a real drag.
           renderInspector();
+          renderLayers();
+          if (el.locked) return; // Layers lock: select only, no drag
           startMoveDrag(e, el, wrap, sheet, m);
         });
 
@@ -2003,7 +2012,14 @@
           e.stopPropagation();
           deleteElement(el.id);
         });
-        toolbar.appendChild(delBtn);
+        if (!el.locked) toolbar.appendChild(delBtn);
+        else {
+          const lockTag = document.createElement("span");
+          lockTag.className = "el-lock";
+          lockTag.textContent = "🔒";
+          lockTag.title = "ล็อกอยู่ — ปลดที่ Layers";
+          toolbar.appendChild(lockTag);
+        }
         wrap.appendChild(toolbar);
 
         const body = document.createElement("div");
@@ -2071,7 +2087,7 @@
         }
         wrap.appendChild(body);
 
-        ["e", "s", "se"].forEach((dir) => {
+        (el.locked ? [] : ["e", "s", "se"]).forEach((dir) => {
           const h = document.createElement("div");
           h.className = "resize-handle rh-" + dir;
           h.dataset.dir = dir;
@@ -4438,6 +4454,25 @@
     renderInspectorPanel();
     const kit = global.DesignerInspectorKit;
     if (kit && elsRef && elsRef.inspector) kit.enhanceNumbers(elsRef.inspector);
+    applyInspectorLock();
+  }
+
+  /** Phase 6 Layers lock: the inspector of a locked element is read-only (unlock button on top). */
+  function applyInspectorLock() {
+    const insp = elsRef && elsRef.inspector;
+    const el = selectedElement();
+    if (!insp || !el || !el.locked || stateRef.selectedKey || selectedElementIds.size > 1) return;
+    insp.querySelectorAll("input, select, textarea, button").forEach((n) => { n.disabled = true; });
+    const note = document.createElement("div");
+    note.className = "insp-locked";
+    note.setAttribute("role", "note");
+    note.textContent = "🔒 ล็อกอยู่ (Layers) — แก้/ลาก/ลบไม่ได้ ";
+    const unlock = document.createElement("button");
+    unlock.type = "button";
+    unlock.textContent = "ปลดล็อก";
+    unlock.addEventListener("click", () => setLayerFlag(el.id, "locked", false));
+    note.appendChild(unlock);
+    insp.insertBefore(note, insp.firstChild);
   }
 
   function renderInspectorPanel() {
@@ -6985,6 +7020,199 @@
     syncBodyClass();
     renderCanvas();
     renderInspector();
+    renderLayers();
+  }
+
+  /** Phase 6: hidden (never printed) / locked (Studio-only) flags from the Layers panel. */
+  function setLayerFlag(id, flag, on) {
+    const el = findElementById(id);
+    if (!el) return;
+    if (canvasTools) canvasTools.pushHistory();
+    if (on) el[flag] = true;
+    else delete el[flag];
+    reflowElements();
+    renderAll();
+    if (setStatusRef) {
+      const what = flag === "hidden" ? (on ? "ซ่อน (ไม่พิมพ์)" : "แสดง") : (on ? "ล็อก" : "ปลดล็อก");
+      setStatusRef(id + " · " + what, "ok");
+    }
+  }
+
+  function layerLabel(el) {
+    let text = "";
+    if (typeof el.text === "string") text = el.text;
+    else if (Array.isArray(el.items) && el.items[0]) text = String(el.items[0].text || el.items[0].bind || "");
+    else if (Array.isArray(el.segments) && el.segments[0]) text = String(el.segments[0].label || el.segments[0].bind || "");
+    text = text.replace(/\s+/g, " ").trim();
+    if (text.length > 28) text = text.slice(0, 27) + "…";
+    return text;
+  }
+
+  /**
+   * Phase 6 Layers panel (Figma-like): every element by band in flow order, groups expanded.
+   * Click select (Shift add) · eye = hidden · lock = locked · keyboard: ↑/↓ focus, Enter select,
+   * Alt+↑/↓ move, H hide, L lock, Delete remove.
+   */
+  function renderLayers() {
+    const host = document.getElementById("layersPanel");
+    if (!host) return;
+    if (!isStudioCanvas() || !isDesignerPackage() || isCSharpHemosheet()) {
+      host.innerHTML = "";
+      host.classList.add("hidden");
+      return;
+    }
+    host.classList.remove("hidden");
+    const focusedId = host.contains(document.activeElement) && document.activeElement.dataset
+      ? document.activeElement.dataset.layerId
+      : null;
+    ensureElements();
+    const els = stateRef.draft.layout.elements || [];
+    host.innerHTML = "";
+    host.setAttribute("aria-label", "Layers");
+
+    const head = document.createElement("div");
+    head.className = "layers-head";
+    head.innerHTML = "<strong>Layers</strong> <span class=\"muted\">" + flattenElementIds(els).length + " · 👁 ซ่อน = ไม่พิมพ์ · 🔒 ล็อกในสตูดิโอ</span>";
+    host.appendChild(head);
+
+    const tree = document.createElement("div");
+    tree.className = "layers-tree";
+    tree.setAttribute("role", "tree");
+    tree.setAttribute("aria-label", "Layers");
+    tree.setAttribute("aria-multiselectable", "true");
+    host.appendChild(tree);
+
+    const rows = [];
+    function addRow(el, level) {
+      const row = document.createElement("div");
+      const selected = isElementSelected(el.id);
+      row.className = "layer-row" + (selected ? " selected" : "") + (el.hidden ? " is-hidden" : "") + (el.locked ? " is-locked" : "");
+      row.setAttribute("role", "treeitem");
+      row.setAttribute("aria-level", String(level));
+      row.setAttribute("aria-selected", selected ? "true" : "false");
+      if (isGroup(el)) row.setAttribute("aria-expanded", "true");
+      row.dataset.layerId = el.id;
+      row.tabIndex = -1;
+      row.style.paddingLeft = (6 + (level - 1) * 14) + "px";
+
+      const eye = document.createElement("button");
+      eye.type = "button";
+      eye.className = "layer-flag layer-eye";
+      eye.textContent = el.hidden ? "◌" : "👁";
+      eye.title = el.hidden ? "แสดง (พิมพ์)" : "ซ่อน (ไม่พิมพ์)";
+      eye.setAttribute("aria-label", (el.hidden ? "Show " : "Hide ") + el.id);
+      eye.setAttribute("aria-pressed", el.hidden ? "true" : "false");
+      eye.tabIndex = -1;
+      eye.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setLayerFlag(el.id, "hidden", !el.hidden);
+      });
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "layer-flag layer-lock";
+      lock.textContent = el.locked ? "🔒" : "🔓";
+      lock.title = el.locked ? "ปลดล็อก" : "ล็อก (กันลาก/แก้/ลบในสตูดิโอ)";
+      lock.setAttribute("aria-label", (el.locked ? "Unlock " : "Lock ") + el.id);
+      lock.setAttribute("aria-pressed", el.locked ? "true" : "false");
+      lock.tabIndex = -1;
+      lock.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setLayerFlag(el.id, "locked", !el.locked);
+      });
+
+      const name = document.createElement("span");
+      name.className = "layer-name";
+      const label = layerLabel(el);
+      name.innerHTML = "<span class=\"layer-type\">" + escapeHtml(el.type) + "</span> " + escapeHtml(el.id)
+        + (label ? " <span class=\"muted\">" + escapeHtml(label) + "</span>" : "");
+
+      row.appendChild(eye);
+      row.appendChild(lock);
+      row.appendChild(name);
+      row.addEventListener("click", (e) => {
+        stateRef.selectedKey = null;
+        if (e.shiftKey) toggleAdditiveSelection(el.id);
+        else setSingleSelection(el.id);
+        renderAll();
+        const again = host.querySelector('[data-layer-id="' + el.id + '"]');
+        if (again) again.focus({ preventScroll: true });
+        const node = document.querySelector('.designer-element[data-element-id="' + el.id + '"], .designer-group-frame[data-element-id="' + el.id + '"]');
+        if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+      tree.appendChild(row);
+      rows.push(row);
+      if (isGroup(el)) (el.children || []).forEach((c) => addRow(c, level + 1));
+    }
+
+    BANDS.forEach((band) => {
+      const inBand = els.filter((e) => resolveBand(e) === band);
+      if (!inBand.length) return;
+      const bh = document.createElement("div");
+      bh.className = "layers-band";
+      bh.setAttribute("role", "presentation");
+      bh.textContent = band;
+      tree.appendChild(bh);
+      inBand.forEach((e) => addRow(e, 1));
+    });
+
+    // Roving tabindex: one row in the tab order (focused → selected → first).
+    const tabRow = rows.find((r) => r.dataset.layerId === focusedId)
+      || rows.find((r) => r.classList.contains("selected"))
+      || rows[0];
+    if (tabRow) tabRow.tabIndex = 0;
+    if (focusedId) {
+      const f = rows.find((r) => r.dataset.layerId === focusedId);
+      if (f) f.focus({ preventScroll: true });
+    }
+
+    tree.addEventListener("keydown", (e) => {
+      const row = e.target.closest && e.target.closest(".layer-row");
+      if (!row) return;
+      const i = rows.indexOf(row);
+      const id = row.dataset.layerId;
+      const el = findElementById(id);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (e.altKey) {
+          if (el && el.locked) return;
+          moveElementInList(id, e.key === "ArrowUp" ? -1 : 1);
+          const again = document.querySelector('#layersPanel [data-layer-id="' + id + '"]');
+          if (again) again.focus();
+          return;
+        }
+        const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+        if (next) {
+          rows.forEach((r) => { r.tabIndex = -1; });
+          next.tabIndex = 0;
+          next.focus();
+        }
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        row.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: e.shiftKey }));
+        return;
+      }
+      if (!el || e.ctrlKey || e.metaKey) return;
+      if (e.key === "h" || e.key === "H") {
+        e.preventDefault();
+        setLayerFlag(id, "hidden", !el.hidden);
+      } else if (e.key === "l" || e.key === "L") {
+        e.preventDefault();
+        setLayerFlag(id, "locked", !el.locked);
+      } else if (e.key === "Delete") {
+        e.preventDefault();
+        if (el.locked) {
+          if (setStatusRef) setStatusRef("ชิ้นนี้ถูกล็อก — ปลดล็อกก่อนลบ", "err");
+          return;
+        }
+        deleteElement(id);
+      } else {
+        return;
+      }
+      const again = document.querySelector('#layersPanel [data-layer-id="' + id + '"]');
+      if (again) again.focus();
+    });
   }
 
   async function onPackageOpened() {
@@ -7064,6 +7292,8 @@
     saveTablePresetFromElement,
     deleteElement,
     deleteElements,
+    renderLayers,
+    setLayerFlag,
     loadCatalogExtras,
   };
 
