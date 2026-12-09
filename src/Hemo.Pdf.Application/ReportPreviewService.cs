@@ -96,18 +96,19 @@ public sealed class ReportPreviewService : IReportPreviewService
         if (!Enum.TryParse(layoutProfileName, ignoreCase: true, out HemosheetLayoutProfile profile))
             profile = HemosheetLayoutProfile.Default;
 
-        return ClinicalReportLayoutResolver.UsesDenseForm(
+        var manifest = _templates.TryGetCached(
+            request.TenantCode,
             request.ReportTemplateId,
-            profile,
-            _templates.TryGetCached(
+            HemosheetVariantResolver.Resolve(
+                _templates,
                 request.TenantCode,
                 request.ReportTemplateId,
-                HemosheetVariantResolver.Resolve(
-                    _templates,
-                    request.TenantCode,
-                    request.ReportTemplateId,
-                    profile,
-                    HemosheetLayoutProfileReader.ReadPdfLayoutVariant(request.Data)))?.Manifest);
+                profile,
+                HemosheetLayoutProfileReader.ReadPdfLayoutVariant(request.Data)))?.Manifest;
+
+        // Designer variants (incl. rama-designer on the Rama block planner) have no DOM mirror.
+        return ClinicalReportLayoutResolver.UsesDenseForm(request.ReportTemplateId, profile, manifest)
+            || HprpLayoutModes.IsDesigner(manifest);
     }
 
     private static ReportDocument BuildHemosheetFormPdfModeDocument(GeneratePdfRequest request, string layoutProfile)

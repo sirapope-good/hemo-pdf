@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Hprp.Table;
 
 namespace Hemo.Pdf.Core.Hprp.Library;
@@ -94,12 +95,15 @@ public static class HprpReferenceValidator
     /// <summary>
     /// Phase 5: clinical-03 designer variants (layoutKind DefaultForm / ThaiUrForm) print the C#
     /// hemosheet sections as dense widgets (<c>hemosheet-default.*</c>, <c>hemosheet-thaiur.*</c>).
+    /// The Rama variant (layoutKind UniquePlanner on clinical-03) uses <c>hemosheet-rama.*</c>.
     /// </summary>
     private static bool IsHemosheetFormPackage(HprpPackage package)
     {
         var kind = package.Manifest.LayoutKind?.Trim();
         return string.Equals(kind, "DefaultForm", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(kind, "ThaiUrForm", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(kind, "ThaiUrForm", StringComparison.OrdinalIgnoreCase)
+            || (string.Equals(kind, "UniquePlanner", StringComparison.OrdinalIgnoreCase)
+                && ClinicalReportCatalog.IsHemodialysisRecord(package.Manifest.Id));
     }
 
     private static void CheckDenseWidgets(

@@ -46,5 +46,13 @@ public abstract class BaseReportComposer<TViewModel> : ILayoutComposer
 
     protected abstract void ComposeContent(IContainer container, TViewModel viewModel, PdfReportContext context);
 
+    /// <summary>The report header this composer prints in its header slot (for designer bands).</summary>
+    protected void ComposeReportHeader(IContainer container, TViewModel viewModel, PdfReportContext context) =>
+        _headerResolver.Resolve(context).Compose(container, viewModel!, context);
+
+    /// <summary>The report footer this composer prints in its footer slot (for designer bands).</summary>
+    protected void ComposeReportFooter(IContainer container, TViewModel viewModel, PdfReportContext context) =>
+        _footerResolver.Resolve(context).Compose(container, viewModel!, context);
+
     protected virtual void PrepareContext(PdfReportContext context, TViewModel viewModel) { }
 }

@@ -1,0 +1,332 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margin": {
+      "top": 2,
+      "right": 4,
+      "bottom": 2,
+      "left": 4
+    },
+    "spacingMode": "custom",
+    "spacingMm": 2,
+    "spacingBelowMm": 2,
+    "spacingBesideMm": 0,
+    "border": "none"
+  },
+  "elements": [
+    {
+      "id": "ra-page-header",
+      "type": "dense",
+      "band": "header",
+      "widget": "hemosheet-rama.page-header",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 20
+      }
+    },
+    {
+      "id": "ra-sub-header-bar",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.sub-header-bar",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 22,
+        "wMm": 202,
+        "hMm": 6
+      }
+    },
+    {
+      "id": "ra-patient",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.patient",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 30,
+        "wMm": 202,
+        "hMm": 18
+      }
+    },
+    {
+      "id": "ra-session-meta",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.session-meta",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 50,
+        "wMm": 202,
+        "hMm": 10
+      }
+    },
+    {
+      "id": "ra-predialysis",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.predialysis",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 62,
+        "wMm": 202,
+        "hMm": 16
+      }
+    },
+    {
+      "id": "ra-vascular-access",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.vascular-access",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 80,
+        "wMm": 202,
+        "hMm": 14
+      }
+    },
+    {
+      "id": "ra-assessment-pre-re",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.assessment-pre-re",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 96,
+        "wMm": 202,
+        "hMm": 16
+      }
+    },
+    {
+      "id": "ra-assessment-post",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.assessment-post",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 114,
+        "wMm": 202,
+        "hMm": 12
+      }
+    },
+    {
+      "id": "ra-nursing-care-plan",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.nursing-care-plan",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 128,
+        "wMm": 202,
+        "hMm": 12
+      }
+    },
+    {
+      "id": "ra-assessment-other",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.assessment-other",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 142,
+        "wMm": 202,
+        "hMm": 12
+      }
+    },
+    {
+      "id": "ra-labs",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.labs",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 156,
+        "wMm": 202,
+        "hMm": 14
+      }
+    },
+    {
+      "id": "ra-dialysis",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.dialysis-records",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 172,
+        "wMm": 202,
+        "hMm": 60
+      },
+      "columnHeaders": [
+        "เวลา",
+        "BP",
+        "HR",
+        "RR",
+        "BFR",
+        "VP",
+        "TMP",
+        "DC",
+        "NSS",
+        "UF Rate",
+        "Total",
+        "หมายเหตุ"
+      ]
+    },
+    {
+      "id": "ra-uf-summary",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.uf-summary",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 234,
+        "wMm": 202,
+        "hMm": 8
+      }
+    },
+    {
+      "id": "ra-nurse-records",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.nurse-records",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 244,
+        "wMm": 202,
+        "hMm": 20
+      }
+    },
+    {
+      "id": "ra-doctor-records",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.doctor-records",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 266,
+        "wMm": 202,
+        "hMm": 16
+      }
+    },
+    {
+      "id": "ra-medicine-records",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.medicine-records",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 284,
+        "wMm": 202,
+        "hMm": 16
+      }
+    },
+    {
+      "id": "ra-progress-notes",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.progress-notes",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 302,
+        "wMm": 202,
+        "hMm": 16
+      }
+    },
+    {
+      "id": "ra-footer-checklists",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.footer-checklists",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 320,
+        "wMm": 202,
+        "hMm": 12
+      }
+    },
+    {
+      "id": "ra-pre-post-hd-notes",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.pre-post-hd-notes",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 334,
+        "wMm": 202,
+        "hMm": 12
+      }
+    },
+    {
+      "id": "ra-post-vitals",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.post-vitals",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 348,
+        "wMm": 202,
+        "hMm": 8
+      }
+    },
+    {
+      "id": "ra-avf-assessment",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.avf-assessment",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 358,
+        "wMm": 202,
+        "hMm": 10
+      }
+    },
+    {
+      "id": "ra-consent",
+      "type": "dense",
+      "band": "content",
+      "widget": "hemosheet-rama.consent",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 370,
+        "wMm": 202,
+        "hMm": 24
+      }
+    },
+    {
+      "id": "ra-page-footer",
+      "type": "dense",
+      "band": "footer",
+      "widget": "hemosheet-rama.page-footer",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 287,
+        "wMm": 202,
+        "hMm": 6
+      }
+    }
+  ]
+}

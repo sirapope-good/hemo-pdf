@@ -2829,7 +2829,8 @@
     if (widget === "clinical.prescription-columns")
       return renderPrescriptionColumnsHtml(el, data, scale, packLabels);
 
-    if (widget.indexOf("hemosheet-default.") === 0 || widget.indexOf("hemosheet-thaiur.") === 0)
+    if (widget.indexOf("hemosheet-default.") === 0 || widget.indexOf("hemosheet-thaiur.") === 0
+      || widget.indexOf("hemosheet-rama.") === 0)
       return renderHemosheetSectionBlockHtml(el, widget, boxHeightMm);
 
     const root = document.createElement("div");
@@ -2838,7 +2839,7 @@
     return root;
   }
 
-  /** Phase 5 (S9): clinical-03 default-designer / thaiur-designer sections — labeled blocks at the printed height. */
+  /** Phase 5 (S9): clinical-03 default-designer / thaiur-designer / rama-designer sections — labeled blocks at the printed height. */
   const HEMOSHEET_SECTION_LABELS = {
     "hemosheet-default.header": "Header — โลโก้ · ชื่อรายงาน · ข้อมูลผู้ป่วย",
     "hemosheet-default.top-band": "Assessment · Volume · Hemodialysis Prescription · Anticoagulant",
@@ -2851,6 +2852,30 @@
     "hemosheet-thaiur.nursing-plan": "Nursing diagnosis / intervention / evaluation",
     "hemosheet-thaiur.dialysis": "Dialysis table — เวลา / BP / MAP / … (แถวขยายตามพื้นที่ที่เหลือ)",
     "hemosheet-thaiur.footer": "Fluid summary · Checks · Nephrologist · Nurse notes · Post vital",
+    // HEM-1074 Rama variant (rama-designer): Rama block-planner sections.
+    "hemosheet-rama.page-header": "Header (RAMA) — โลโก้ · ชื่อรายงาน (ซ้ำทุกหน้า)",
+    "hemosheet-rama.sub-header-bar": "Diagnosis · Allergy (เมื่อมีข้อมูล)",
+    "hemosheet-rama.patient": "ข้อมูลผู้ป่วย",
+    "hemosheet-rama.session-meta": "Session — วันที่ · รอบ · เครื่อง",
+    "hemosheet-rama.predialysis": "Pre-dialysis · Prescription",
+    "hemosheet-rama.vascular-access": "Vascular access — AV fistula / Perm cath",
+    "hemosheet-rama.assessment-pre-re": "Assessment (pre / re)",
+    "hemosheet-rama.assessment-post": "Assessment (post)",
+    "hemosheet-rama.nursing-care-plan": "Nursing care plan",
+    "hemosheet-rama.assessment-other": "Assessment (other)",
+    "hemosheet-rama.labs": "Lab",
+    "hemosheet-rama.dialysis-records": "Dialysis table — เวลา / BP / HR / … (columnHeaders = column keys)",
+    "hemosheet-rama.uf-summary": "UF summary",
+    "hemosheet-rama.nurse-records": "Nurse records",
+    "hemosheet-rama.doctor-records": "Doctor records",
+    "hemosheet-rama.medicine-records": "Medicine records",
+    "hemosheet-rama.progress-notes": "Progress note",
+    "hemosheet-rama.footer-checklists": "Post / medication checklists",
+    "hemosheet-rama.pre-post-hd-notes": "Pre / Post HD notes",
+    "hemosheet-rama.post-vitals": "Post vital signs",
+    "hemosheet-rama.avf-assessment": "AVF assessment",
+    "hemosheet-rama.consent": "Consent — ลายเซ็นผู้ป่วย / แพทย์ (RAMA)",
+    "hemosheet-rama.page-footer": "Footer (RAMA) — ซ้ำทุกหน้า",
   };
 
   function renderHemosheetSectionBlockHtml(el, widget, boxHeightMm) {

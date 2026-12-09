@@ -8,7 +8,10 @@ using Hemo.Pdf.Layouts.Base;
 using Hemo.Pdf.Layouts.Clinical;
 using Hemo.Pdf.Layouts.Hemosheet;
 using Hemo.Pdf.Layouts.Hprp;
+using Hemo.Pdf.Core.Hprp.Table;
+using Hemo.Pdf.Layouts.Designer;
 using Hemo.Pdf.Layouts.Template04_Hemosheet.Default;
+using Hemo.Pdf.Layouts.Template04_Hemosheet.Rama;
 using Hemo.Pdf.Layouts.Template04_Hemosheet.ThaiUr;
 using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Abstractions;
@@ -89,6 +92,11 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
                 : _defaultForm.ComposeDesignerPage(viewModel, context, package, CanvasVm);
         }
 
+        // HEM-1074 Rama variant: rama-designer — the Rama planner sections placed by the designer
+        // layout (hemosheet-rama.* widgets); the C# rama variant keeps the block planner below.
+        if (kind == ClinicalLayoutKind.UniquePlanner && RamaHemosheetDesigner.IsRamaDesignerPackage(package))
+            return ComposeRamaDesigner(viewModel, context, package!);
+
         // ThaiUr → purple dense form; Default → CICM dense form; Rama → block planner.
         if (kind is ClinicalLayoutKind.ThaiUrForm or ClinicalLayoutKind.DefaultForm)
         {
@@ -111,6 +119,80 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
         }
 
         return base.Compose(dataModel, context);
+    }
+
+    /// <summary>
+    /// rama-designer: header / content / footer bands from the designer elements. Rama widgets
+    /// print their planner sections (same renderers, same block spacing as the C# variant);
+    /// <c>hemosheet-rama.page-header</c> / <c>.page-footer</c> print the report header / footer;
+    /// any other designer element sits in the flow at its box height.
+    /// </summary>
+    private QuestLayout ComposeRamaDesigner(
+        HemosheetReportViewModel viewModel,
+        PdfReportContext context,
+        HprpPackage package)
+    {
+        var data = context.Data is System.Text.Json.JsonElement je ? je : (System.Text.Json.JsonElement?)null;
+        var page = HprpPageLayout.FromPackage(package, ReportPageFallback);
+        var header = new List<HprpDesignerElement>();
+        var content = new List<HprpDesignerElement>();
+        var footer = new List<HprpDesignerElement>();
+        foreach (var e in HprpDesignerOmit.FilterForFlow(package.Layout.Elements, data, viewModel))
+        {
+            var band = e.Band?.Trim().ToLowerInvariant();
+            if (band is HprpDesignerBands.SuperHeader or HprpDesignerBands.Header)
+                header.Add(e);
+            else if (band is HprpDesignerBands.Footer or HprpDesignerBands.SuperFooter)
+                footer.Add(e);
+            else
+                content.Add(e);
+        }
+
+        var canvas = new Lazy<DesignerCanvasViewModel>(() =>
+            DesignerCanvasViewModel.FromPackage(
+                package,
+                data,
+                package.GetLabels(package.Manifest.Language),
+                _presets?.LoadAll(),
+                _headerPresets?.LoadAll(),
+                boundModel: viewModel));
+
+        void Stack(IContainer c, IReadOnlyList<HprpDesignerElement> items, bool spaced) =>
+            c.Column(col =>
+            {
+                if (spaced)
+                    col.Spacing(PdfSectionMetrics.BlockSpacing);
+
+                foreach (var e in items)
+                {
+                    if (RamaHemosheetDesigner.IsPageHeader(e.Widget))
+                    {
+                        col.Item().Element(x => ComposeReportHeader(x, viewModel, context));
+                    }
+                    else if (RamaHemosheetDesigner.IsPageFooter(e.Widget))
+                    {
+                        col.Item().Element(x => ComposeReportFooter(x, viewModel, context));
+                    }
+                    else if (RamaHemosheetDesigner.Owns(e.Widget))
+                    {
+                        foreach (var plan in RamaHemosheetDesigner.PlansFor(e, viewModel))
+                            col.Item().Element(x => _renderers.ComposePdf(x, plan, viewModel, context));
+                    }
+                    else
+                    {
+                        IContainer box = col.Item().Height(Math.Max(1f, e.Box.HMm), Unit.Millimetre);
+                        if (e.ManualWidth && e.Box.WMm > 0)
+                            box = box.AlignLeft().Width(e.Box.WMm, Unit.Millimetre);
+                        box.Element(x => DesignerPageComposer.ComposeFlowElement(x, e, canvas.Value, context));
+                    }
+                }
+            });
+
+        return HprpQuestPages.Create(
+            page,
+            header: header.Count > 0 ? c => Stack(c, header, spaced: false) : null,
+            content: c => Stack(c, content, spaced: true),
+            footer: footer.Count > 0 ? c => Stack(c, footer, spaced: false) : null);
     }
 
     protected override void ComposeContent(
