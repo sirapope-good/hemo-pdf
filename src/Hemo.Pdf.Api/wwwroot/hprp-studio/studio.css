@@ -2072,3 +2072,15 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
 .designer-sheet img.pdf-overlay.stale { outline: 2px dashed #f59e0b; outline-offset: -2px; }
 #btnCanvasOverlay.active { border-color: var(--accent); color: var(--accent); }
 .canvas-overlay-opacity { width: 80px; vertical-align: middle; }
+
+/* ── Phase 6 a11y: visible keyboard focus ─────────────────────────── */
+.designer-element:focus { outline: none; }
+.designer-element:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#designerCanvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.inspector .insp-group > summary:focus-visible,
+.inspector button:focus-visible,
+.inspector input:focus-visible,
+.inspector select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) {
+  .inspector .insp-group > summary.insp-group-title::before { transition: none; }
+}

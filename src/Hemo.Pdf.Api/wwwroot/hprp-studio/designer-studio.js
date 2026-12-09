@@ -1745,7 +1745,12 @@
     if (!host || !isStudioCanvas()) return;
     ensureElements();
     reflowElements();
+    // a11y: keep keyboard focus on the canvas across the full re-render.
+    const hadFocus = !!(document.activeElement && host.contains(document.activeElement));
     host.innerHTML = "";
+    host.setAttribute("role", "listbox");
+    host.setAttribute("aria-multiselectable", "true");
+    host.setAttribute("aria-label", "Designer canvas — ลูกศรเลือก block, Shift+ลูกศรปรับขนาด, Alt+↑/↓ ย้าย, Delete ลบ, Esc ยกเลิก");
 
     if (isCSharpHemosheet()) {
       const note = document.createElement("div");
@@ -1962,6 +1967,24 @@
         wrap.dataset.elementId = el.id;
         wrap.dataset.index = String(index);
         wrap.dataset.band = resolveBand(el);
+        // a11y: each block is a selectable option; roving tabindex keeps one in the Tab order.
+        wrap.setAttribute("role", "option");
+        wrap.setAttribute("aria-selected", isElementSelected(el.id) ? "true" : "false");
+        wrap.setAttribute("aria-label",
+          el.type + " " + el.id + " · " + resolveBand(el)
+          + " · " + (Number(el.box && el.box.wMm) || 0).toFixed(1) + "×" + (Number(el.box && el.box.hMm) || 0).toFixed(1) + " mm"
+          + (el.locked ? " · locked" : ""));
+        wrap.tabIndex = el.id === selectedElementId ? 0 : -1;
+        wrap.addEventListener("keydown", (e) => {
+          if ((e.key === "Enter" || e.key === " ") && e.target === wrap) {
+            e.preventDefault();
+            stateRef.selectedKey = null;
+            if (e.shiftKey) toggleAdditiveSelection(el.id);
+            else setSingleSelection(el.id);
+            renderAll();
+            focusSelectedOnCanvas();
+          }
+        });
         if (item.groupId) wrap.dataset.groupId = item.groupId;
         if (groupSplitMm(item.groupId) > 0) wrap.classList.add("in-column-split");
 
@@ -1976,6 +1999,8 @@
           if (e.button !== 0) return;
           e.preventDefault();
           e.stopPropagation();
+          // pointerdown preventDefault skips the native focus — give keyboard focus to the block.
+          if (wrap.focus) wrap.focus({ preventScroll: true });
           stateRef.selectedKey = null;
           if (e.shiftKey) {
             toggleAdditiveSelection(el.id);
@@ -2007,6 +2032,8 @@
         delBtn.className = "el-del";
         delBtn.title = "ลบ widget";
         delBtn.textContent = "×";
+        delBtn.setAttribute("aria-label", "ลบ " + el.id);
+        delBtn.tabIndex = -1;
         delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
         delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -2090,6 +2117,7 @@
         (el.locked ? [] : ["e", "s", "se"]).forEach((dir) => {
           const h = document.createElement("div");
           h.className = "resize-handle rh-" + dir;
+          h.setAttribute("aria-hidden", "true");
           h.dataset.dir = dir;
           h.addEventListener("pointerdown", (e) => {
             e.preventDefault();
@@ -2107,6 +2135,17 @@
     }
 
     host.appendChild(stack);
+    if (hadFocus) focusSelectedOnCanvas(host);
+  }
+
+  /** a11y: focus the selected block (or the canvas itself) without scrolling. */
+  function focusSelectedOnCanvas(host) {
+    const h = host || document.getElementById("designerCanvas");
+    if (!h) return;
+    const node = selectedElementId
+      ? h.querySelector('.designer-element[data-element-id="' + selectedElementId + '"]')
+      : null;
+    (node || h).focus({ preventScroll: true });
   }
 
   // ── Phase 6: real-PDF overlay (POST /api/hprp/preview-image, one PNG per page) ──
@@ -4259,6 +4298,11 @@
     renderAll();
     const node = document.querySelector('.designer-element[data-element-id="' + order[next] + '"]');
     if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (node) node.focus({ preventScroll: true });
+    if (setStatusRef) {
+      const el = findElementById(order[next]);
+      if (el) setStatusRef((next + 1) + "/" + order.length + " · " + el.type + " " + el.id + (el.hidden ? " (ซ่อน)" : ""), "ok");
+    }
   }
 
   /**
