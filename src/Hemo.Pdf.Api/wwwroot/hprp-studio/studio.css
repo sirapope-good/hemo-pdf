@@ -1977,3 +1977,6 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
   color: var(--accent);
 }
 .inspector input::placeholder { color: var(--muted); font-style: italic; }
+.inspector label.insp-scrub { cursor: ew-resize; user-select: none; }
+.inspector label.insp-scrub input { cursor: text; }
+.inspector label.insp-scrub.scrubbing { color: var(--accent); }

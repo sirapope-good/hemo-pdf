@@ -3983,6 +3983,132 @@
     if (setStatusRef) setStatusRef("ลบ widget แล้ว", "ok");
   }
 
+  /** Phase 6: move one step earlier/later inside its own list (row order = flow order). */
+  function moveElementInList(id, delta) {
+    const loc = findElementLocation(id);
+    if (!loc) return false;
+    const to = loc.index + delta;
+    if (to < 0 || to >= loc.list.length) return false;
+    if (canvasTools) canvasTools.pushHistory();
+    const tmp = loc.list[to];
+    loc.list[to] = loc.list[loc.index];
+    loc.list[loc.index] = tmp;
+    if (loc.list[0] && String(loc.list[0].place || "").toLowerCase() === "beside") loc.list[0].place = "below";
+    reflowElements();
+    renderAll();
+    return true;
+  }
+
+  /** Phase 6: keyboard resize (Shift+arrows) for the selection, one undo step per key. */
+  function nudgeSelectionSize(dwMm, dhMm) {
+    const primary = selectedElement();
+    if (!primary) return;
+    const targets = inspectorTargets(primary).filter((t) => !t.locked);
+    if (!targets.length) return;
+    if (canvasTools) canvasTools.pushHistory();
+    const m = pageMetrics();
+    targets.forEach((t) => {
+      t.box = t.box || {};
+      if (dwMm) {
+        const loc = findElementLocation(t.id);
+        const wt = loc && loc.parent && isGroup(loc.parent) ? loc.parent : t;
+        wt.box = wt.box || {};
+        const maxW = maxWidthInRow(wt, m.contentW, m.margins, m.gaps, m.scale);
+        wt.box.wMm = Math.max(MIN_BLOCK_W, Math.min(maxW, (Number(wt.box.wMm) || MIN_BLOCK_W) + dwMm));
+        wt.manualWidth = true;
+      }
+      if (dhMm) {
+        t.box.hMm = Math.max(minHeightForElement(t), (Number(t.box.hMm) || 0) + dhMm);
+      }
+    });
+    reflowElements();
+    renderAll();
+    if (setStatusRef) {
+      setStatusRef(
+        primary.id + " · w " + (Number(primary.box.wMm) || 0).toFixed(1) + " mm · h " + (Number(primary.box.hMm) || 0).toFixed(1) + " mm",
+        "ok");
+    }
+  }
+
+  function selectAdjacentElement(delta) {
+    const order = flattenElementIds(stateRef.draft.layout.elements || []);
+    if (!order.length) return;
+    const cur = order.indexOf(selectedElementId);
+    const next = cur < 0 ? (delta > 0 ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, cur + delta));
+    stateRef.selectedKey = null;
+    setSingleSelection(order[next]);
+    renderAll();
+    const node = document.querySelector('.designer-element[data-element-id="' + order[next] + '"]');
+    if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  /**
+   * Phase 6 canvas keyboard (focus not in a form field):
+   *   ↑/↓/←/→ select prev/next · Alt+↑/↓ move earlier/later · Shift+arrows resize 1 mm
+   *   (Ctrl/⌘+Shift 5 mm, Alt+Shift 0.5 mm) · Delete remove · Esc deselect.
+   */
+  function onCanvasKeyDown(e) {
+    if (!isStudioCanvas() || !isDesignerPackage() || e.defaultPrevented) return;
+    const t = e.target;
+    const tag = (t && t.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    if (t && t.closest && (t.closest("#jsonPane") || t.closest(".layers-panel"))) return;
+    const pane = document.getElementById("designerStudioPane");
+    if (pane && pane.classList.contains("hidden")) return;
+    const hasSel = !!selectedElement();
+    const key = e.key;
+
+    if (key === "Escape" && hasSel) {
+      e.preventDefault();
+      clearElementSelection();
+      renderAll();
+      return;
+    }
+    if ((key === "Delete" || key === "Backspace") && hasSel && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const ids = getSelectedIdsInLayoutOrder();
+      const all = ids.length ? ids : [selectedElementId];
+      const deletable = all.filter((id) => { const el = findElementById(id); return el && !el.locked; });
+      if (!deletable.length) {
+        if (setStatusRef) setStatusRef("ชิ้นที่เลือกถูกล็อก (Layers) — ปลดล็อกก่อนลบ", "err");
+        return;
+      }
+      if (deletable.length > 1) deleteElements(deletable);
+      else deleteElement(deletable[0]);
+      return;
+    }
+    if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") return;
+    if (!hasSel) {
+      if (key === "ArrowDown" || key === "ArrowRight") {
+        const host = document.getElementById("designerCanvas");
+        if (host && host.contains(t)) {
+          e.preventDefault();
+          selectAdjacentElement(1);
+        }
+      }
+      return;
+    }
+    e.preventDefault();
+    const back = key === "ArrowUp" || key === "ArrowLeft";
+    if (e.shiftKey) {
+      const step = e.ctrlKey || e.metaKey ? 5 : e.altKey ? 0.5 : 1;
+      if (key === "ArrowLeft" || key === "ArrowRight") nudgeSelectionSize(back ? -step : step, 0);
+      else nudgeSelectionSize(0, back ? -step : step);
+      return;
+    }
+    if (e.altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+      const el = selectedElement();
+      if (el && el.locked) {
+        if (setStatusRef) setStatusRef("ชิ้นนี้ถูกล็อก (Layers)", "err");
+        return;
+      }
+      if (!moveElementInList(selectedElementId, back ? -1 : 1) && setStatusRef)
+        setStatusRef("อยู่ต้น/ท้ายรายการแล้ว", "ok");
+      return;
+    }
+    selectAdjacentElement(back ? -1 : 1);
+  }
+
   /** Phase 6: delete the whole multi-selection as one undo step. */
   function deleteElements(ids) {
     const list = (ids || []).filter((id) => findElementById(id));
@@ -4307,7 +4433,14 @@
     return lab;
   }
 
+  /** Rebuild the inspector, then add Figma-like number scrub / arrow nudge to every number field. */
   function renderInspector() {
+    renderInspectorPanel();
+    const kit = global.DesignerInspectorKit;
+    if (kit && elsRef && elsRef.inspector) kit.enhanceNumbers(elsRef.inspector);
+  }
+
+  function renderInspectorPanel() {
     const insp = elsRef.inspector;
     if (!insp || !isStudioCanvas()) return;
     insp.innerHTML = "";
@@ -6977,6 +7110,8 @@
       });
       canvasTools.wire();
     }
+
+    window.addEventListener("keydown", onCanvasKeyDown);
 
     const addBtn = document.getElementById("btnAddConfigTable");
     if (addBtn) addBtn.addEventListener("click", () => addConfigTable());
