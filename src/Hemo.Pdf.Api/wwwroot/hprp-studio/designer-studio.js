@@ -183,6 +183,8 @@
   let headerPresets = {};
   let fragmentPresets = {};
   let adapterSchema = null;
+  /** Review fix 3: fields derived from this report's sample (+ field descriptions), for the bind picker. */
+  let bindSchema = null;
   let sampleData = null;
   let dragState = null;
   let suppressClick = false;
@@ -1450,6 +1452,7 @@
     }
 
     const adapter = stateRef && stateRef.draft && stateRef.draft.manifest && stateRef.draft.manifest.dataAdapter;
+    adapterSchema = null;
     if (adapter) {
       try {
         adapterSchema = await apiRef(`/api/hprp/adapters/${encodeURIComponent(adapter)}/schema`);
@@ -1457,15 +1460,163 @@
         adapterSchema = null;
       }
     }
-    // Phase 3: Studio-created (DB-only) templates have no adapter schema file; use fields derived from their sample.
+    // Review fix 3 (was Phase 3, DB-only templates): every report gets the field list derived from its sample
+    // (file or DB) so the bind picker works for all reports, not only the four with an adapter schema file.
     const opened = stateRef && stateRef.selected;
-    if (!adapterSchema && opened && opened.id && String(opened.sourcePath || "").indexOf("db:") === 0) {
+    bindSchema = null;
+    if (opened && opened.id && String(opened.id).indexOf("__library__/") !== 0) {
+      const vq = opened.variant ? "?variant=" + encodeURIComponent(opened.variant) : "";
       try {
-        adapterSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema`);
+        bindSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema${vq}`);
       } catch (_) {
-        adapterSchema = null;
+        bindSchema = null;
       }
     }
+    refreshBindPathList();
+  }
+
+  // ── Review fix 3: bind picker (one <datalist> for every bind input; free typing still allowed) ──
+  const BIND_LIST_ID = "hprpBindPaths";
+
+  function normalizeBindPath(path) {
+    let p = String(path == null ? "" : path).trim();
+    if (!p) return "";
+    if (p === "$" || p.indexOf("$.") === 0) return p;
+    if (p.charAt(0) === "$") return p; // $branding.* and other tokens are not data paths
+    return "$." + p.replace(/^\.+/, "");
+  }
+
+  /** Non-table binds read one value: "rows[].x" (schema notation) is offered as the first row "rows[0].x". */
+  function pickerPath(path) {
+    return normalizeBindPath(path).replace(/\[\]/g, "[0]");
+  }
+
+  function lastSegment(path) {
+    const parts = String(path || "").split(".");
+    return parts[parts.length - 1] || "";
+  }
+
+  function exampleText(value) {
+    if (value == null) return "";
+    if (Array.isArray(value)) return value.length + " items";
+    if (typeof value === "object") return "";
+    const s = String(value);
+    return s.length > 40 ? s.slice(0, 37) + "..." : s;
+  }
+
+  /** Paths for the picker: adapter schema (DTO key list) first, then the sample-derived schema, else the sample. */
+  function bindPathOptions() {
+    const seen = new Map();
+    const add = (path, hint) => {
+      const p = pickerPath(path);
+      if (!p || p === "$") return;
+      if (!seen.has(p) || (!seen.get(p) && hint)) seen.set(p, hint || "");
+    };
+    const walkSchema = (fields) => (fields || []).forEach((f) => {
+      if (!f) return;
+      if (f.path) {
+        const label = f.label && f.label !== lastSegment(f.path) ? f.label : "";
+        add(f.path, [f.description || label, f.example].filter((x) => x != null && String(x).trim()).join(" \u00b7 "));
+      }
+      if (f.children) walkSchema(f.children);
+    });
+    const walkSample = (value, prefix, depth) => {
+      if (depth > 6 || seen.size > 600 || value == null || typeof value !== "object") return;
+      if (Array.isArray(value)) {
+        if (value.length && value[0] && typeof value[0] === "object" && !Array.isArray(value[0]))
+          walkSample(value[0], prefix + "[0]", depth + 1);
+        return;
+      }
+      Object.keys(value).forEach((k) => {
+        const p = prefix + "." + k;
+        add(p, exampleText(value[k]));
+        walkSample(value[k], p, depth + 1);
+      });
+    };
+    if (adapterSchema && adapterSchema.fields) walkSchema(adapterSchema.fields);
+    if (bindSchema && bindSchema.fields) walkSchema(bindSchema.fields);
+    if (!bindSchema && sampleData && typeof sampleData === "object") walkSample(sampleData, "$", 0);
+    return Array.from(seen, ([path, hint]) => ({ path, hint }));
+  }
+
+  function refreshBindPathList() {
+    const doc = global.document;
+    if (!doc || !doc.body) return;
+    let dl = doc.getElementById(BIND_LIST_ID);
+    if (!dl) {
+      dl = doc.createElement("datalist");
+      dl.id = BIND_LIST_ID;
+      doc.body.appendChild(dl);
+    }
+    dl.innerHTML = "";
+    bindPathOptions().forEach(({ path, hint }) => {
+      const opt = doc.createElement("option");
+      opt.value = path;
+      if (hint) opt.label = hint;
+      dl.appendChild(opt);
+    });
+  }
+
+  /**
+   * True / false when the sample can answer (same rules as the server validator: optional "$.", case-insensitive,
+   * [n] / [] indexes); null when it cannot (no sample, empty array, null on the way, non-data token).
+   */
+  function sampleHasPath(path) {
+    const p = normalizeBindPath(path);
+    if (!p || !sampleData || typeof sampleData !== "object") return null;
+    if (p === "$") return true;
+    if (p.indexOf("$.") !== 0) return null;
+    let cur = sampleData;
+    const tokens = p.slice(2).split(".").filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      const m = /^([^\[]*)((?:\[[^\]]*\])*)$/.exec(tokens[i]);
+      if (!m) return null;
+      const name = m[1];
+      if (name) {
+        if (name === "length" && Array.isArray(cur) && !m[2]) return true;
+        if (cur === null) return null;
+        if (typeof cur !== "object" || Array.isArray(cur)) return false;
+        let key = Object.prototype.hasOwnProperty.call(cur, name) ? name : null;
+        if (key === null) {
+          const lower = name.toLowerCase();
+          key = Object.keys(cur).find((k) => k.toLowerCase() === lower) || null;
+        }
+        if (key === null) return false;
+        cur = cur[key];
+      }
+      const idx = (m[2] || "").match(/\[[^\]]*\]/g) || [];
+      for (let j = 0; j < idx.length; j++) {
+        if (cur === null) return null;
+        if (!Array.isArray(cur)) return false;
+        if (!cur.length) return null;
+        const raw = idx[j].slice(1, -1);
+        const at = raw === "" || raw === "*" ? 0 : Number(raw);
+        if (!Number.isInteger(at) || at < 0 || at >= cur.length) return null;
+        cur = cur[at];
+      }
+    }
+    return true;
+  }
+
+  function markBindInput(input) {
+    const v = String(input.value || "").trim();
+    const unknown = !!v && sampleHasPath(v) === false;
+    input.classList.toggle("bind-unknown", unknown);
+    input.title = unknown
+      ? "\u0e44\u0e21\u0e48\u0e1e\u0e1a path \u0e19\u0e35\u0e49\u0e43\u0e19 sample \u2014 \u0e08\u0e30\u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (not in the sample data)"
+      : "\u0e40\u0e25\u0e37\u0e2d\u0e01 field \u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e2b\u0e23\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c path \u0e40\u0e2d\u0e07 (pick a field or type a path)";
+  }
+
+  /** Turn a plain text input into a bind picker: datalist suggestions + "not in sample" marker. */
+  function attachBindPicker(input) {
+    if (!input) return input;
+    if (!global.document || !global.document.getElementById(BIND_LIST_ID)) refreshBindPathList();
+    input.setAttribute("list", BIND_LIST_ID);
+    input.setAttribute("autocomplete", "off");
+    input.dataset.bindPicker = "1";
+    markBindInput(input);
+    input.addEventListener("input", () => markBindInput(input));
+    return input;
   }
 
   function resolveHeaderPreset(el) {
@@ -1519,6 +1670,7 @@
       } else sampleData = null;
     }
     sampleData = normalizeSampleForThaiUrHeader(sampleData);
+    refreshBindPathList();
   }
 
   /** Checklist wire uses top-level patient; ThaiUR header binds $.header.patient.*. */
@@ -3139,6 +3291,7 @@
     bindIn.type = "text";
     bindIn.value = el.bindParagraphs || "";
     bindIn.placeholder = "$.bodyParagraphs";
+    attachBindPicker(bindIn);
     bindIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.bindParagraphs = bindIn.value.trim() || undefined;
@@ -5239,6 +5392,7 @@
       bindIn.type = "text";
       bindIn.placeholder = "bind $.demographics.gender";
       bindIn.value = seg.bind || "";
+      attachBindPicker(bindIn);
       bindIn.addEventListener("change", () => {
         if (canvasTools) canvasTools.pushHistory();
         seg.bind = bindIn.value.trim() || undefined;
@@ -5439,6 +5593,7 @@
     bindIn.type = "text";
     bindIn.value = el.bind || "";
     bindIn.placeholder = "$.coPayCriteria.title";
+    attachBindPicker(bindIn);
     bindIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.bind = bindIn.value.trim() || undefined;
@@ -5515,6 +5670,7 @@
         inp.type = "text";
         inp.placeholder = ph;
         inp.value = item[key] || "";
+        if (key === "bind") attachBindPicker(inp);
         inp.addEventListener("change", () => {
           if (canvasTools) canvasTools.pushHistory();
           item[key] = inp.value.trim() || undefined;
@@ -5532,6 +5688,7 @@
         if (key === "flex") inp.step = "0.1";
         inp.placeholder = ph;
         inp.value = item[key] != null ? String(item[key]) : "";
+        if (key === "bind2") attachBindPicker(inp);
         inp.addEventListener("change", () => {
           if (canvasTools) canvasTools.pushHistory();
           if (key === "flex") {
@@ -5717,6 +5874,7 @@
       bind.type = "text";
       bind.value = line.bind || "";
       bind.placeholder = "$.header.patient.name";
+      attachBindPicker(bind);
       bind.addEventListener("change", () => {
         line.bind = bind.value.trim();
         commitHeaderWorking(el, working);
@@ -5755,6 +5913,8 @@
       const bind = document.createElement("input");
       bind.type = "text";
       bind.value = line.bind || "";
+      bind.placeholder = "$.header.patient.diagnosis";
+      attachBindPicker(bind);
       bind.addEventListener("change", () => {
         line.bind = bind.value.trim();
         commitHeaderWorking(el, working);
@@ -6364,10 +6524,11 @@
       insp.appendChild(row);
     });
 
-    if (adapterSchema && adapterSchema.fields) {
+    const tableSchema = (adapterSchema && adapterSchema.fields) ? adapterSchema : bindSchema;
+    if (tableSchema && tableSchema.fields) {
       const pick = document.createElement("select");
       pick.innerHTML = "<option value=\"\">Map field…</option>";
-      flattenFields(adapterSchema.fields).forEach((f) => {
+      flattenFields(tableSchema.fields).forEach((f) => {
         const opt = document.createElement("option");
         opt.value = JSON.stringify(f);
         opt.textContent = f.path;
@@ -7563,6 +7724,10 @@
     insertFragment,
     getCatalogSnapshot,
     getSelectedElement,
+    bindPathOptions,
+    refreshBindPathList,
+    attachBindPicker,
+    sampleHasPath,
     getSelectedElementId: () => selectedElementId,
     getSelectedElementIds: () => getSelectedIdsInLayoutOrder(),
     addSelectionToLibrary,

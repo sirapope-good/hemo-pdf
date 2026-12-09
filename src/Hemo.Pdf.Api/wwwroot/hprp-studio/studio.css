@@ -1931,6 +1931,8 @@ body:not(.mode-absolute) .absolute-only { display: none !important; }
 .status.ok { color: var(--ok); }
 .status.err { color: var(--danger); }
 .status.warn { color: #e5a50a; }
+/* Review fix 3: bind picker input whose path is not in the sample (prints blank) */
+input.bind-unknown { border-color: #e06c75 !important; box-shadow: 0 0 0 1px #e06c75; }
 
 /* ── Phase 6 inspector: property groups / color / scrub ───────────── */
 .inspector .insp-group {
