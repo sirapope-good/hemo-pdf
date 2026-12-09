@@ -129,6 +129,10 @@
                 <span id="canvasZoomLabel" class="canvas-zoom-label">100%</span>
                 <button id="btnCanvasZoomIn" type="button" class="tb-icon" title="Zoom in">+</button>
                 <button id="btnCanvasZoomFit" type="button" title="Zoom 100%">Fit</button>
+                <span class="canvas-tools-sep"></span>
+                <button id="btnCanvasOverlay" type="button" aria-pressed="false" title="Overlay the real PDF render (QuestPDF PNG) on the canvas to check canvas-vs-PDF parity">PDF overlay</button>
+                <button id="btnCanvasOverlayRefresh" type="button" class="tb-icon hidden" title="Re-render the PDF overlay from the current draft" aria-label="Refresh PDF overlay">↻</button>
+                <input id="canvasOverlayOpacity" class="canvas-overlay-opacity hidden" type="range" min="10" max="90" value="50" title="Overlay opacity" aria-label="PDF overlay opacity" />
               </div>
 
               <span class="canvas-tools-sep"></span>
@@ -242,7 +246,7 @@
   <script src="/hprp-studio/header-layout-engine.js?v=ux-polish-18"></script>
   <script src="/hprp-studio/designer-canvas-tools.js?v=ux-polish-4"></script>
   <script src="/hprp-studio/designer-inspector-kit.js?v=phase6-3"></script>
-  <script src="/hprp-studio/designer-studio.js?v=phase6-4"></script>
+  <script src="/hprp-studio/designer-studio.js?v=phase6-5"></script>
   <script src="/hprp-studio/library-studio.js?v=phase4-1"></script>
   <script src="/hprp-studio/studio.js?v=phase4-5"></script>
 </body>

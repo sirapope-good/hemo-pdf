@@ -2102,10 +2102,130 @@
         sheet.appendChild(wrap);
       });
 
+      if (pdfOverlay.on) attachPdfOverlay(sheet, p);
       stack.appendChild(sheet);
     }
 
     host.appendChild(stack);
+  }
+
+  // ── Phase 6: real-PDF overlay (POST /api/hprp/preview-image, one PNG per page) ──
+  const pdfOverlay = { on: false, loading: false, pages: [], pageCount: 0, key: "", opacity: 0.5, error: "" };
+
+  function overlayPackageBody() {
+    const d = stateRef.draft || {};
+    return { manifest: d.manifest, layout: d.layout, labels: d.labels };
+  }
+
+  function overlayKey() {
+    try {
+      return JSON.stringify(overlayPackageBody()) + "|" + overlayScenario();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function overlayScenario() {
+    const sel = document.getElementById("designerSampleScenario");
+    return sel ? sel.value : "";
+  }
+
+  function overlayHeaders() {
+    const token = (elsRef && elsRef.token && elsRef.token.value.trim()) || "dev";
+    const tenant = (elsRef && elsRef.tenant && elsRef.tenant.value.trim()) || "local";
+    return { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-Tenant-Code": tenant };
+  }
+
+  function attachPdfOverlay(sheet, pageIndex) {
+    const src = pdfOverlay.pages[pageIndex];
+    if (!src) return;
+    const img = document.createElement("img");
+    img.className = "pdf-overlay" + (pdfOverlay.key && pdfOverlay.key !== overlayKey() ? " stale" : "");
+    img.src = src;
+    img.alt = "";
+    img.setAttribute("aria-hidden", "true");
+    img.style.opacity = String(pdfOverlay.opacity);
+    sheet.appendChild(img);
+  }
+
+  function updateOverlayControls() {
+    const btn = document.getElementById("btnCanvasOverlay");
+    const op = document.getElementById("canvasOverlayOpacity");
+    const re = document.getElementById("btnCanvasOverlayRefresh");
+    if (btn) {
+      btn.setAttribute("aria-pressed", pdfOverlay.on ? "true" : "false");
+      btn.classList.toggle("active", pdfOverlay.on);
+      btn.textContent = pdfOverlay.loading ? "PDF overlay…" : "PDF overlay";
+    }
+    if (op) op.classList.toggle("hidden", !pdfOverlay.on);
+    if (re) re.classList.toggle("hidden", !pdfOverlay.on);
+  }
+
+  async function fetchOverlayPage(page, body) {
+    const res = await fetch("/api/hprp/preview-image?page=" + page + "&dpi=96", {
+      method: "POST",
+      headers: overlayHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let msg = res.statusText || ("HTTP " + res.status);
+      try {
+        const t = await res.text();
+        const j = t ? JSON.parse(t) : null;
+        msg = (j && (j.title || j.detail)) || t || msg;
+      } catch (_) { /* keep msg */ }
+      throw new Error(msg);
+    }
+    const count = Number(res.headers.get("X-Hprp-Page-Count") || 1) || 1;
+    const blob = await res.blob();
+    return { url: URL.createObjectURL(blob), count };
+  }
+
+  async function refreshPdfOverlay() {
+    if (!stateRef || !stateRef.selected || pdfOverlay.loading) return;
+    prepareForPreview();
+    const body = {
+      templateId: stateRef.selected.id,
+      variant: stateRef.selected.variant || undefined,
+      package: overlayPackageBody(),
+    };
+    const scenario = overlayScenario();
+    if (scenario) body.sampleScenario = scenario;
+    const key = overlayKey();
+    pdfOverlay.loading = true;
+    pdfOverlay.error = "";
+    updateOverlayControls();
+    try {
+      const first = await fetchOverlayPage(1, body);
+      const urls = [first.url];
+      const want = Math.min(first.count, Math.max(1, (lastFlow && lastFlow.pageCount) || 1), 6);
+      for (let pg = 2; pg <= want; pg++) urls.push((await fetchOverlayPage(pg, body)).url);
+      pdfOverlay.pages.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) { /* ignore */ } });
+      pdfOverlay.pages = urls;
+      pdfOverlay.pageCount = first.count;
+      pdfOverlay.key = key;
+      if (setStatusRef) {
+        setStatusRef("PDF overlay: " + first.count + " หน้า (ทับบน canvas — เส้นชมพู/เลื่อนไม่ตรง = canvas กับ PDF ต่างกัน)", "ok");
+      }
+    } catch (err) {
+      pdfOverlay.error = err.message || String(err);
+      pdfOverlay.on = false;
+      if (setStatusRef) setStatusRef("PDF overlay ไม่ได้: " + pdfOverlay.error, "err");
+    } finally {
+      pdfOverlay.loading = false;
+      updateOverlayControls();
+      renderCanvas();
+    }
+  }
+
+  function togglePdfOverlay(force) {
+    pdfOverlay.on = typeof force === "boolean" ? force : !pdfOverlay.on;
+    updateOverlayControls();
+    if (pdfOverlay.on && (!pdfOverlay.pages.length || pdfOverlay.key !== overlayKey())) {
+      return refreshPdfOverlay();
+    }
+    renderCanvas();
+    return Promise.resolve();
   }
 
   /** Mirrors DataGridRows.IsSectionBand — known frequency titles only (1/3/6/12 month, Other). */
@@ -7299,6 +7419,11 @@
   }
 
   async function onPackageOpened() {
+    pdfOverlay.pages.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) { /* ignore */ } });
+    pdfOverlay.pages = [];
+    pdfOverlay.key = "";
+    pdfOverlay.on = false;
+    updateOverlayControls();
     clearElementSelection();
     stateRef.selectedKey = null;
     promoteToDesignerIfNeeded();
@@ -7377,6 +7502,8 @@
     deleteElements,
     renderLayers,
     setLayerFlag,
+    togglePdfOverlay,
+    refreshPdfOverlay,
     loadCatalogExtras,
   };
 
@@ -7425,6 +7552,18 @@
     }
 
     window.addEventListener("keydown", onCanvasKeyDown);
+
+    const overlayBtn = document.getElementById("btnCanvasOverlay");
+    if (overlayBtn) overlayBtn.addEventListener("click", () => { togglePdfOverlay(); });
+    const overlayRe = document.getElementById("btnCanvasOverlayRefresh");
+    if (overlayRe) overlayRe.addEventListener("click", () => { refreshPdfOverlay(); });
+    const overlayOp = document.getElementById("canvasOverlayOpacity");
+    if (overlayOp) {
+      overlayOp.addEventListener("input", () => {
+        pdfOverlay.opacity = Math.max(0.1, Math.min(0.9, Number(overlayOp.value) / 100 || 0.5));
+        document.querySelectorAll("#designerCanvas img.pdf-overlay").forEach((n) => { n.style.opacity = String(pdfOverlay.opacity); });
+      });
+    }
 
     const addBtn = document.getElementById("btnAddConfigTable");
     if (addBtn) addBtn.addEventListener("click", () => addConfigTable());
