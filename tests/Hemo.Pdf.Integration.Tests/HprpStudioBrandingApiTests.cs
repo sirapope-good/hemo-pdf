@@ -75,6 +75,22 @@ public class HprpStudioBrandingApiTests : IClassFixture<HprpStudioBrandingApiTes
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync("/api/hprp/branding")).StatusCode);
     }
 
+    [Fact]
+    public async Task LegacyPutStyle_Viewer_Is403_Admin_Is200_GetStaysOpen()
+    {
+        var viewer = await Client("dev-viewer", "tenant-demo-a")
+            .PutAsJsonAsync("/api/branding/style", new { sectionHeaderBackground = "#123456" });
+        Assert.Equal(HttpStatusCode.Forbidden, viewer.StatusCode);
+
+        var admin = Client("dev:alice", "tenant-demo-a");
+        var put = await admin.PutAsJsonAsync("/api/branding/style", new { sectionHeaderBackground = "#654321" });
+        Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+        var body = await put.Content.ReadFromJsonAsync<JsonObject>();
+        Assert.Equal("#654321", body!["style"]!["sectionHeaderBackground"]!.GetValue<string>());
+
+        Assert.Equal(HttpStatusCode.OK, (await Client("dev-viewer", "tenant-demo-a").GetAsync("/api/branding")).StatusCode);
+    }
+
     private HttpClient Client(string token, string? tenant = null)
     {
         var client = _factory.CreateClient();

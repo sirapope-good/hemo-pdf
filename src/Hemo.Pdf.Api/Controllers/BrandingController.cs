@@ -1,3 +1,4 @@
+using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Branding;
 using Hemo.Pdf.Branding.Models;
 using Hemo.Pdf.Core.Abstractions;
@@ -30,7 +31,12 @@ public sealed class BrandingController : ControllerBase
         return Ok(MapDto(profile, tenantCode));
     }
 
+    /// <summary>
+    /// HEM-1074: Studio admin only (same <see cref="HprpStudioAuthorization.AdminPolicy"/> as
+    /// <c>PUT api/hprp/branding/style</c>); the tenant is the request's tenant (<c>X-Tenant-Code</c>).
+    /// </summary>
     [HttpPut("style")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
     [EnableRateLimiting("PdfGeneration")]
     public async Task<ActionResult<BrandingProfileDto>> PutStyle(
         [FromBody] BrandingStyleUpdateRequest request,
