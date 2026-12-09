@@ -1962,9 +1962,41 @@ function parsePdfClampWarnings(res) {
 function describePdfClampWarning(w) {
   const where = [w.element, w.column].filter((x) => x && String(x).trim()).join(" / ");
   const row = w.row ? ` (แถว ${w.row})` : "";
+  if (w.kind === "bind-missing")
+    return `${where || "?"}: bind ${w.text || ""} \u0e44\u0e21\u0e48\u0e21\u0e35\u0e43\u0e19\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 (\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07)`;
+  if (w.kind === "column-widths-mismatch")
+    return `${w.element || "data-grid"}: columnWidths ${w.text || ""}`;
   return w.kind === "rows-hidden"
     ? `${where || "data-grid"}: แถวที่ไม่พอพื้นที่ ${w.row || ""}`.trim()
     : `${where || "?"}${row}`;
+}
+
+// Review fix 2: the render-warning header now also carries "bind-missing" (path not in the data → blank)
+// and "column-widths-mismatch"; each kind gets its own heading so a blank field is not read as a clamp.
+const PDF_WARNING_GROUPS = [
+  {
+    kinds: ["bind-missing"],
+    title: (n) => `\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e35\u0e48 bind \u0e44\u0e21\u0e48\u0e40\u0e08\u0e2d\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 ${n} \u0e08\u0e38\u0e14`,
+    hint: " \u2014 \u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e2d\u0e2d\u0e01\u0e21\u0e32\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (\u0e15\u0e23\u0e27\u0e08 path \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 field)",
+  },
+  {
+    kinds: ["column-widths-mismatch"],
+    title: (n) => `columnWidths \u0e44\u0e21\u0e48\u0e15\u0e23\u0e07\u0e08\u0e33\u0e19\u0e27\u0e19\u0e04\u0e2d\u0e25\u0e31\u0e21\u0e19\u0e4c ${n} \u0e15\u0e32\u0e23\u0e32\u0e07`,
+    hint: " \u2014 \u0e04\u0e27\u0e32\u0e21\u0e01\u0e27\u0e49\u0e32\u0e07\u0e17\u0e35\u0e48\u0e40\u0e01\u0e34\u0e19/\u0e02\u0e32\u0e14\u0e16\u0e39\u0e01\u0e40\u0e14\u0e32\u0e43\u0e2b\u0e49",
+  },
+  {
+    kinds: null, // text-clamped, rows-hidden and anything new
+    title: (n) => `ข้อความถูกตัด ${n} จุด`,
+    hint: " — PDF จริงย่อด้วย \u201c…\u201d เพราะข้อความยาวเกินช่อง (ขยายช่อง/ลดฟอนต์ หรือตั้ง cellMaxLines)",
+  },
+];
+
+function groupPdfWarnings(items) {
+  const known = PDF_WARNING_GROUPS.filter((g) => g.kinds).flatMap((g) => g.kinds);
+  return PDF_WARNING_GROUPS.map((g) => ({
+    group: g,
+    items: items.filter((w) => (g.kinds ? g.kinds.indexOf(w && w.kind) >= 0 : known.indexOf(w && w.kind) < 0)),
+  })).filter((x) => x.items.length);
 }
 
 function showPdfClampWarnings(res) {
@@ -1977,28 +2009,41 @@ function showPdfClampWarnings(res) {
     box.classList.add("hidden");
     return;
   }
-  const title = document.createElement("strong");
-  title.textContent = `ข้อความถูกตัด ${count} จุด`;
-  box.appendChild(title);
-  const hint = document.createElement("span");
-  hint.className = "muted";
-  hint.textContent = " — PDF จริงย่อด้วย \u201c…\u201d เพราะข้อความยาวเกินช่อง (ขยายช่อง/ลดฟอนต์ หรือตั้ง cellMaxLines)";
-  box.appendChild(hint);
-  const ul = document.createElement("ul");
-  items.slice(0, 8).forEach((w) => {
-    const li = document.createElement("li");
-    li.textContent = describePdfClampWarning(w);
-    ul.appendChild(li);
+  const groups = groupPdfWarnings(items);
+  if (!groups.length) groups.push({ group: PDF_WARNING_GROUPS[PDF_WARNING_GROUPS.length - 1], items: [] });
+  groups.forEach(({ group, items: list }, gi) => {
+    const block = document.createElement("div");
+    block.className = "pdf-warning-group";
+    block.dataset.kind = group.kinds ? group.kinds[0] : "text-clamped";
+    const n = groups.length === 1 ? count : list.length;
+    const title = document.createElement("strong");
+    title.textContent = group.title(n);
+    block.appendChild(title);
+    const hint = document.createElement("span");
+    hint.className = "muted";
+    hint.textContent = group.hint;
+    block.appendChild(hint);
+    const ul = document.createElement("ul");
+    list.slice(0, 8).forEach((w) => {
+      const li = document.createElement("li");
+      li.textContent = describePdfClampWarning(w);
+      ul.appendChild(li);
+    });
+    const shown = Math.min(list.length, 8);
+    const more = groups.length === 1 ? count - shown : list.length - shown;
+    if (more > 0) {
+      const li = document.createElement("li");
+      li.className = "muted";
+      li.textContent = `และอีก ${more} จุด`;
+      ul.appendChild(li);
+    }
+    block.appendChild(ul);
+    box.appendChild(block);
+    if (gi === 0) box.dataset.firstKind = block.dataset.kind;
   });
-  if (count > Math.min(items.length, 8)) {
-    const li = document.createElement("li");
-    li.className = "muted";
-    li.textContent = `และอีก ${count - Math.min(items.length, 8)} จุด`;
-    ul.appendChild(li);
-  }
-  box.appendChild(ul);
   box.classList.remove("hidden");
 }
+window.showPdfClampWarnings = showPdfClampWarnings;
 
 async function preview() {
   const item = state.selected;

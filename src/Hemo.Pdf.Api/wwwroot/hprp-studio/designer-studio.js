@@ -2216,6 +2216,8 @@
       throw new Error(msg);
     }
     const count = Number(res.headers.get("X-Hprp-Page-Count") || 1) || 1;
+    // Review fix 2: the overlay render reports the same warnings as the PDF preview (bind-missing, clamps).
+    if (page === 1 && typeof window.showPdfClampWarnings === "function") window.showPdfClampWarnings(res);
     const blob = await res.blob();
     return { url: URL.createObjectURL(blob), count };
   }

@@ -470,6 +470,8 @@ button.tb-icon {
 .pdf-clamp-banner ul { margin: 4px 0 0 18px; padding: 0; }
 .pdf-clamp-banner .muted { color: #e8c999; }
 .pdf-clamp-banner.hidden { display: none; }
+.pdf-clamp-banner .pdf-warning-group + .pdf-warning-group { margin-top: 6px; }
+.pdf-clamp-banner .pdf-warning-group[data-kind="bind-missing"] strong { color: #ffb4a8; }
 
 .designer-sheet-stack {
   display: flex;

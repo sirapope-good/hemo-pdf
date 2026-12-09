@@ -94,6 +94,38 @@ public static class HprpHeaderLayoutEngine
         };
     }
 
+    /// <summary>
+    /// Review fix 2: the data binds <see cref="Build"/> prints for this preset/mode (meta lines + the active bottom
+    /// row), as (where, bind) pairs for render warnings. The title column is left out: it falls back to the report title.
+    /// </summary>
+    public static IEnumerable<(string Where, string Bind)> BoundPaths(HprpHeaderPreset preset, string? bottomModeOverride = null)
+    {
+        foreach (var line in preset.MetaLines)
+        {
+            var name = string.IsNullOrWhiteSpace(line.Label) ? line.Id : line.Label;
+            if (!string.IsNullOrWhiteSpace(line.Bind))
+                yield return ($"metaLines {name}".Trim(), line.Bind!);
+            if (!string.IsNullOrWhiteSpace(line.Bind2))
+                yield return ($"metaLines {(string.IsNullOrWhiteSpace(line.Label2) ? name : line.Label2)}".Trim(), line.Bind2!);
+        }
+
+        var mode = ResolveBottomMode(preset, bottomModeOverride);
+        if (string.Equals(mode, HprpHeaderBottomModes.None, StringComparison.OrdinalIgnoreCase))
+            yield break;
+
+        IReadOnlyList<HprpHeaderFieldLine> source =
+            preset.BottomFieldSets is not null && TryGetFieldSet(preset.BottomFieldSets, mode, out var set)
+                ? set.Fields
+                : string.Equals(mode, HprpHeaderBottomModes.Diagnosis, StringComparison.OrdinalIgnoreCase)
+                    ? preset.BottomFields
+                    : [];
+        foreach (var line in source.Where(f => !f.WhenHdPerWeek || preset.ShowHdPerWeek))
+        {
+            if (!string.IsNullOrWhiteSpace(line.Bind))
+                yield return ($"bottomFields {(string.IsNullOrWhiteSpace(line.Label) ? line.Id : line.Label)}".Trim(), line.Bind!);
+        }
+    }
+
     public static string ResolveBottomMode(HprpHeaderPreset preset, string? bottomModeOverride)
     {
         var raw = !string.IsNullOrWhiteSpace(bottomModeOverride)
