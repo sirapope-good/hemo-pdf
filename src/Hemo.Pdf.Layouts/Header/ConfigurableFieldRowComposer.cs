@@ -169,7 +169,7 @@ public static class ConfigurableFieldRowComposer
         FitSlot slot,
         RenderSite site)
     {
-        var value = ResolveBound(segment.Bind, data);
+        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
             value = segment.Text!.Trim();
 

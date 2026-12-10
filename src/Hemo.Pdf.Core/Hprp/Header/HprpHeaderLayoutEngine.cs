@@ -63,9 +63,9 @@ public static class HprpHeaderLayoutEngine
             {
                 Id = line.Id,
                 Label = line.Label,
-                Value = FormatValue(ReadValue(root, hasData, line.Bind)),
+                Value = FormatValue(HprpBindFormat.Apply(ReadValue(root, hasData, line.Bind), line.Format)),
                 Label2 = line.Label2,
-                Value2 = line.Bind2 is null ? null : FormatValue(ReadValue(root, hasData, line.Bind2)),
+                Value2 = line.Bind2 is null ? null : FormatValue(HprpBindFormat.Apply(ReadValue(root, hasData, line.Bind2), line.Format)),
                 Weight = line.Weight,
             })
             .ToList();
@@ -172,7 +172,7 @@ public static class HprpHeaderLayoutEngine
             {
                 Id = line.Id,
                 Label = line.Label,
-                Value = FormatValue(ReadValue(root, hasData, line.Bind)),
+                Value = FormatValue(HprpBindFormat.Apply(ReadValue(root, hasData, line.Bind), line.Format)),
                 Weight = Math.Max(0.1f, line.Weight),
                 Row = Math.Max(0, line.Row),
             })

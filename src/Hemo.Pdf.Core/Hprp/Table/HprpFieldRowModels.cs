@@ -35,6 +35,10 @@ public sealed class HprpFieldRowSegment
     [JsonPropertyName("bind")]
     public string? Bind { get; init; }
 
+    /// <summary>Optional display format for the fill-in text (text kind), e.g. <c>date:be</c> — see <see cref="Hemo.Pdf.Core.Hprp.HprpBindFormat"/>.</summary>
+    [JsonPropertyName("format")]
+    public string? Format { get; init; }
+
     /// <summary>Hardcoded text when bind is empty (text kind only).</summary>
     [JsonPropertyName("text")]
     public string? Text { get; init; }

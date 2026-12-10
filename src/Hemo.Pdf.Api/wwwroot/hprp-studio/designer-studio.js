@@ -1607,6 +1607,63 @@
       : "\u0e40\u0e25\u0e37\u0e2d\u0e01 field \u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e2b\u0e23\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c path \u0e40\u0e2d\u0e07 (pick a field or type a path)";
   }
 
+  // ── Review fix 4: per-bind display format (date ค.ศ. / พ.ศ. + pattern), same spec as HprpBindFormat.cs ──
+  const FORMAT_ERAS = [
+    ["", "\u0e44\u0e21\u0e48\u0e08\u0e31\u0e14\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a"],
+    ["date:ce", "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 \u0e04.\u0e28."],
+    ["date:be", "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 \u0e1e.\u0e28."],
+    ["date:ce-en", "Date (EN, CE)"],
+  ];
+
+  function splitFormat(format) {
+    const s = String(format || "").trim();
+    const m = /^(date:(?:ce-en|ce|be))(?::(.*))?$/i.exec(s);
+    return m ? { era: m[1].toLowerCase(), pattern: m[2] || "" } : { era: s ? "custom" : "", pattern: "" };
+  }
+
+  /**
+   * Format control: era select + optional pattern ("d MMMM yyyy"). onChange(newFormat | undefined).
+   * An unknown stored format is kept (shown as "custom") until the user picks another option.
+   */
+  function formatPicker(current, onChange) {
+    const wrap = document.createElement("span");
+    wrap.className = "bind-format";
+    wrap.dataset.bindFormat = "1";
+    const parts = splitFormat(current);
+    const sel = document.createElement("select");
+    sel.title = "\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e04\u0e48\u0e32 (format)";
+    FORMAT_ERAS.forEach(([v, label]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = label;
+      sel.appendChild(o);
+    });
+    if (parts.era === "custom") {
+      const o = document.createElement("option");
+      o.value = "custom";
+      o.textContent = String(current);
+      sel.appendChild(o);
+    }
+    sel.value = parts.era;
+    const pat = document.createElement("input");
+    pat.type = "text";
+    pat.placeholder = "dd/MM/yyyy";
+    pat.title = "pattern: d dd M MM MMM MMMM yy yyyy HH mm";
+    pat.value = parts.pattern;
+    pat.disabled = !parts.era || parts.era === "custom";
+    const emit = () => {
+      if (sel.value === "custom") return;
+      pat.disabled = !sel.value;
+      const p = pat.value.trim();
+      onChange(sel.value ? sel.value + (p ? ":" + p : "") : undefined);
+    };
+    sel.addEventListener("change", emit);
+    pat.addEventListener("change", emit);
+    wrap.appendChild(sel);
+    wrap.appendChild(pat);
+    return wrap;
+  }
+
   /** Turn a plain text input into a bind picker: datalist suggestions + "not in sample" marker. */
   function attachBindPicker(input) {
     if (!input) return input;
@@ -5130,15 +5187,21 @@
       return el.items.map((item) => formatBoxTextItemPlain(item, data)).filter(Boolean).join("  ");
     }
     if (el.bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, el.bind);
+      const v = applyFormat(global.HeaderLayoutEngine.readAt(data, el.bind), el.format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return el.text || "";
   }
 
-  function resolveBoxItemValue(bind, text, data) {
+  function applyFormat(value, format) {
+    return format && global.HeaderLayoutEngine && global.HeaderLayoutEngine.applyBindFormat
+      ? global.HeaderLayoutEngine.applyBindFormat(value, format)
+      : value;
+  }
+
+  function resolveBoxItemValue(bind, text, data, format) {
     if (bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, bind);
+      const v = applyFormat(global.HeaderLayoutEngine.readAt(data, bind), format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return text && String(text).trim() ? String(text) : "";
@@ -5146,8 +5209,8 @@
 
   function formatBoxTextItemPlain(item, data) {
     const parts = [];
-    const v1 = resolveBoxItemValue(item.bind, item.text, data);
-    const v2 = resolveBoxItemValue(item.bind2, item.text2, data);
+    const v1 = resolveBoxItemValue(item.bind, item.text, data, item.format);
+    const v2 = resolveBoxItemValue(item.bind2, item.text2, data, item.format);
     if (item.label) parts.push(String(item.label).trim());
     if (v1) parts.push(v1);
     if (item.label2) parts.push(String(item.label2).trim());
@@ -5171,9 +5234,9 @@
       host.appendChild(s);
     }
     addLabel(item.label);
-    addValue(resolveBoxItemValue(item.bind, item.text, data));
+    addValue(resolveBoxItemValue(item.bind, item.text, data, item.format));
     addLabel(item.label2);
-    addValue(resolveBoxItemValue(item.bind2, item.text2, data));
+    addValue(resolveBoxItemValue(item.bind2, item.text2, data, item.format));
     if (!host.childNodes.length) host.textContent = "\u00A0";
   }
 
@@ -5225,7 +5288,8 @@
 
   function resolveFieldSegmentValue(seg, data) {
     if (seg.bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, seg.bind);
+      const raw = global.HeaderLayoutEngine.readAt(data, seg.bind);
+      const v = String(seg.kind || "text") === "options" ? raw : applyFormat(raw, seg.format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return seg.text && String(seg.text).trim() ? String(seg.text) : "";
@@ -5412,6 +5476,14 @@
       });
       kindRow.appendChild(flexIn);
       box.appendChild(kindRow);
+
+      if (String(seg.kind || "text") !== "options") {
+        box.appendChild(formatPicker(seg.format, (v) => {
+          if (canvasTools) canvasTools.pushHistory();
+          seg.format = v;
+          renderAll();
+        }));
+      }
 
       if (String(seg.kind || "text") === "options") {
         const optLab = document.createElement("label");
@@ -5602,6 +5674,15 @@
     bindLab.appendChild(bindIn);
     insp.appendChild(bindLab);
 
+    const fmtLab = document.createElement("label");
+    fmtLab.textContent = "format (bind)";
+    fmtLab.appendChild(formatPicker(el.format, (v) => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.format = v;
+      renderAll();
+    }));
+    insp.appendChild(fmtLab);
+
     const alignLab = document.createElement("label");
     alignLab.textContent = "align (single)";
     const alignSel = document.createElement("select");
@@ -5702,6 +5783,11 @@
         row2.appendChild(inp);
       });
       box.appendChild(row2);
+      box.appendChild(formatPicker(item.format, (v) => {
+        if (canvasTools) canvasTools.pushHistory();
+        item.format = v;
+        renderAll();
+      }));
 
       const rm = document.createElement("button");
       rm.type = "button";
@@ -5882,6 +5968,11 @@
       });
       row.appendChild(lab);
       row.appendChild(bind);
+      row.appendChild(formatPicker(line.format, (v) => {
+        line.format = v;
+        commitHeaderWorking(el, working);
+        renderAll();
+      }));
       insp.appendChild(row);
     });
 
@@ -5922,6 +6013,11 @@
       });
       row.appendChild(lab);
       row.appendChild(bind);
+      row.appendChild(formatPicker(line.format, (v) => {
+        line.format = v;
+        commitHeaderWorking(el, working);
+        renderAll();
+      }));
       insp.appendChild(row);
     });
 
@@ -7728,6 +7824,7 @@
     refreshBindPathList,
     attachBindPicker,
     sampleHasPath,
+    formatPicker,
     getSelectedElementId: () => selectedElementId,
     getSelectedElementIds: () => getSelectedIdsInLayoutOrder(),
     addSelectionToLibrary,

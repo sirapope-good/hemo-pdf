@@ -39,34 +39,50 @@
     };
   }
 
-  function readAt(data, path, groupIndex, slotIndex) {
+  // Review fix 4: same rules as the unified C# HprpJsonPath — optional "$.", exact then case-insensitive
+  // names, [] wildcard (slot for *entries*, else group), booleans print Yes / No.
+  function readRaw(data, path, groupIndex, slotIndex) {
     if (!data || !path) return null;
-    const parts = path.split(".").filter(Boolean);
+    let p = String(path).trim();
+    if (p.startsWith("$.")) p = p.slice(2);
+    else if (p.startsWith("$")) return null;
+    const parts = p.split(".").map((x) => x.trim()).filter(Boolean);
     let cur = data;
     for (let i = 0; i < parts.length; i++) {
       let seg = parts[i];
-      const wild = seg.endsWith("[]");
-      if (wild) seg = seg.slice(0, -2);
+      const wild = seg.endsWith("[]") || seg.endsWith("[*]");
+      if (wild) seg = seg.slice(0, seg.lastIndexOf("["));
       if (cur == null || typeof cur !== "object") return null;
       if (Array.isArray(cur)) {
-        const idx = seg.includes("entries") ? slotIndex : groupIndex;
+        const idx = seg.toLowerCase().includes("entries") ? slotIndex : groupIndex;
         cur = cur[idx];
         continue;
       }
-      if (!(seg in cur)) return null;
-      cur = cur[seg];
+      let key = Object.prototype.hasOwnProperty.call(cur, seg) ? seg : null;
+      if (key === null) {
+        const lower = seg.toLowerCase();
+        key = Object.keys(cur).find((k) => k.toLowerCase() === lower) || null;
+      }
+      if (key === null) return null;
+      cur = cur[key];
       if (wild && Array.isArray(cur)) {
-        const idx = seg.includes("entries") ? slotIndex : groupIndex;
+        const idx = seg.toLowerCase().includes("entries") ? slotIndex : groupIndex;
         cur = cur[idx];
       }
     }
+    return cur == null ? null : cur;
+  }
+
+  function readAt(data, path, groupIndex, slotIndex) {
+    const cur = readRaw(data, path, groupIndex, slotIndex);
     if (cur == null) return null;
-    if (typeof cur === "boolean") return cur ? "true" : "false";
+    if (typeof cur === "boolean") return cur ? "Yes" : "No";
     return String(cur);
   }
 
   function readBool(data, path, g, s) {
-    return readAt(data, path, g, s) === "true";
+    const cur = readRaw(data, path, g, s);
+    return cur === true || (typeof cur === "string" && cur.trim().toLowerCase() === "true");
   }
 
   function label(labels, key, fallback) {

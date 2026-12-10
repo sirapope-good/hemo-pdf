@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json.Nodes;
+using UglyToad.PdfPig;
 
 namespace Hemo.Pdf.Integration.Tests;
 
@@ -80,6 +81,33 @@ public class BindRenderWarningsApiTests : IClassFixture<PdfApiWebApplicationFact
             ["data"] = sample.DeepClone(),
         });
         Assert.Contains(list2, w => w?["kind"]?.GetValue<string>() == "bind-missing" && w["text"]?.GetValue<string>() == "$.rowz");
+    }
+
+    /// <summary>Review fix 4: a field-row segment with <c>format: date:be</c> prints the Buddhist year.</summary>
+    [Fact]
+    public async Task SegmentFormat_DateBe_PrintsBuddhistYear()
+    {
+        const string templateId = "clinical-10-patient-data";
+        var client = Client();
+        var package = JsonNode.Parse(await client.GetStringAsync($"/api/hprp/packages/{templateId}"))!;
+        var sample = JsonNode.Parse(await client.GetStringAsync($"/api/hprp/packages/{templateId}/sample-data"))!;
+        package.AsObject().Remove("sample");
+        var birth = sample["demographics"]!["birthDate"]!.GetValue<string>();
+        Assert.Equal("15/03/1971", birth);
+        var body = package["layout"]!["elements"]!.AsArray().First(e => e!["id"]!.GetValue<string>() == "body-frame")!["children"]!.AsArray();
+        var segment = body.SelectMany(e => e!["segments"] is JsonArray a ? a : new JsonArray())
+            .First(s => s!["bind"]?.GetValue<string>() == "$.demographics.birthDate")!;
+        segment["format"] = "date:be:d MMMM yyyy";
+
+        var response = await client.PostAsync("/api/hprp/preview", new StringContent(
+            new JsonObject { ["templateId"] = templateId, ["package"] = package.DeepClone(), ["data"] = sample.DeepClone() }.ToJsonString(),
+            Encoding.UTF8,
+            "application/json"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = PdfDocument.Open(new MemoryStream(await response.Content.ReadAsByteArrayAsync()));
+        var text = string.Concat(doc.GetPages().Select(p => p.Text));
+        Assert.Contains("2514", text);
+        Assert.DoesNotContain("15/03/1971", text);
     }
 
     private static async Task<(HttpStatusCode Status, int Count, List<JsonNode?> List)> Preview(HttpClient client, JsonObject body)
