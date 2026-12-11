@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HPRP Studio — ตัวแก้ไขแม่แบบ (Editor)</title>
-  <link rel="stylesheet" href="/hprp-studio/studio.css?v=phase4-5" />
+  <link rel="stylesheet" href="/hprp-studio/studio.css?v=review-4" />
   <link rel="stylesheet" href="/hprp-studio/home.css?v=phase3-1" />
 </head>
 <body class="mode-designer mode-wysiwyg">
@@ -129,6 +129,10 @@
                 <span id="canvasZoomLabel" class="canvas-zoom-label">100%</span>
                 <button id="btnCanvasZoomIn" type="button" class="tb-icon" title="Zoom in">+</button>
                 <button id="btnCanvasZoomFit" type="button" title="Zoom 100%">Fit</button>
+                <span class="canvas-tools-sep"></span>
+                <button id="btnCanvasOverlay" type="button" aria-pressed="false" title="Overlay the real PDF render (QuestPDF PNG) on the canvas to check canvas-vs-PDF parity">PDF overlay</button>
+                <button id="btnCanvasOverlayRefresh" type="button" class="tb-icon hidden" title="Re-render the PDF overlay from the current draft" aria-label="Refresh PDF overlay">↻</button>
+                <input id="canvasOverlayOpacity" class="canvas-overlay-opacity hidden" type="range" min="10" max="90" value="50" title="Overlay opacity" aria-label="PDF overlay opacity" />
               </div>
 
               <span class="canvas-tools-sep"></span>
@@ -174,7 +178,7 @@
                 </select>
               </label>
             </div>
-            <p class="canvas-tools-hint muted" title="Shift+click to multi-select · Zoom: buttons / Ctrl± / Ctrl+0 · Undo: Ctrl+Z">Shift+คลิกหลายชิ้น · Ctrl± zoom · Ctrl+Z undo</p>
+            <p class="canvas-tools-hint muted" title="Shift+click multi-select · Arrows select prev/next · Alt+↑/↓ move · Shift+arrows resize 1 mm (Ctrl 5 mm, Alt 0.5 mm) · Resize snaps to 0.5 mm / other edges (hold Alt = free) · Delete · Esc · Zoom Ctrl± / Ctrl+0 · Undo Ctrl+Z / Redo Ctrl+Y · Inspector: drag a field label to scrub, ↑/↓ in a number field">Shift+คลิกหลายชิ้น · ลูกศรเลือก · Alt+↑↓ ย้าย · Shift+ลูกศร ปรับขนาด · Ctrl+Z undo</p>
           </div>
           <div id="designerOverflowBanner" class="designer-overflow-banner hidden" role="status"></div>
           <div id="pdfClampBanner" class="pdf-clamp-banner hidden" role="status" aria-live="polite"></div>
@@ -204,6 +208,7 @@
           <button id="btnLabels" type="button" disabled title="Edit labels dictionary for current language">Labels</button>
         </div>
       </div>
+      <div id="layersPanel" class="layers-panel hidden" aria-label="Layers"></div>
       <div id="inspector" class="inspector"><p class="muted">เปิด package แล้วคลิกตารางบน canvas เพื่อแก้คอลัมน์ / row mode / field map</p></div>
     </section>
 
@@ -237,11 +242,12 @@
 
   <script src="/hprp-studio/vendor/jszip.min.js"></script>
   <script src="/hprp-studio/studio-ui.js?v=ux-polish-4"></script>
-  <script src="/hprp-studio/table-layout-engine.js?v=ux-polish-9"></script>
-  <script src="/hprp-studio/header-layout-engine.js?v=ux-polish-18"></script>
+  <script src="/hprp-studio/table-layout-engine.js?v=review-4"></script>
+  <script src="/hprp-studio/header-layout-engine.js?v=review-4"></script>
   <script src="/hprp-studio/designer-canvas-tools.js?v=ux-polish-4"></script>
-  <script src="/hprp-studio/designer-studio.js?v=phase5-3"></script>
+  <script src="/hprp-studio/designer-inspector-kit.js?v=phase6-3"></script>
+  <script src="/hprp-studio/designer-studio.js?v=review-4"></script>
   <script src="/hprp-studio/library-studio.js?v=phase4-1"></script>
-  <script src="/hprp-studio/studio.js?v=phase4-5"></script>
+  <script src="/hprp-studio/studio.js?v=review-2"></script>
 </body>
 </html>

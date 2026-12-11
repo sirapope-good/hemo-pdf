@@ -217,6 +217,10 @@
         "manualWidth": { "type": "boolean" },
         "text": { "type": "string" },
         "bind": { "type": "string" },
+        "format": {
+          "type": "string",
+          "description": "Optional display format for bind / items / segments, e.g. date:be or date:ce:d MMMM yyyy (HprpBindFormat)."
+        },
         "items": { "type": "array" },
         "segments": { "type": "array" },
         "band": { "type": "string" },

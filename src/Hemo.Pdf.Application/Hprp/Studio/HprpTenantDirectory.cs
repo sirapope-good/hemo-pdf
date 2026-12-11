@@ -20,6 +20,9 @@ public static class HprpTenantSources
 
     /// <summary>Has an enablement row.</summary>
     public const string Enablement = "enablement";
+
+    /// <summary>HEM-1074 Phase 7: in the HemoAdmin master DB (authoritative).</summary>
+    public const string HemoAdmin = "hemoadmin";
 }
 
 public sealed class HprpTenantInfo
@@ -32,11 +35,15 @@ public sealed class HprpTenantInfo
 
     /// <summary>True when the tenant is only in the manual registry (so removing it is meaningful).</summary>
     public bool Removable { get; init; }
+
+    /// <summary>HemoAdmin tenant status (<c>active</c>, <c>suspended</c>, …); null when not from HemoAdmin.</summary>
+    public string? Status { get; init; }
 }
 
 /// <summary>
-/// Tenants known to hemo-pdf. There is no authoritative tenant list here (HemoAdmin's master DB owns it — Phase 7),
-/// so the directory is the union of branding files, the manual registry, and tenants seen in the DB.
+/// Tenants known to hemo-pdf. HemoAdmin's master DB owns the authoritative list (Phase 7: passed in by the
+/// caller when available — its display names win); the directory adds branding files, the manual registry
+/// and tenants seen in the DB, so local-only tenants and a HemoAdmin outage still work.
 /// </summary>
 public sealed class HprpTenantDirectory
 {
@@ -56,9 +63,10 @@ public sealed class HprpTenantDirectory
         _brandingRoot = ResolveRoot(branding.Value.RootPath);
     }
 
-    public IReadOnlyList<HprpTenantInfo> List()
+    public IReadOnlyList<HprpTenantInfo> List(IReadOnlyList<HemoAdminTenant>? master = null)
     {
         var map = new SortedDictionary<string, (string? Name, SortedSet<string> Sources)>(StringComparer.Ordinal);
+        var status = new Dictionary<string, string?>(StringComparer.Ordinal);
 
         void Touch(string? code, string source, string? name = null)
         {
@@ -71,6 +79,14 @@ public sealed class HprpTenantDirectory
             if (string.IsNullOrWhiteSpace(entry.Name) && !string.IsNullOrWhiteSpace(name))
                 entry.Name = name.Trim();
             map[normalized] = entry;
+        }
+
+        foreach (var tenant in master ?? [])
+        {
+            Touch(tenant.TenantCode, HprpTenantSources.HemoAdmin, tenant.DisplayName);
+            var normalized = TenantCodeNormalizer.Normalize(tenant.TenantCode);
+            if (map.ContainsKey(normalized))
+                status[normalized] = tenant.Status;
         }
 
         foreach (var (code, name) in BrandingTenants())
@@ -99,6 +115,7 @@ public sealed class HprpTenantDirectory
             DisplayName = p.Value.Name,
             Sources = p.Value.Sources.ToList(),
             Removable = p.Value.Sources.Contains(HprpTenantSources.Manual),
+            Status = status.GetValueOrDefault(p.Key),
         }).ToList();
     }
 

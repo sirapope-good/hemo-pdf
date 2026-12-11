@@ -61,6 +61,10 @@ public sealed class HprpBoxTextItem
     [JsonPropertyName("bind2")]
     public string? Bind2 { get; init; }
 
+    /// <summary>Optional display format for bind and bind2, e.g. <c>date:be</c> — see <see cref="Hemo.Pdf.Core.Hprp.HprpBindFormat"/>.</summary>
+    [JsonPropertyName("format")]
+    public string? Format { get; init; }
+
     /// <summary><c>left</c> / <c>center</c> / <c>right</c> within this segment.</summary>
     [JsonPropertyName("align")]
     public string? Align { get; init; }
@@ -139,6 +143,10 @@ public sealed class HprpDesignerElement
     /// <summary>Optional JSON path for <c>box-text</c> e.g. <c>$.coPayCriteria.title</c>.</summary>
     [JsonPropertyName("bind")]
     public string? Bind { get; init; }
+
+    /// <summary>Optional display format for the bound value, e.g. <c>date:be</c> — see <see cref="Hemo.Pdf.Core.Hprp.HprpBindFormat"/>.</summary>
+    [JsonPropertyName("format")]
+    public string? Format { get; init; }
 
     /// <summary>
     /// Multi-value horizontal segments for <c>box-text</c>.
@@ -266,6 +274,7 @@ public sealed class HprpDesignerElement
         ManualWidth = ManualWidth,
         Text = Text,
         Bind = Bind,
+        Format = Format,
         Items = Items,
         Segments = Segments,
         Align = Align,

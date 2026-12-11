@@ -48,7 +48,8 @@ public static class HprpTableLayoutEngine
         IReadOnlyList<HprpTableBinding> bindings,
         IReadOnlyDictionary<string, string> labels,
         JsonElement? data,
-        float boxHeightMm)
+        float boxHeightMm,
+        int rowOffset = 0)
     {
         var rowMode = preset.RowMode.Trim().ToLowerInvariant();
         var freedomRows = ResolveFreedomRowCount(preset);
@@ -72,7 +73,7 @@ public static class HprpTableLayoutEngine
         var headerLabels = BuildHeaderLabels(preset, labels, rowMode);
         var rows = rowMode switch
         {
-            HprpTableRowModes.Freedom => BuildFreedomRows(preset, bindings, data, labels),
+            HprpTableRowModes.Freedom => BuildFreedomRows(preset, bindings, data, labels, Math.Max(0, rowOffset)),
             HprpTableRowModes.Matrix => BuildMatrixRows(preset, data),
             HprpTableRowModes.Monthly => BuildGroupedRows(preset, bindings, data, labels, preset.GroupCount, Math.Max(1, preset.SlotsPerGroup)),
             _ => BuildGroupedRows(preset, bindings, data, labels, Math.Max(1, preset.GroupCount), Math.Max(1, preset.SlotsPerGroup)),
@@ -256,7 +257,8 @@ public static class HprpTableLayoutEngine
         ResolvedTablePreset preset,
         IReadOnlyList<HprpTableBinding> bindings,
         JsonElement? data,
-        IReadOnlyDictionary<string, string> labels)
+        IReadOnlyDictionary<string, string> labels,
+        int rowOffset = 0)
     {
         _ = labels;
         var rows = new List<HprpTableRowModel>();
@@ -295,8 +297,9 @@ public static class HprpTableLayoutEngine
             {
                 Kind = "freedom",
                 GroupIndex = 0,
-                SlotIndex = r,
-                Cells = BuildFreedomCells(preset, bindings, data, r),
+                // rowOffset = designer page window (chrome.rowFrom): slot r shows item r + offset.
+                SlotIndex = r + rowOffset,
+                Cells = BuildFreedomCells(preset, bindings, data, r + rowOffset),
             });
         }
 

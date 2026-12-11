@@ -7,6 +7,22 @@
     "name": "Sample Patient",
     "unit": "Hemodialysis Unit"
   },
+  "header": {
+    "logoBase64": null,
+    "patient": {
+      "name": "Sample Patient",
+      "hn": "6512620",
+      "identityNumber": "3101401131780",
+      "age": 55,
+      "allergies": ["ไม่มีแพ้ยา"],
+      "coverage": "สปสช.",
+      "diagnosis": "ESRD, DM, HT",
+      "underlying": "ESRD, DM, HT",
+      "hdPerWeek": "3"
+    },
+    "unit": { "id": -1, "fullName": "Hemodialysis Unit" },
+    "layoutContext": { "reportSettings": { "showDateAndHdNo": false, "showHdPerWeek": true } }
+  },
   "fields": [
     { "label": "Month", "value": "2026-08" },
     { "label": "Lines overlapping month", "value": "2" }

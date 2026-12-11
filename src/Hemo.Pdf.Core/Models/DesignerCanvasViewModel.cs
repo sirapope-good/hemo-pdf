@@ -59,7 +59,7 @@ public sealed class DesignerCanvasViewModel
         var contentW = Math.Max(10f, pageW - page.Left - page.Right);
         var flow = HprpDesignerFlow.ReflowDetailed(
             package.Layout.Page,
-            package.Layout.Elements,
+            HprpDesignerFreedomPaging.Expand(package.Layout.Elements, presets, data),
             contentW,
             pageH,
             page.Top,

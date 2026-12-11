@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Hprp.Table;
 
 namespace Hemo.Pdf.Core.Hprp.Library;
@@ -94,12 +95,15 @@ public static class HprpReferenceValidator
     /// <summary>
     /// Phase 5: clinical-03 designer variants (layoutKind DefaultForm / ThaiUrForm) print the C#
     /// hemosheet sections as dense widgets (<c>hemosheet-default.*</c>, <c>hemosheet-thaiur.*</c>).
+    /// The Rama variant (layoutKind UniquePlanner on clinical-03) uses <c>hemosheet-rama.*</c>.
     /// </summary>
     private static bool IsHemosheetFormPackage(HprpPackage package)
     {
         var kind = package.Manifest.LayoutKind?.Trim();
         return string.Equals(kind, "DefaultForm", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(kind, "ThaiUrForm", StringComparison.OrdinalIgnoreCase);
+            || string.Equals(kind, "ThaiUrForm", StringComparison.OrdinalIgnoreCase)
+            || (string.Equals(kind, "UniquePlanner", StringComparison.OrdinalIgnoreCase)
+                && ClinicalReportCatalog.IsHemodialysisRecord(package.Manifest.Id));
     }
 
     private static void CheckDenseWidgets(
@@ -207,7 +211,9 @@ public static class HprpReferenceValidator
     /// </summary>
     public static bool? Resolves(JsonElement root, string bind)
     {
-        var path = bind.Trim();
+        var path = NormalizeBindPath(bind);
+        if (path is null)
+            return null;
         if (path == "$")
             return true;
         if (!path.StartsWith("$.", StringComparison.Ordinal))
@@ -262,6 +268,24 @@ public static class HprpReferenceValidator
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Same normalisation the renderers apply: <c>demographics.gender</c> and <c>.demographics.gender</c> mean
+    /// <c>$.demographics.gender</c>. Branding tokens (<c>$branding.*</c>) and other <c>$</c>-forms are not data binds
+    /// and return null (not checked).
+    /// </summary>
+    public static string? NormalizeBindPath(string? bind)
+    {
+        if (string.IsNullOrWhiteSpace(bind))
+            return null;
+        var path = bind.Trim();
+        if (path == "$" || path.StartsWith("$.", StringComparison.Ordinal) || path.StartsWith("$[", StringComparison.Ordinal))
+            return path;
+        if (path.StartsWith('$'))
+            return null;
+        path = path.TrimStart('.');
+        return path.Length == 0 ? null : "$." + path;
     }
 
     private static bool TryGetPropertyIgnoreCase(JsonElement element, string name, out JsonElement value)

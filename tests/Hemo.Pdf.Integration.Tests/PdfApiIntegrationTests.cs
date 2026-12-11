@@ -466,6 +466,40 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
         return System.Text.RegularExpressions.Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
     }
 
+    /// <summary>
+    /// QA HEM-1074 round 1 (#5): designer packages (clinical-10 Patient Data, clinical-11 Admission)
+    /// must answer previewMode "pdf" — the DOM composers cannot cast DesignerCanvasViewModel (was 500).
+    /// </summary>
+    [Theory]
+    [InlineData("clinical-10-patient-data")]
+    [InlineData("clinical-11-admission")]
+    [InlineData("clinical-12-education-th")]
+    [InlineData("clinical-13-education-en")]
+    [InlineData("clinical-14-mar-month")]
+    [InlineData("clinical-15-hd-summary")]
+    public async Task Preview_DesignerClinicalPack_ReturnsPdfMode(string templateId)
+    {
+        var response = await PostPreviewAsync("tenant-a", templateId, new
+        {
+            reportTemplateId = templateId,
+            tenantCode = "tenant-a",
+            entityId = "6802588",
+            data = new
+            {
+                title = "Patient Data Record",
+                patient = new { hn = "6802588", name = "Test Patient", unit = "Unit" },
+                demographics = new { gender = "ชาย" },
+                fields = Array.Empty<object>(),
+                columnHeaders = Array.Empty<string>(),
+                rows = Array.Empty<object>(),
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("pdf", doc.RootElement.GetProperty("meta").GetProperty("previewMode").GetString());
+    }
+
     private async Task<HttpResponseMessage> PostPreviewAsync(string tenantCode, string templateId)
     {
         return await PostPreviewAsync(tenantCode, templateId, new

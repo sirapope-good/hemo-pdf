@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>HPRP Studio — หน้าหลัก</title>
-  <link rel="stylesheet" href="/hprp-studio/studio.css?v=phase4-5" />
-  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase4-1" />
+  <link rel="stylesheet" href="/hprp-studio/studio.css?v=review-4" />
+  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase8-1" />
 </head>
 <body class="home">
   <header class="top">
@@ -86,8 +86,8 @@
       <h2>เปิด/ปิดแม่แบบตาม tenant</h2>
       <p class="sub">คอลัมน์ “ค่าเริ่มต้น” ใช้กับทุก tenant ที่ไม่ได้ตั้งค่าเอง • ช่องจาง = สืบทอดจากค่าเริ่มต้น • ปิดแล้วจะไม่แสดงในเมนู HemoPro และพิมพ์/preview ไม่ได้ (403)</p>
       <div class="notice info small" id="tenantSourceNote">
-        รายชื่อ tenant มาจาก: ไฟล์ branding (assets/branding), tenant ที่เพิ่มเองด้านล่าง, และ tenant ที่มี override/การตั้งค่าใน DB —
-        ยังไม่ได้ดึงจาก HemoAdmin master DB (รอ Phase 7)
+        รายชื่อ tenant มาจาก: HemoAdmin master DB (เมื่อเปิด Studio จาก HemoAdmin), ไฟล์ branding (assets/branding),
+        tenant ที่เพิ่มเองด้านล่าง, และ tenant ที่มี override/การตั้งค่าใน DB
       </div>
       <div class="home-toolbar">
         <input type="search" id="mSearch" class="grow" placeholder="กรองแม่แบบ…" aria-label="กรองแม่แบบ" />
@@ -98,6 +98,22 @@
         </span>
       </div>
       <div class="tenant-list" id="tenantList"></div>
+      <div class="branding-box" id="brandingBox">
+        <h3 class="small">สีหัวตาราง / หัวข้อรายงานของ tenant</h3>
+        <p class="sub small">ใช้กับหัวคอลัมน์และหัวข้อส่วนต่าง ๆ ในรายงาน Hemo-PDF ทุกฉบับของ tenant นี้ (ย้ายมาจาก HemoAdmin) • ว่าง = ใช้สีตามแม่แบบ</p>
+        <div class="home-toolbar">
+          <input type="text" id="bTenant" list="bTenantList" placeholder="รหัส tenant" aria-label="tenant ที่จะตั้งสี" />
+          <datalist id="bTenantList"></datalist>
+          <input type="color" id="bColor" aria-label="เลือกสี" value="#c0c0ff" />
+          <input type="text" id="bColorText" placeholder="#C0C0FF" size="10" aria-label="รหัสสี (hex)" />
+          <span class="swatch" id="bSwatch" aria-hidden="true">หัวข้อตัวอย่าง</span>
+          <span class="admin-only">
+            <button type="button" id="btnBrandingSave" class="primary">บันทึกสี</button>
+            <button type="button" id="btnBrandingClear">ใช้สีตามแม่แบบ</button>
+          </span>
+          <span class="small muted" id="bInfo"></span>
+        </div>
+      </div>
       <div class="matrix-wrap"><table class="matrix" id="matrixTable"></table></div>
       <h3 class="small muted" style="margin-top:18px">บันทึกการเปิด/ปิดล่าสุด</h3>
       <table class="grid" id="enablementLog"></table>
@@ -348,7 +364,7 @@
   </dialog>
 
   <pre id="homeStatus" class="home-status" role="status"></pre>
-  <script src="/hprp-studio/home.js?v=phase4-5"></script>
+  <script src="/hprp-studio/home.js?v=phase8-1"></script>
   <script src="/hprp-studio/library-home.js?v=phase4-5b"></script>
 </body>
 </html>

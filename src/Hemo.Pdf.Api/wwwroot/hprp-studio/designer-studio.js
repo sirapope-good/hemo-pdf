@@ -67,9 +67,11 @@
   }
 
   function packColumnGroup(group, widthMm, gaps, scale) {
-    const kids = (group.children || []).slice(0, MAX_GROUP_CHILDREN);
-    group.children = kids;
+    const all = (group.children || []).slice(0, MAX_GROUP_CHILDREN);
+    group.children = all;
     group.direction = group.direction || "column";
+    // Phase 6: hidden children (Layers eye) keep their box but take no space — same as PDF DropHidden.
+    const kids = all.filter((k) => !k.hidden);
     if (!kids.length) {
       group.box = group.box || {};
       group.box.wMm = widthMm;
@@ -107,7 +109,7 @@
     if (isGroup(e)) {
       const gx = originX + (Number(e.box.xMm) || 0);
       const gy = originY + (Number(e.box.yMm) || 0);
-      const kids = e.children || [];
+      const kids = (e.children || []).filter((k) => !k.hidden);
       kids.forEach((child, idx) => {
         items.push({
           kind: "element",
@@ -181,6 +183,8 @@
   let headerPresets = {};
   let fragmentPresets = {};
   let adapterSchema = null;
+  /** Review fix 3: fields derived from this report's sample (+ field descriptions), for the bind picker. */
+  let bindSchema = null;
   let sampleData = null;
   let dragState = null;
   let suppressClick = false;
@@ -392,6 +396,10 @@
 
   function shouldIncludeInFlow(el, data) {
     if (!el) return false;
+    // Phase 6 Layers: hidden never prints (HprpDesignerOmit); a group whose children are all hidden drops too.
+    if (el.hidden) return false;
+    if (isGroup(el) && Array.isArray(el.children) && el.children.length && el.children.every((k) => k.hidden))
+      return false;
     if (data == null) return true;
     const omitPath = el.omitWhenEmpty != null ? String(el.omitWhenEmpty).trim() : "";
     if (omitPath) return pathIsTruthy(data, omitPath);
@@ -402,11 +410,40 @@
     return true;
   }
 
+  /**
+   * Preview parity with HprpDesignerFreedomPaging (PDF): a freedom-row config-table (e.g. SOAP
+   * progress-note-soap-v1) with more sample rows than slots is shown as one window per page.
+   * Windows are transient clones (chrome.rowFrom/rowCount) — never written back to the draft.
+   */
+  function expandFreedomWindows(list) {
+    if (!global.TableLayoutEngine || !global.TableLayoutEngine.freedomWindows || !sampleData) return list;
+    const out = [];
+    list.forEach((el) => {
+      const preset = el && el.type === "config-table" ? resolveTablePreset(el) : null;
+      const windows = preset ? global.TableLayoutEngine.freedomWindows(el, preset, sampleData) : null;
+      if (!windows) {
+        out.push(el);
+        return;
+      }
+      windows.forEach((w, i) => {
+        const clone = Object.assign({}, el, {
+          chrome: Object.assign({}, el.chrome || {}, { rowFrom: w.rowFrom, rowCount: w.rowCount }),
+          box: Object.assign({}, el.box || {}),
+        });
+        Object.defineProperty(clone, "__pagingOf", { value: el, enumerable: false });
+        Object.defineProperty(clone, "__pagingIndex", { value: i, enumerable: false });
+        out.push(clone);
+      });
+    });
+    return out;
+  }
+
   function reflowElements() {
     ensureElements();
     stripGroupChildSegmentBorders();
     const { contentW, contentH, gaps, pageH, margins, scale } = pageMetrics();
-    const els = stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData));
+    const els = expandFreedomWindows(
+      stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData)));
     const collapseMm = borderCollapseMm(scale);
 
     function filterBand(name) {
@@ -541,6 +578,10 @@
     }
 
     // packRows already wrote flow-relative box on each element — do not overwrite with page-absolute coords.
+    // Paging windows are preview-only clones: keep the saved element's box in sync with window 0.
+    els.forEach((e) => {
+      if (e.__pagingOf && e.__pagingIndex === 0) Object.assign(e.__pagingOf.box, e.box);
+    });
 
     lastFlow = {
       pages,
@@ -1411,6 +1452,7 @@
     }
 
     const adapter = stateRef && stateRef.draft && stateRef.draft.manifest && stateRef.draft.manifest.dataAdapter;
+    adapterSchema = null;
     if (adapter) {
       try {
         adapterSchema = await apiRef(`/api/hprp/adapters/${encodeURIComponent(adapter)}/schema`);
@@ -1418,15 +1460,220 @@
         adapterSchema = null;
       }
     }
-    // Phase 3: Studio-created (DB-only) templates have no adapter schema file; use fields derived from their sample.
+    // Review fix 3 (was Phase 3, DB-only templates): every report gets the field list derived from its sample
+    // (file or DB) so the bind picker works for all reports, not only the four with an adapter schema file.
     const opened = stateRef && stateRef.selected;
-    if (!adapterSchema && opened && opened.id && String(opened.sourcePath || "").indexOf("db:") === 0) {
+    bindSchema = null;
+    if (opened && opened.id && String(opened.id).indexOf("__library__/") !== 0) {
+      const vq = opened.variant ? "?variant=" + encodeURIComponent(opened.variant) : "";
       try {
-        adapterSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema`);
+        bindSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema${vq}`);
       } catch (_) {
-        adapterSchema = null;
+        bindSchema = null;
       }
     }
+    refreshBindPathList();
+  }
+
+  // ── Review fix 3: bind picker (one <datalist> for every bind input; free typing still allowed) ──
+  const BIND_LIST_ID = "hprpBindPaths";
+
+  function normalizeBindPath(path) {
+    let p = String(path == null ? "" : path).trim();
+    if (!p) return "";
+    if (p === "$" || p.indexOf("$.") === 0) return p;
+    if (p.charAt(0) === "$") return p; // $branding.* and other tokens are not data paths
+    return "$." + p.replace(/^\.+/, "");
+  }
+
+  /** Non-table binds read one value: "rows[].x" (schema notation) is offered as the first row "rows[0].x". */
+  function pickerPath(path) {
+    return normalizeBindPath(path).replace(/\[\]/g, "[0]");
+  }
+
+  function lastSegment(path) {
+    const parts = String(path || "").split(".");
+    return parts[parts.length - 1] || "";
+  }
+
+  function exampleText(value) {
+    if (value == null) return "";
+    if (Array.isArray(value)) return value.length + " items";
+    if (typeof value === "object") return "";
+    const s = String(value);
+    return s.length > 40 ? s.slice(0, 37) + "..." : s;
+  }
+
+  /** Paths for the picker: adapter schema (DTO key list) first, then the sample-derived schema, else the sample. */
+  function bindPathOptions() {
+    const seen = new Map();
+    const add = (path, hint) => {
+      const p = pickerPath(path);
+      if (!p || p === "$") return;
+      if (!seen.has(p) || (!seen.get(p) && hint)) seen.set(p, hint || "");
+    };
+    const walkSchema = (fields) => (fields || []).forEach((f) => {
+      if (!f) return;
+      if (f.path) {
+        const label = f.label && f.label !== lastSegment(f.path) ? f.label : "";
+        add(f.path, [f.description || label, f.example].filter((x) => x != null && String(x).trim()).join(" \u00b7 "));
+      }
+      if (f.children) walkSchema(f.children);
+    });
+    const walkSample = (value, prefix, depth) => {
+      if (depth > 6 || seen.size > 600 || value == null || typeof value !== "object") return;
+      if (Array.isArray(value)) {
+        if (value.length && value[0] && typeof value[0] === "object" && !Array.isArray(value[0]))
+          walkSample(value[0], prefix + "[0]", depth + 1);
+        return;
+      }
+      Object.keys(value).forEach((k) => {
+        const p = prefix + "." + k;
+        add(p, exampleText(value[k]));
+        walkSample(value[k], p, depth + 1);
+      });
+    };
+    if (adapterSchema && adapterSchema.fields) walkSchema(adapterSchema.fields);
+    if (bindSchema && bindSchema.fields) walkSchema(bindSchema.fields);
+    if (!bindSchema && sampleData && typeof sampleData === "object") walkSample(sampleData, "$", 0);
+    return Array.from(seen, ([path, hint]) => ({ path, hint }));
+  }
+
+  function refreshBindPathList() {
+    const doc = global.document;
+    if (!doc || !doc.body) return;
+    let dl = doc.getElementById(BIND_LIST_ID);
+    if (!dl) {
+      dl = doc.createElement("datalist");
+      dl.id = BIND_LIST_ID;
+      doc.body.appendChild(dl);
+    }
+    dl.innerHTML = "";
+    bindPathOptions().forEach(({ path, hint }) => {
+      const opt = doc.createElement("option");
+      opt.value = path;
+      if (hint) opt.label = hint;
+      dl.appendChild(opt);
+    });
+  }
+
+  /**
+   * True / false when the sample can answer (same rules as the server validator: optional "$.", case-insensitive,
+   * [n] / [] indexes); null when it cannot (no sample, empty array, null on the way, non-data token).
+   */
+  function sampleHasPath(path) {
+    const p = normalizeBindPath(path);
+    if (!p || !sampleData || typeof sampleData !== "object") return null;
+    if (p === "$") return true;
+    if (p.indexOf("$.") !== 0) return null;
+    let cur = sampleData;
+    const tokens = p.slice(2).split(".").filter(Boolean);
+    for (let i = 0; i < tokens.length; i++) {
+      const m = /^([^\[]*)((?:\[[^\]]*\])*)$/.exec(tokens[i]);
+      if (!m) return null;
+      const name = m[1];
+      if (name) {
+        if (name === "length" && Array.isArray(cur) && !m[2]) return true;
+        if (cur === null) return null;
+        if (typeof cur !== "object" || Array.isArray(cur)) return false;
+        let key = Object.prototype.hasOwnProperty.call(cur, name) ? name : null;
+        if (key === null) {
+          const lower = name.toLowerCase();
+          key = Object.keys(cur).find((k) => k.toLowerCase() === lower) || null;
+        }
+        if (key === null) return false;
+        cur = cur[key];
+      }
+      const idx = (m[2] || "").match(/\[[^\]]*\]/g) || [];
+      for (let j = 0; j < idx.length; j++) {
+        if (cur === null) return null;
+        if (!Array.isArray(cur)) return false;
+        if (!cur.length) return null;
+        const raw = idx[j].slice(1, -1);
+        const at = raw === "" || raw === "*" ? 0 : Number(raw);
+        if (!Number.isInteger(at) || at < 0 || at >= cur.length) return null;
+        cur = cur[at];
+      }
+    }
+    return true;
+  }
+
+  function markBindInput(input) {
+    const v = String(input.value || "").trim();
+    const unknown = !!v && sampleHasPath(v) === false;
+    input.classList.toggle("bind-unknown", unknown);
+    input.title = unknown
+      ? "\u0e44\u0e21\u0e48\u0e1e\u0e1a path \u0e19\u0e35\u0e49\u0e43\u0e19 sample \u2014 \u0e08\u0e30\u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (not in the sample data)"
+      : "\u0e40\u0e25\u0e37\u0e2d\u0e01 field \u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 \u0e2b\u0e23\u0e37\u0e2d\u0e1e\u0e34\u0e21\u0e1e\u0e4c path \u0e40\u0e2d\u0e07 (pick a field or type a path)";
+  }
+
+  // ── Review fix 4: per-bind display format (date ค.ศ. / พ.ศ. + pattern), same spec as HprpBindFormat.cs ──
+  const FORMAT_ERAS = [
+    ["", "\u0e44\u0e21\u0e48\u0e08\u0e31\u0e14\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a"],
+    ["date:ce", "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 \u0e04.\u0e28."],
+    ["date:be", "\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48 \u0e1e.\u0e28."],
+    ["date:ce-en", "Date (EN, CE)"],
+  ];
+
+  function splitFormat(format) {
+    const s = String(format || "").trim();
+    const m = /^(date:(?:ce-en|ce|be))(?::(.*))?$/i.exec(s);
+    return m ? { era: m[1].toLowerCase(), pattern: m[2] || "" } : { era: s ? "custom" : "", pattern: "" };
+  }
+
+  /**
+   * Format control: era select + optional pattern ("d MMMM yyyy"). onChange(newFormat | undefined).
+   * An unknown stored format is kept (shown as "custom") until the user picks another option.
+   */
+  function formatPicker(current, onChange) {
+    const wrap = document.createElement("span");
+    wrap.className = "bind-format";
+    wrap.dataset.bindFormat = "1";
+    const parts = splitFormat(current);
+    const sel = document.createElement("select");
+    sel.title = "\u0e23\u0e39\u0e1b\u0e41\u0e1a\u0e1a\u0e04\u0e48\u0e32 (format)";
+    FORMAT_ERAS.forEach(([v, label]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = label;
+      sel.appendChild(o);
+    });
+    if (parts.era === "custom") {
+      const o = document.createElement("option");
+      o.value = "custom";
+      o.textContent = String(current);
+      sel.appendChild(o);
+    }
+    sel.value = parts.era;
+    const pat = document.createElement("input");
+    pat.type = "text";
+    pat.placeholder = "dd/MM/yyyy";
+    pat.title = "pattern: d dd M MM MMM MMMM yy yyyy HH mm";
+    pat.value = parts.pattern;
+    pat.disabled = !parts.era || parts.era === "custom";
+    const emit = () => {
+      if (sel.value === "custom") return;
+      pat.disabled = !sel.value;
+      const p = pat.value.trim();
+      onChange(sel.value ? sel.value + (p ? ":" + p : "") : undefined);
+    };
+    sel.addEventListener("change", emit);
+    pat.addEventListener("change", emit);
+    wrap.appendChild(sel);
+    wrap.appendChild(pat);
+    return wrap;
+  }
+
+  /** Turn a plain text input into a bind picker: datalist suggestions + "not in sample" marker. */
+  function attachBindPicker(input) {
+    if (!input) return input;
+    if (!global.document || !global.document.getElementById(BIND_LIST_ID)) refreshBindPathList();
+    input.setAttribute("list", BIND_LIST_ID);
+    input.setAttribute("autocomplete", "off");
+    input.dataset.bindPicker = "1";
+    markBindInput(input);
+    input.addEventListener("input", () => markBindInput(input));
+    return input;
   }
 
   function resolveHeaderPreset(el) {
@@ -1480,6 +1727,7 @@
       } else sampleData = null;
     }
     sampleData = normalizeSampleForThaiUrHeader(sampleData);
+    refreshBindPathList();
   }
 
   /** Checklist wire uses top-level patient; ThaiUR header binds $.header.patient.*. */
@@ -1706,7 +1954,12 @@
     if (!host || !isStudioCanvas()) return;
     ensureElements();
     reflowElements();
+    // a11y: keep keyboard focus on the canvas across the full re-render.
+    const hadFocus = !!(document.activeElement && host.contains(document.activeElement));
     host.innerHTML = "";
+    host.setAttribute("role", "listbox");
+    host.setAttribute("aria-multiselectable", "true");
+    host.setAttribute("aria-label", "Designer canvas — ลูกศรเลือก block, Shift+ลูกศรปรับขนาด, Alt+↑/↓ ย้าย, Delete ลบ, Esc ยกเลิก");
 
     if (isCSharpHemosheet()) {
       const note = document.createElement("div");
@@ -1914,6 +2167,7 @@
           wrap.classList.add("outside-margin");
         }
         if (!borderOn(el.chrome)) wrap.classList.add("no-border");
+        if (el.locked) wrap.classList.add("locked");
         // Page-absolute coordinates
         wrap.style.left = item.xMm * scale + "px";
         wrap.style.top = item.yMm * scale + "px";
@@ -1922,6 +2176,24 @@
         wrap.dataset.elementId = el.id;
         wrap.dataset.index = String(index);
         wrap.dataset.band = resolveBand(el);
+        // a11y: each block is a selectable option; roving tabindex keeps one in the Tab order.
+        wrap.setAttribute("role", "option");
+        wrap.setAttribute("aria-selected", isElementSelected(el.id) ? "true" : "false");
+        wrap.setAttribute("aria-label",
+          el.type + " " + el.id + " · " + resolveBand(el)
+          + " · " + (Number(el.box && el.box.wMm) || 0).toFixed(1) + "×" + (Number(el.box && el.box.hMm) || 0).toFixed(1) + " mm"
+          + (el.locked ? " · locked" : ""));
+        wrap.tabIndex = el.id === selectedElementId ? 0 : -1;
+        wrap.addEventListener("keydown", (e) => {
+          if ((e.key === "Enter" || e.key === " ") && e.target === wrap) {
+            e.preventDefault();
+            stateRef.selectedKey = null;
+            if (e.shiftKey) toggleAdditiveSelection(el.id);
+            else setSingleSelection(el.id);
+            renderAll();
+            focusSelectedOnCanvas();
+          }
+        });
         if (item.groupId) wrap.dataset.groupId = item.groupId;
         if (groupSplitMm(item.groupId) > 0) wrap.classList.add("in-column-split");
 
@@ -1936,6 +2208,8 @@
           if (e.button !== 0) return;
           e.preventDefault();
           e.stopPropagation();
+          // pointerdown preventDefault skips the native focus — give keyboard focus to the block.
+          if (wrap.focus) wrap.focus({ preventScroll: true });
           stateRef.selectedKey = null;
           if (e.shiftKey) {
             toggleAdditiveSelection(el.id);
@@ -1953,6 +2227,8 @@
           }
           // Sync inspector immediately — startMoveDrag only re-renders after a real drag.
           renderInspector();
+          renderLayers();
+          if (el.locked) return; // Layers lock: select only, no drag
           startMoveDrag(e, el, wrap, sheet, m);
         });
 
@@ -1965,12 +2241,21 @@
         delBtn.className = "el-del";
         delBtn.title = "ลบ widget";
         delBtn.textContent = "×";
+        delBtn.setAttribute("aria-label", "ลบ " + el.id);
+        delBtn.tabIndex = -1;
         delBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
         delBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           deleteElement(el.id);
         });
-        toolbar.appendChild(delBtn);
+        if (!el.locked) toolbar.appendChild(delBtn);
+        else {
+          const lockTag = document.createElement("span");
+          lockTag.className = "el-lock";
+          lockTag.textContent = "🔒";
+          lockTag.title = "ล็อกอยู่ — ปลดที่ Layers";
+          toolbar.appendChild(lockTag);
+        }
         wrap.appendChild(toolbar);
 
         const body = document.createElement("div");
@@ -2038,9 +2323,10 @@
         }
         wrap.appendChild(body);
 
-        ["e", "s", "se"].forEach((dir) => {
+        (el.locked ? [] : ["e", "s", "se"]).forEach((dir) => {
           const h = document.createElement("div");
           h.className = "resize-handle rh-" + dir;
+          h.setAttribute("aria-hidden", "true");
           h.dataset.dir = dir;
           h.addEventListener("pointerdown", (e) => {
             e.preventDefault();
@@ -2053,10 +2339,143 @@
         sheet.appendChild(wrap);
       });
 
+      if (pdfOverlay.on) attachPdfOverlay(sheet, p);
       stack.appendChild(sheet);
     }
 
     host.appendChild(stack);
+    if (hadFocus) focusSelectedOnCanvas(host);
+  }
+
+  /** a11y: focus the selected block (or the canvas itself) without scrolling. */
+  function focusSelectedOnCanvas(host) {
+    const h = host || document.getElementById("designerCanvas");
+    if (!h) return;
+    const node = selectedElementId
+      ? h.querySelector('.designer-element[data-element-id="' + selectedElementId + '"]')
+      : null;
+    (node || h).focus({ preventScroll: true });
+  }
+
+  // ── Phase 6: real-PDF overlay (POST /api/hprp/preview-image, one PNG per page) ──
+  const pdfOverlay = { on: false, loading: false, pages: [], pageCount: 0, key: "", opacity: 0.5, error: "" };
+
+  function overlayPackageBody() {
+    const d = stateRef.draft || {};
+    return { manifest: d.manifest, layout: d.layout, labels: d.labels };
+  }
+
+  function overlayKey() {
+    try {
+      return JSON.stringify(overlayPackageBody()) + "|" + overlayScenario();
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function overlayScenario() {
+    const sel = document.getElementById("designerSampleScenario");
+    return sel ? sel.value : "";
+  }
+
+  function overlayHeaders() {
+    const token = (elsRef && elsRef.token && elsRef.token.value.trim()) || "dev";
+    const tenant = (elsRef && elsRef.tenant && elsRef.tenant.value.trim()) || "local";
+    return { Authorization: "Bearer " + token, "Content-Type": "application/json", "X-Tenant-Code": tenant };
+  }
+
+  function attachPdfOverlay(sheet, pageIndex) {
+    const src = pdfOverlay.pages[pageIndex];
+    if (!src) return;
+    const img = document.createElement("img");
+    img.className = "pdf-overlay" + (pdfOverlay.key && pdfOverlay.key !== overlayKey() ? " stale" : "");
+    img.src = src;
+    img.alt = "";
+    img.setAttribute("aria-hidden", "true");
+    img.style.opacity = String(pdfOverlay.opacity);
+    sheet.appendChild(img);
+  }
+
+  function updateOverlayControls() {
+    const btn = document.getElementById("btnCanvasOverlay");
+    const op = document.getElementById("canvasOverlayOpacity");
+    const re = document.getElementById("btnCanvasOverlayRefresh");
+    if (btn) {
+      btn.setAttribute("aria-pressed", pdfOverlay.on ? "true" : "false");
+      btn.classList.toggle("active", pdfOverlay.on);
+      btn.textContent = pdfOverlay.loading ? "PDF overlay…" : "PDF overlay";
+    }
+    if (op) op.classList.toggle("hidden", !pdfOverlay.on);
+    if (re) re.classList.toggle("hidden", !pdfOverlay.on);
+  }
+
+  async function fetchOverlayPage(page, body) {
+    const res = await fetch("/api/hprp/preview-image?page=" + page + "&dpi=96", {
+      method: "POST",
+      headers: overlayHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      let msg = res.statusText || ("HTTP " + res.status);
+      try {
+        const t = await res.text();
+        const j = t ? JSON.parse(t) : null;
+        msg = (j && (j.title || j.detail)) || t || msg;
+      } catch (_) { /* keep msg */ }
+      throw new Error(msg);
+    }
+    const count = Number(res.headers.get("X-Hprp-Page-Count") || 1) || 1;
+    // Review fix 2: the overlay render reports the same warnings as the PDF preview (bind-missing, clamps).
+    if (page === 1 && typeof window.showPdfClampWarnings === "function") window.showPdfClampWarnings(res);
+    const blob = await res.blob();
+    return { url: URL.createObjectURL(blob), count };
+  }
+
+  async function refreshPdfOverlay() {
+    if (!stateRef || !stateRef.selected || pdfOverlay.loading) return;
+    prepareForPreview();
+    const body = {
+      templateId: stateRef.selected.id,
+      variant: stateRef.selected.variant || undefined,
+      package: overlayPackageBody(),
+    };
+    const scenario = overlayScenario();
+    if (scenario) body.sampleScenario = scenario;
+    const key = overlayKey();
+    pdfOverlay.loading = true;
+    pdfOverlay.error = "";
+    updateOverlayControls();
+    try {
+      const first = await fetchOverlayPage(1, body);
+      const urls = [first.url];
+      const want = Math.min(first.count, Math.max(1, (lastFlow && lastFlow.pageCount) || 1), 6);
+      for (let pg = 2; pg <= want; pg++) urls.push((await fetchOverlayPage(pg, body)).url);
+      pdfOverlay.pages.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) { /* ignore */ } });
+      pdfOverlay.pages = urls;
+      pdfOverlay.pageCount = first.count;
+      pdfOverlay.key = key;
+      if (setStatusRef) {
+        setStatusRef("PDF overlay: " + first.count + " หน้า (ทับบน canvas — เส้นชมพู/เลื่อนไม่ตรง = canvas กับ PDF ต่างกัน)", "ok");
+      }
+    } catch (err) {
+      pdfOverlay.error = err.message || String(err);
+      pdfOverlay.on = false;
+      if (setStatusRef) setStatusRef("PDF overlay ไม่ได้: " + pdfOverlay.error, "err");
+    } finally {
+      pdfOverlay.loading = false;
+      updateOverlayControls();
+      renderCanvas();
+    }
+  }
+
+  function togglePdfOverlay(force) {
+    pdfOverlay.on = typeof force === "boolean" ? force : !pdfOverlay.on;
+    updateOverlayControls();
+    if (pdfOverlay.on && (!pdfOverlay.pages.length || pdfOverlay.key !== overlayKey())) {
+      return refreshPdfOverlay();
+    }
+    renderCanvas();
+    return Promise.resolve();
   }
 
   /** Mirrors DataGridRows.IsSectionBand — known frequency titles only (1/3/6/12 month, Other). */
@@ -2621,7 +3040,8 @@
     if (widget === "clinical.prescription-columns")
       return renderPrescriptionColumnsHtml(el, data, scale, packLabels);
 
-    if (widget.indexOf("hemosheet-default.") === 0 || widget.indexOf("hemosheet-thaiur.") === 0)
+    if (widget.indexOf("hemosheet-default.") === 0 || widget.indexOf("hemosheet-thaiur.") === 0
+      || widget.indexOf("hemosheet-rama.") === 0)
       return renderHemosheetSectionBlockHtml(el, widget, boxHeightMm);
 
     const root = document.createElement("div");
@@ -2630,7 +3050,7 @@
     return root;
   }
 
-  /** Phase 5 (S9): clinical-03 default-designer / thaiur-designer sections — labeled blocks at the printed height. */
+  /** Phase 5 (S9): clinical-03 default-designer / thaiur-designer / rama-designer sections — labeled blocks at the printed height. */
   const HEMOSHEET_SECTION_LABELS = {
     "hemosheet-default.header": "Header — โลโก้ · ชื่อรายงาน · ข้อมูลผู้ป่วย",
     "hemosheet-default.top-band": "Assessment · Volume · Hemodialysis Prescription · Anticoagulant",
@@ -2643,6 +3063,30 @@
     "hemosheet-thaiur.nursing-plan": "Nursing diagnosis / intervention / evaluation",
     "hemosheet-thaiur.dialysis": "Dialysis table — เวลา / BP / MAP / … (แถวขยายตามพื้นที่ที่เหลือ)",
     "hemosheet-thaiur.footer": "Fluid summary · Checks · Nephrologist · Nurse notes · Post vital",
+    // HEM-1074 Rama variant (rama-designer): Rama block-planner sections.
+    "hemosheet-rama.page-header": "Header (RAMA) — โลโก้ · ชื่อรายงาน (ซ้ำทุกหน้า)",
+    "hemosheet-rama.sub-header-bar": "Diagnosis · Allergy (เมื่อมีข้อมูล)",
+    "hemosheet-rama.patient": "ข้อมูลผู้ป่วย",
+    "hemosheet-rama.session-meta": "Session — วันที่ · รอบ · เครื่อง",
+    "hemosheet-rama.predialysis": "Pre-dialysis · Prescription",
+    "hemosheet-rama.vascular-access": "Vascular access — AV fistula / Perm cath",
+    "hemosheet-rama.assessment-pre-re": "Assessment (pre / re)",
+    "hemosheet-rama.assessment-post": "Assessment (post)",
+    "hemosheet-rama.nursing-care-plan": "Nursing care plan",
+    "hemosheet-rama.assessment-other": "Assessment (other)",
+    "hemosheet-rama.labs": "Lab",
+    "hemosheet-rama.dialysis-records": "Dialysis table — เวลา / BP / HR / … (columnHeaders = column keys)",
+    "hemosheet-rama.uf-summary": "UF summary",
+    "hemosheet-rama.nurse-records": "Nurse records",
+    "hemosheet-rama.doctor-records": "Doctor records",
+    "hemosheet-rama.medicine-records": "Medicine records",
+    "hemosheet-rama.progress-notes": "Progress note",
+    "hemosheet-rama.footer-checklists": "Post / medication checklists",
+    "hemosheet-rama.pre-post-hd-notes": "Pre / Post HD notes",
+    "hemosheet-rama.post-vitals": "Post vital signs",
+    "hemosheet-rama.avf-assessment": "AVF assessment",
+    "hemosheet-rama.consent": "Consent — ลายเซ็นผู้ป่วย / แพทย์ (RAMA)",
+    "hemosheet-rama.page-footer": "Footer (RAMA) — ซ้ำทุกหน้า",
   };
 
   function renderHemosheetSectionBlockHtml(el, widget, boxHeightMm) {
@@ -2904,6 +3348,7 @@
     bindIn.type = "text";
     bindIn.value = el.bindParagraphs || "";
     bindIn.placeholder = "$.bodyParagraphs";
+    attachBindPicker(bindIn);
     bindIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.bindParagraphs = bindIn.value.trim() || undefined;
@@ -3842,6 +4287,70 @@
     reflowElements();
   }
 
+  /** Phase 6 snap: widths that land the right edge on another block's edge / page fractions, or match a width. */
+  function widthSnapTargets(target, contentW) {
+    const x0 = Number(target.box && target.box.xMm) || 0;
+    const edges = [contentW, contentW / 2, contentW / 3, (contentW * 2) / 3, contentW / 4, (contentW * 3) / 4];
+    const widths = [];
+    (stateRef.draft.layout.elements || []).forEach((e) => {
+      if (e === target || e.hidden || !e.box) return;
+      const w = Number(e.box.wMm) || 0;
+      if (w > 0) {
+        edges.push((Number(e.box.xMm) || 0) + w);
+        widths.push(w);
+      }
+    });
+    return edges.map((x) => x - x0).filter((w) => w >= MIN_BLOCK_W).concat(widths);
+  }
+
+  /** Phase 6 snap: heights of blocks in the same row (or the same column stack). */
+  function heightSnapTargets(el) {
+    const loc = findElementLocation(el.id);
+    const out = [];
+    if (loc && loc.parent && isGroup(loc.parent)) {
+      loc.list.forEach((c) => { if (c !== el && !c.hidden && c.box) out.push(Number(c.box.hMm) || 0); });
+      return out;
+    }
+    const band = resolveBand(el);
+    const y = Number(el.box && el.box.yMm) || 0;
+    (stateRef.draft.layout.elements || []).forEach((e) => {
+      if (e === el || e.hidden || !e.box || resolveBand(e) !== band) return;
+      if (Math.abs((Number(e.box.yMm) || 0) - y) < 0.01) out.push(Number(e.box.hMm) || 0);
+    });
+    return out;
+  }
+
+  /** Live size badge + snap guide lines while resizing (removed by the next full render). */
+  function drawResizeGuides(el, snappedW, snappedH) {
+    const node = document.querySelector('.designer-element[data-element-id="' + el.id + '"]');
+    if (!node || !node.parentNode) return;
+    const sheet = node.parentNode;
+    const left = parseFloat(node.style.left) || 0;
+    const top = parseFloat(node.style.top) || 0;
+    const w = parseFloat(node.style.width) || 0;
+    const h = parseFloat(node.style.height) || 0;
+    if (snappedW) {
+      const g = document.createElement("div");
+      g.className = "snap-guide snap-guide-v";
+      g.style.left = (left + w) + "px";
+      sheet.appendChild(g);
+    }
+    if (snappedH) {
+      const g = document.createElement("div");
+      g.className = "snap-guide snap-guide-h";
+      g.style.top = (top + h) + "px";
+      sheet.appendChild(g);
+    }
+    const loc = findElementLocation(el.id);
+    const wt = loc && loc.parent && isGroup(loc.parent) ? loc.parent : el;
+    const badge = document.createElement("div");
+    badge.className = "snap-badge";
+    badge.textContent = (Number(wt.box.wMm) || 0).toFixed(1) + " × " + (Number(el.box.hMm) || 0).toFixed(1) + " mm";
+    badge.style.left = (left + w + 4) + "px";
+    badge.style.top = (top + h + 4) + "px";
+    sheet.appendChild(badge);
+  }
+
   function startResizeDrag(e, el, dir, metrics) {
     if (canvasTools) canvasTools.pushHistory();
     const startX = e.clientX;
@@ -3879,9 +4388,21 @@
     function onMove(ev) {
       const dx = (ev.clientX - startX) / metrics.scale;
       const dy = (ev.clientY - startY) / metrics.scale;
+      // Phase 6 snapping: 0.5 mm grid + edges / widths / row heights of other blocks (6 px). Alt = free.
+      const kit = global.DesignerInspectorKit;
+      const snapOn = !!kit && !ev.altKey;
+      const thr = 6 / metrics.scale;
+      let snappedW = false;
+      let snappedH = false;
+      let rawW = startWidthTarget + dx;
+      if (snapOn && (dir === "e" || dir === "se")) {
+        const r = kit.snap(rawW, widthSnapTargets(widthTarget, contentW), thr, 0.5);
+        rawW = r.value;
+        snappedW = r.target != null;
+      }
       if (dir === "e" || dir === "se") {
         if (pairSibling) {
-          let nextW = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, startWidthTarget + dx));
+          let nextW = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, rawW));
           let sibW = pairTotal - nextW;
           if (sibW < MIN_BLOCK_W) {
             sibW = MIN_BLOCK_W;
@@ -3892,16 +4413,23 @@
           pairSibling.box.wMm = sibW;
           pairSibling.manualWidth = true;
         } else {
-          widthTarget.box.wMm = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, startWidthTarget + dx));
+          widthTarget.box.wMm = Math.max(MIN_BLOCK_W, Math.min(frozenMaxW, rawW));
           widthTarget.manualWidth = true;
         }
       }
       if (dir === "s" || dir === "se") {
-        el.box.hMm = Math.max(minHeightForElement(el), startH + dy);
+        let rawH = startH + dy;
+        if (snapOn) {
+          const r = kit.snap(rawH, heightSnapTargets(el), thr, 0.5);
+          rawH = r.value;
+          snappedH = r.target != null;
+        }
+        el.box.hMm = Math.max(minHeightForElement(el), rawH);
       }
       reflowElements();
       renderCanvas();
       selectedElementId = el.id;
+      drawResizeGuides(el, snappedW, snappedH);
     }
     function onUp() {
       document.removeEventListener("pointermove", onMove);
@@ -3914,9 +4442,10 @@
     document.addEventListener("pointerup", onUp);
   }
 
-  function deleteElement(id) {
+  function deleteElement(id, opts) {
+    const batch = !!(opts && opts.batch);
     ensureElements();
-    if (canvasTools) canvasTools.pushHistory();
+    if (canvasTools && !batch) canvasTools.pushHistory();
     const loc = findElementLocation(id);
     if (!loc) return;
     loc.list.splice(loc.index, 1);
@@ -3943,9 +4472,152 @@
         ? selectedElementIds.values().next().value
         : null;
     }
+    if (batch) return;
     reflowElements();
     renderAll();
     if (setStatusRef) setStatusRef("ลบ widget แล้ว", "ok");
+  }
+
+  /** Phase 6: move one step earlier/later inside its own list (row order = flow order). */
+  function moveElementInList(id, delta) {
+    const loc = findElementLocation(id);
+    if (!loc) return false;
+    const to = loc.index + delta;
+    if (to < 0 || to >= loc.list.length) return false;
+    if (canvasTools) canvasTools.pushHistory();
+    const tmp = loc.list[to];
+    loc.list[to] = loc.list[loc.index];
+    loc.list[loc.index] = tmp;
+    if (loc.list[0] && String(loc.list[0].place || "").toLowerCase() === "beside") loc.list[0].place = "below";
+    reflowElements();
+    renderAll();
+    return true;
+  }
+
+  /** Phase 6: keyboard resize (Shift+arrows) for the selection, one undo step per key. */
+  function nudgeSelectionSize(dwMm, dhMm) {
+    const primary = selectedElement();
+    if (!primary) return;
+    const targets = inspectorTargets(primary).filter((t) => !t.locked);
+    if (!targets.length) return;
+    if (canvasTools) canvasTools.pushHistory();
+    const m = pageMetrics();
+    targets.forEach((t) => {
+      t.box = t.box || {};
+      if (dwMm) {
+        const loc = findElementLocation(t.id);
+        const wt = loc && loc.parent && isGroup(loc.parent) ? loc.parent : t;
+        wt.box = wt.box || {};
+        const maxW = maxWidthInRow(wt, m.contentW, m.margins, m.gaps, m.scale);
+        wt.box.wMm = Math.max(MIN_BLOCK_W, Math.min(maxW, (Number(wt.box.wMm) || MIN_BLOCK_W) + dwMm));
+        wt.manualWidth = true;
+      }
+      if (dhMm) {
+        t.box.hMm = Math.max(minHeightForElement(t), (Number(t.box.hMm) || 0) + dhMm);
+      }
+    });
+    reflowElements();
+    renderAll();
+    if (setStatusRef) {
+      setStatusRef(
+        primary.id + " · w " + (Number(primary.box.wMm) || 0).toFixed(1) + " mm · h " + (Number(primary.box.hMm) || 0).toFixed(1) + " mm",
+        "ok");
+    }
+  }
+
+  function selectAdjacentElement(delta) {
+    const order = flattenElementIds(stateRef.draft.layout.elements || []);
+    if (!order.length) return;
+    const cur = order.indexOf(selectedElementId);
+    const next = cur < 0 ? (delta > 0 ? 0 : order.length - 1) : Math.max(0, Math.min(order.length - 1, cur + delta));
+    stateRef.selectedKey = null;
+    setSingleSelection(order[next]);
+    renderAll();
+    const node = document.querySelector('.designer-element[data-element-id="' + order[next] + '"]');
+    if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (node) node.focus({ preventScroll: true });
+    if (setStatusRef) {
+      const el = findElementById(order[next]);
+      if (el) setStatusRef((next + 1) + "/" + order.length + " · " + el.type + " " + el.id + (el.hidden ? " (ซ่อน)" : ""), "ok");
+    }
+  }
+
+  /**
+   * Phase 6 canvas keyboard (focus not in a form field):
+   *   ↑/↓/←/→ select prev/next · Alt+↑/↓ move earlier/later · Shift+arrows resize 1 mm
+   *   (Ctrl/⌘+Shift 5 mm, Alt+Shift 0.5 mm) · Delete remove · Esc deselect.
+   */
+  function onCanvasKeyDown(e) {
+    if (!isStudioCanvas() || !isDesignerPackage() || e.defaultPrevented) return;
+    const t = e.target;
+    const tag = (t && t.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
+    if (t && t.closest && (t.closest("#jsonPane") || t.closest(".layers-panel"))) return;
+    const pane = document.getElementById("designerStudioPane");
+    if (pane && pane.classList.contains("hidden")) return;
+    const hasSel = !!selectedElement();
+    const key = e.key;
+
+    if (key === "Escape" && hasSel) {
+      e.preventDefault();
+      clearElementSelection();
+      renderAll();
+      return;
+    }
+    if ((key === "Delete" || key === "Backspace") && hasSel && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const ids = getSelectedIdsInLayoutOrder();
+      const all = ids.length ? ids : [selectedElementId];
+      const deletable = all.filter((id) => { const el = findElementById(id); return el && !el.locked; });
+      if (!deletable.length) {
+        if (setStatusRef) setStatusRef("ชิ้นที่เลือกถูกล็อก (Layers) — ปลดล็อกก่อนลบ", "err");
+        return;
+      }
+      if (deletable.length > 1) deleteElements(deletable);
+      else deleteElement(deletable[0]);
+      return;
+    }
+    if (key !== "ArrowUp" && key !== "ArrowDown" && key !== "ArrowLeft" && key !== "ArrowRight") return;
+    if (!hasSel) {
+      if (key === "ArrowDown" || key === "ArrowRight") {
+        const host = document.getElementById("designerCanvas");
+        if (host && host.contains(t)) {
+          e.preventDefault();
+          selectAdjacentElement(1);
+        }
+      }
+      return;
+    }
+    e.preventDefault();
+    const back = key === "ArrowUp" || key === "ArrowLeft";
+    if (e.shiftKey) {
+      const step = e.ctrlKey || e.metaKey ? 5 : e.altKey ? 0.5 : 1;
+      if (key === "ArrowLeft" || key === "ArrowRight") nudgeSelectionSize(back ? -step : step, 0);
+      else nudgeSelectionSize(0, back ? -step : step);
+      return;
+    }
+    if (e.altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+      const el = selectedElement();
+      if (el && el.locked) {
+        if (setStatusRef) setStatusRef("ชิ้นนี้ถูกล็อก (Layers)", "err");
+        return;
+      }
+      if (!moveElementInList(selectedElementId, back ? -1 : 1) && setStatusRef)
+        setStatusRef("อยู่ต้น/ท้ายรายการแล้ว", "ok");
+      return;
+    }
+    selectAdjacentElement(back ? -1 : 1);
+  }
+
+  /** Phase 6: delete the whole multi-selection as one undo step. */
+  function deleteElements(ids) {
+    const list = (ids || []).filter((id) => findElementById(id));
+    if (!list.length) return;
+    if (canvasTools) canvasTools.pushHistory();
+    list.forEach((id) => deleteElement(id, { batch: true }));
+    reflowElements();
+    renderAll();
+    if (setStatusRef) setStatusRef("ลบ " + list.length + " widget แล้ว", "ok");
   }
 
   function startGroupSplitDrag(e, groupId, metrics) {
@@ -4170,7 +4842,124 @@
       setStatusRef("ห่อ " + picked.length + " ชิ้นในกรอบนอก (group.chrome.border=thin)", "ok");
   }
 
+  /** Phase 6: types whose chrome.headerFill paints the block (Studio + PDF). */
+  const HEADER_FILL_TYPES = ["box-text", "field-row", "data-grid"];
+  const HEADER_FILL_DEFAULT = { "box-text": "#c8b8e8", "field-row": "#ffffff", "data-grid": "#c8b8e8" };
+
+  /** Elements the generic Layout / Appearance / Size groups edit: the whole selection. */
+  function inspectorTargets(primary) {
+    if (selectedElementIds.size <= 1) return [primary];
+    const out = [];
+    selectedElementIds.forEach((id) => {
+      const e = findElementById(id);
+      if (e && out.indexOf(e) < 0) out.push(e);
+    });
+    if (out.indexOf(primary) < 0) out.unshift(primary);
+    return out;
+  }
+
+  /** One undo step for an edit applied to every target. */
+  function editTargets(targets, fn, reflow) {
+    if (canvasTools) canvasTools.pushHistory();
+    targets.forEach(fn);
+    if (reflow !== false) reflowElements();
+    renderAll();
+  }
+
+  function mixedSelect(labelText, options, values, onPick) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.textContent = labelText;
+    const sel = document.createElement("select");
+    if (m.mixed) {
+      const o = document.createElement("option");
+      o.value = "";
+      o.textContent = kit.MIXED;
+      o.selected = true;
+      o.disabled = true;
+      sel.appendChild(o);
+    }
+    options.forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      if (!m.mixed && String(m.value) === v) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener("change", () => {
+      if (sel.value) onPick(sel.value);
+    });
+    lab.appendChild(sel);
+    return lab;
+  }
+
+  function mixedCheck(labelText, values, onSet) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.className = "check-lab";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !m.mixed && !!m.value;
+    cb.indeterminate = m.mixed;
+    if (m.mixed) cb.setAttribute("aria-checked", "mixed");
+    cb.addEventListener("change", () => onSet(cb.checked));
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(labelText + (m.mixed ? " (Mixed)" : "")));
+    return lab;
+  }
+
+  function mixedNumber(labelText, values, attrs, onSet) {
+    const kit = global.DesignerInspectorKit;
+    const m = kit ? kit.mixed(values) : { mixed: false, value: values[0] };
+    const lab = document.createElement("label");
+    lab.textContent = labelText;
+    const input = document.createElement("input");
+    input.type = "number";
+    Object.keys(attrs || {}).forEach((k) => { input[k] = attrs[k]; });
+    if (m.mixed) {
+      input.value = "";
+      input.placeholder = kit.MIXED;
+    } else {
+      input.value = m.value == null ? "" : String(m.value);
+    }
+    input.addEventListener("change", () => {
+      if (input.value === "") return;
+      const v = Number(input.value);
+      if (Number.isFinite(v)) onSet(v);
+    });
+    lab.appendChild(input);
+    return lab;
+  }
+
+  /** Rebuild the inspector, then add Figma-like number scrub / arrow nudge to every number field. */
   function renderInspector() {
+    renderInspectorPanel();
+    const kit = global.DesignerInspectorKit;
+    if (kit && elsRef && elsRef.inspector) kit.enhanceNumbers(elsRef.inspector);
+    applyInspectorLock();
+  }
+
+  /** Phase 6 Layers lock: the inspector of a locked element is read-only (unlock button on top). */
+  function applyInspectorLock() {
+    const insp = elsRef && elsRef.inspector;
+    const el = selectedElement();
+    if (!insp || !el || !el.locked || stateRef.selectedKey || selectedElementIds.size > 1) return;
+    insp.querySelectorAll("input, select, textarea, button").forEach((n) => { n.disabled = true; });
+    const note = document.createElement("div");
+    note.className = "insp-locked";
+    note.setAttribute("role", "note");
+    note.textContent = "🔒 ล็อกอยู่ (Layers) — แก้/ลาก/ลบไม่ได้ ";
+    const unlock = document.createElement("button");
+    unlock.type = "button";
+    unlock.textContent = "ปลดล็อก";
+    unlock.addEventListener("click", () => setLayerFlag(el.id, "locked", false));
+    note.appendChild(unlock);
+    insp.insertBefore(note, insp.firstChild);
+  }
+
+  function renderInspectorPanel() {
     const insp = elsRef.inspector;
     if (!insp || !isStudioCanvas()) return;
     insp.innerHTML = "";
@@ -4190,119 +4979,79 @@
       return;
     }
 
+    const kit = global.DesignerInspectorKit;
+    const targets = inspectorTargets(el);
+    const multi = targets.length > 1;
+
     const head = document.createElement("div");
     head.className = "insp-head";
-    head.innerHTML = `<strong>${escapeHtml(el.type)}</strong> <span class="muted">${escapeHtml(el.id)}</span>`;
+    head.innerHTML = multi
+      ? `<strong>${targets.length} selected</strong> <span class="muted">${escapeHtml(el.type)} · ${escapeHtml(el.id)} …</span>`
+      : `<strong>${escapeHtml(el.type)}</strong> <span class="muted">${escapeHtml(el.id)}</span>`;
     insp.appendChild(head);
 
-    if (selectedElementIds.size > 1) {
+    if (multi) {
       const multiNote = document.createElement("p");
       multiNote.className = "muted";
-      multiNote.textContent = selectedElementIds.size
-        + " selected · Shift+คลิกเพิ่ม/ถอด · Add to library จะบันทึกเป็น Fragment";
+      multiNote.textContent = "ค่าที่ต่างกันแสดงเป็น Mixed · แก้ตรงนี้ = แก้ทุกชิ้นที่เลือก · Shift+คลิกเพิ่ม/ถอด · Add to library จะบันทึกเป็น Fragment";
       insp.appendChild(multiNote);
     }
 
     const del = document.createElement("button");
     del.type = "button";
     del.className = "danger-btn";
-    del.textContent = "ลบ widget";
-    del.addEventListener("click", () => deleteElement(el.id));
+    del.textContent = multi ? "ลบ " + targets.length + " widget" : "ลบ widget";
+    del.addEventListener("click", () => {
+      if (multi) deleteElements(targets.map((t) => t.id));
+      else deleteElement(el.id);
+    });
     insp.appendChild(del);
 
-    const placeLab = document.createElement("label");
-    placeLab.textContent = "วาง (place)";
-    const placeSel = document.createElement("select");
-    [["below", "ต่อล่าง"], ["beside", "ต่อข้าง"]].forEach(([v, t]) => {
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = t;
-      if (String(el.place || "below") === v) o.selected = true;
-      placeSel.appendChild(o);
-    });
-    placeSel.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.place = placeSel.value;
-      reflowElements();
-      renderAll();
-    });
-    placeLab.appendChild(placeSel);
-    insp.appendChild(placeLab);
+    // ── Layout ──────────────────────────────────────────────
+    const layout = kit ? kit.section(insp, "layout", "Layout · การวาง", true) : insp;
 
-    const bandLab = document.createElement("label");
-    bandLab.textContent = "โซนหน้า (band)";
-    const bandSel = document.createElement("select");
-    [
-      ["content", "Content (ไหลหลายหน้า)"],
-      ["header", "Header (ซ้ำทุกหน้า)"],
-      ["super-header", "Super header (ชื่อรายงาน ฯลฯ)"],
-      ["footer", "Footer (ซ้ำทุกหน้า)"],
-      ["super-footer", "Super footer (Page of ฯลฯ)"],
-    ].forEach(([v, t]) => {
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = t;
-      if (resolveBand(el) === v) o.selected = true;
-      bandSel.appendChild(o);
-    });
-    bandSel.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.band = bandSel.value;
-      reflowElements();
-      renderAll();
-    });
-    bandLab.appendChild(bandSel);
-    insp.appendChild(bandLab);
+    layout.appendChild(mixedSelect(
+      "วาง (place)",
+      [["below", "ต่อล่าง"], ["beside", "ต่อข้าง"]],
+      targets.map((t) => String(t.place || "below")),
+      (v) => editTargets(targets, (t) => { t.place = v; })));
+
+    layout.appendChild(mixedSelect(
+      "โซนหน้า (band)",
+      [
+        ["content", "Content (ไหลหลายหน้า)"],
+        ["header", "Header (ซ้ำทุกหน้า)"],
+        ["super-header", "Super header (ชื่อรายงาน ฯลฯ)"],
+        ["footer", "Footer (ซ้ำทุกหน้า)"],
+        ["super-footer", "Super footer (Page of ฯลฯ)"],
+      ],
+      targets.map((t) => resolveBand(t)),
+      (v) => editTargets(targets, (t) => { t.band = v; })));
     const bandHint = document.createElement("p");
     bandHint.className = "muted";
     bandHint.textContent = "Header/Footer ซ้ำทุกหน้า · Content เกินสูงสุดจะเปิดหน้าถัดไปอัตโนมัติ";
-    insp.appendChild(bandHint);
+    layout.appendChild(bandHint);
 
-    const borderLab = document.createElement("label");
-    borderLab.className = "check-lab";
-    const borderCb = document.createElement("input");
-    borderCb.type = "checkbox";
-    borderCb.checked = borderOn(el.chrome);
-    borderCb.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.chrome = el.chrome || {};
-      el.chrome.border = borderCb.checked ? "thin" : "none";
-      renderAll();
-    });
-    borderLab.appendChild(borderCb);
-    borderLab.appendChild(
-      document.createTextNode(
-        el.type === "group" ? " กรอบนอก section (พิมพ์ได้ — ลูกปิดขอบเองได้)" : " เส้นขอบ block"
-      )
-    );
-    insp.appendChild(borderLab);
+    layout.appendChild(mixedCheck(
+      " ชิดล่างโซนเนื้อหา (snap footer เมื่อมีที่ว่าง)",
+      targets.map((t) => {
+        const v = String((t.chrome && t.chrome.vAlign) || "top").toLowerCase();
+        return v === "bottom" || v === "end";
+      }),
+      (on) => editTargets(targets, (t) => {
+        t.chrome = t.chrome || {};
+        if (on) t.chrome.vAlign = "bottom";
+        else delete t.chrome.vAlign;
+      })));
 
-    const snapLab = document.createElement("label");
-    snapLab.className = "check-lab";
-    const snapCb = document.createElement("input");
-    snapCb.type = "checkbox";
-    const vAlign = String((el.chrome && el.chrome.vAlign) || "top").toLowerCase();
-    snapCb.checked = vAlign === "bottom" || vAlign === "end";
-    snapCb.addEventListener("change", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.chrome = el.chrome || {};
-      if (snapCb.checked) el.chrome.vAlign = "bottom";
-      else delete el.chrome.vAlign;
-      reflowElements();
-      renderAll();
-    });
-    snapLab.appendChild(snapCb);
-    snapLab.appendChild(document.createTextNode(" ชิดล่างโซนเนื้อหา (snap footer เมื่อมีที่ว่าง)"));
-    insp.appendChild(snapLab);
-
-    if (el.type === "group") {
+    if (!multi && el.type === "group") {
       const gHint = document.createElement("p");
       gHint.className = "muted";
       gHint.textContent =
         "Group = กรอบห่อลูก " +
         ((el.children && el.children.length) || 0) +
         " ชิ้น · เปิดเส้นขอบตรงนี้เพื่อตีกรอบนอกสุดแม้ลูกเป็น border:none";
-      insp.appendChild(gHint);
+      layout.appendChild(gHint);
 
       const splitLab = document.createElement("label");
       splitLab.textContent = "splitAtMm (คอลัมน์วันที่)";
@@ -4321,9 +5070,11 @@
         renderAll();
       });
       splitLab.appendChild(splitIn);
-      insp.appendChild(splitLab);
+      layout.appendChild(splitLab);
     }
 
+    const btnRow = document.createElement("div");
+    btnRow.className = "insp-btn-row";
     const wrapBtn = document.createElement("button");
     wrapBtn.type = "button";
     wrapBtn.textContent = "ห่อ selection เป็นกรอบนอก (frame)";
@@ -4331,56 +5082,104 @@
     wrapBtn.addEventListener("click", () => {
       wrapSelectionInFrame();
     });
-    insp.appendChild(wrapBtn);
+    btnRow.appendChild(wrapBtn);
 
     const fitBtn = document.createElement("button");
     fitBtn.type = "button";
     fitBtn.textContent = "กว้างพอดีขอบ (auto width)";
     fitBtn.addEventListener("click", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      el.manualWidth = false;
-      reflowElements();
-      renderAll();
+      editTargets(targets, (t) => { t.manualWidth = false; });
     });
-    insp.appendChild(fitBtn);
+    btnRow.appendChild(fitBtn);
 
-    const fillRowBtn = document.createElement("button");
-    fillRowBtn.type = "button";
-    fillRowBtn.textContent = "กว้างเต็มแถว (fill row)";
-    fillRowBtn.title = "ขยาย block นี้ให้เต็มพื้นที่แนวนอนที่เหลือในแถว";
-    fillRowBtn.addEventListener("click", () => {
-      if (canvasTools) canvasTools.pushHistory();
-      const m = pageMetrics();
-      el.box.wMm = maxWidthInRow(el, m.contentW, m.margins, m.gaps, m.scale);
-      el.manualWidth = true;
-      reflowElements();
-      renderAll();
-    });
-    insp.appendChild(fillRowBtn);
+    if (!multi) {
+      const fillRowBtn = document.createElement("button");
+      fillRowBtn.type = "button";
+      fillRowBtn.textContent = "กว้างเต็มแถว (fill row)";
+      fillRowBtn.title = "ขยาย block นี้ให้เต็มพื้นที่แนวนอนที่เหลือในแถว";
+      fillRowBtn.addEventListener("click", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        const m = pageMetrics();
+        el.box.wMm = maxWidthInRow(el, m.contentW, m.margins, m.gaps, m.scale);
+        el.manualWidth = true;
+        reflowElements();
+        renderAll();
+      });
+      btnRow.appendChild(fillRowBtn);
+    }
+    layout.appendChild(btnRow);
 
-    if (el.type === "config-table") {
-      renderTableInspector(insp, el);
-    }
-    if (el.type === "data-grid") {
-      renderDataGridInspector(insp, el);
-    }
-    if (el.type === "header") {
-      renderHeaderInspector(insp, el);
-    }
-    if (el.type === "box-text") {
-      renderBoxTextInspector(insp, el);
-    }
-    if (el.type === "field-row") {
-      renderFieldRowInspector(insp, el);
-    }
-    if (el.type === "narrative") {
-      renderNarrativeInspector(insp, el);
-    }
-    if (el.type === "page-of") {
-      renderPageOfInspector(insp, el);
+    // ── Appearance ─────────────────────────────────────────
+    const look = kit ? kit.section(insp, "appearance", "Appearance · เส้น / สี", true) : insp;
+    look.appendChild(mixedCheck(
+      !multi && el.type === "group" ? " กรอบนอก section (พิมพ์ได้ — ลูกปิดขอบเองได้)" : " เส้นขอบ block",
+      targets.map((t) => borderOn(t.chrome)),
+      (on) => editTargets(targets, (t) => {
+        t.chrome = t.chrome || {};
+        t.chrome.border = on ? "thin" : "none";
+      }, false)));
+
+    const fillTargets = targets.filter((t) => HEADER_FILL_TYPES.indexOf(String(t.type)) >= 0);
+    if (kit && fillTargets.length) {
+      const fills = kit.mixed(fillTargets.map((t) => (t.chrome && t.chrome.headerFill) || ""));
+      look.appendChild(kit.colorField({
+        label: fillTargets.length === targets.length ? "สีพื้น (headerFill)" : "สีพื้น (headerFill · " + fillTargets.length + " ชิ้น)",
+        value: fills.value,
+        mixed: fills.mixed,
+        previewHex: HEADER_FILL_DEFAULT[String(fillTargets[0].type)] || "#ffffff",
+        tokens: [["$branding.sectionHeaderBackground", "Branding"], ["", "Default"]],
+        onChange: (v) => editTargets(fillTargets, (t) => {
+          t.chrome = t.chrome || {};
+          if (v) t.chrome.headerFill = v;
+          else delete t.chrome.headerFill;
+        }, false),
+      }));
     }
 
-    renderBoxFields(insp, el);
+    if (multi) {
+      look.appendChild(mixedNumber(
+        "fontSize (pt)",
+        targets.map((t) => (t.chrome && t.chrome.fontSize != null ? Number(t.chrome.fontSize) : null)),
+        { step: "0.5", min: "4" },
+        (v) => editTargets(targets, (t) => {
+          t.chrome = t.chrome || {};
+          t.chrome.fontSize = v;
+        }, false)));
+    }
+
+    // ── Content (type-specific) ────────────────────────────
+    if (!multi) {
+      const typeBody = kit ? kit.section(insp, "content:" + el.type, "Content · " + el.type, true) : insp;
+      if (el.type === "config-table") renderTableInspector(typeBody, el);
+      if (el.type === "data-grid") renderDataGridInspector(typeBody, el);
+      if (el.type === "header") renderHeaderInspector(typeBody, el);
+      if (el.type === "box-text") renderBoxTextInspector(typeBody, el);
+      if (el.type === "field-row") renderFieldRowInspector(typeBody, el);
+      if (el.type === "narrative") renderNarrativeInspector(typeBody, el);
+      if (el.type === "page-of") renderPageOfInspector(typeBody, el);
+      if (!typeBody.childNodes.length && typeBody.parentNode && typeBody.parentNode.parentNode === insp)
+        insp.removeChild(typeBody.parentNode);
+    } else {
+      const note = document.createElement("p");
+      note.className = "muted";
+      note.textContent = "รายละเอียดเฉพาะชนิด (คอลัมน์ / ข้อความ / binding) แก้ได้เมื่อเลือกชิ้นเดียว";
+      insp.appendChild(note);
+    }
+
+    // ── Size ───────────────────────────────────────────────
+    const size = kit ? kit.section(insp, "size", "Size · ขนาด (mm)", !multi) : insp;
+    if (!multi) {
+      renderBoxFields(size, el);
+    } else {
+      size.appendChild(mixedNumber(
+        "box.hMm",
+        targets.map((t) => (t.box ? Number(t.box.hMm) || 0 : 0)),
+        { step: "0.5", min: String(MIN_BOX_TEXT_H) },
+        (v) => editTargets(targets, (t) => {
+          t.box = t.box || {};
+          t.box.hMm = Math.max(minHeightForElement(t), v);
+        })));
+    }
   }
 
   function resolveBoxText(el, data) {
@@ -4388,15 +5187,21 @@
       return el.items.map((item) => formatBoxTextItemPlain(item, data)).filter(Boolean).join("  ");
     }
     if (el.bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, el.bind);
+      const v = applyFormat(global.HeaderLayoutEngine.readAt(data, el.bind), el.format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return el.text || "";
   }
 
-  function resolveBoxItemValue(bind, text, data) {
+  function applyFormat(value, format) {
+    return format && global.HeaderLayoutEngine && global.HeaderLayoutEngine.applyBindFormat
+      ? global.HeaderLayoutEngine.applyBindFormat(value, format)
+      : value;
+  }
+
+  function resolveBoxItemValue(bind, text, data, format) {
     if (bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, bind);
+      const v = applyFormat(global.HeaderLayoutEngine.readAt(data, bind), format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return text && String(text).trim() ? String(text) : "";
@@ -4404,8 +5209,8 @@
 
   function formatBoxTextItemPlain(item, data) {
     const parts = [];
-    const v1 = resolveBoxItemValue(item.bind, item.text, data);
-    const v2 = resolveBoxItemValue(item.bind2, item.text2, data);
+    const v1 = resolveBoxItemValue(item.bind, item.text, data, item.format);
+    const v2 = resolveBoxItemValue(item.bind2, item.text2, data, item.format);
     if (item.label) parts.push(String(item.label).trim());
     if (v1) parts.push(v1);
     if (item.label2) parts.push(String(item.label2).trim());
@@ -4429,9 +5234,9 @@
       host.appendChild(s);
     }
     addLabel(item.label);
-    addValue(resolveBoxItemValue(item.bind, item.text, data));
+    addValue(resolveBoxItemValue(item.bind, item.text, data, item.format));
     addLabel(item.label2);
-    addValue(resolveBoxItemValue(item.bind2, item.text2, data));
+    addValue(resolveBoxItemValue(item.bind2, item.text2, data, item.format));
     if (!host.childNodes.length) host.textContent = "\u00A0";
   }
 
@@ -4483,7 +5288,8 @@
 
   function resolveFieldSegmentValue(seg, data) {
     if (seg.bind && data && global.HeaderLayoutEngine) {
-      const v = global.HeaderLayoutEngine.readAt(data, seg.bind);
+      const raw = global.HeaderLayoutEngine.readAt(data, seg.bind);
+      const v = String(seg.kind || "text") === "options" ? raw : applyFormat(raw, seg.format);
       if (v != null && String(v).trim() !== "") return String(v);
     }
     return seg.text && String(seg.text).trim() ? String(seg.text) : "";
@@ -4650,6 +5456,7 @@
       bindIn.type = "text";
       bindIn.placeholder = "bind $.demographics.gender";
       bindIn.value = seg.bind || "";
+      attachBindPicker(bindIn);
       bindIn.addEventListener("change", () => {
         if (canvasTools) canvasTools.pushHistory();
         seg.bind = bindIn.value.trim() || undefined;
@@ -4669,6 +5476,14 @@
       });
       kindRow.appendChild(flexIn);
       box.appendChild(kindRow);
+
+      if (String(seg.kind || "text") !== "options") {
+        box.appendChild(formatPicker(seg.format, (v) => {
+          if (canvasTools) canvasTools.pushHistory();
+          seg.format = v;
+          renderAll();
+        }));
+      }
 
       if (String(seg.kind || "text") === "options") {
         const optLab = document.createElement("label");
@@ -4850,6 +5665,7 @@
     bindIn.type = "text";
     bindIn.value = el.bind || "";
     bindIn.placeholder = "$.coPayCriteria.title";
+    attachBindPicker(bindIn);
     bindIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.bind = bindIn.value.trim() || undefined;
@@ -4857,6 +5673,15 @@
     });
     bindLab.appendChild(bindIn);
     insp.appendChild(bindLab);
+
+    const fmtLab = document.createElement("label");
+    fmtLab.textContent = "format (bind)";
+    fmtLab.appendChild(formatPicker(el.format, (v) => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.format = v;
+      renderAll();
+    }));
+    insp.appendChild(fmtLab);
 
     const alignLab = document.createElement("label");
     alignLab.textContent = "align (single)";
@@ -4926,6 +5751,7 @@
         inp.type = "text";
         inp.placeholder = ph;
         inp.value = item[key] || "";
+        if (key === "bind") attachBindPicker(inp);
         inp.addEventListener("change", () => {
           if (canvasTools) canvasTools.pushHistory();
           item[key] = inp.value.trim() || undefined;
@@ -4943,6 +5769,7 @@
         if (key === "flex") inp.step = "0.1";
         inp.placeholder = ph;
         inp.value = item[key] != null ? String(item[key]) : "";
+        if (key === "bind2") attachBindPicker(inp);
         inp.addEventListener("change", () => {
           if (canvasTools) canvasTools.pushHistory();
           if (key === "flex") {
@@ -4956,6 +5783,11 @@
         row2.appendChild(inp);
       });
       box.appendChild(row2);
+      box.appendChild(formatPicker(item.format, (v) => {
+        if (canvasTools) canvasTools.pushHistory();
+        item.format = v;
+        renderAll();
+      }));
 
       const rm = document.createElement("button");
       rm.type = "button";
@@ -5128,6 +5960,7 @@
       bind.type = "text";
       bind.value = line.bind || "";
       bind.placeholder = "$.header.patient.name";
+      attachBindPicker(bind);
       bind.addEventListener("change", () => {
         line.bind = bind.value.trim();
         commitHeaderWorking(el, working);
@@ -5135,6 +5968,11 @@
       });
       row.appendChild(lab);
       row.appendChild(bind);
+      row.appendChild(formatPicker(line.format, (v) => {
+        line.format = v;
+        commitHeaderWorking(el, working);
+        renderAll();
+      }));
       insp.appendChild(row);
     });
 
@@ -5166,6 +6004,8 @@
       const bind = document.createElement("input");
       bind.type = "text";
       bind.value = line.bind || "";
+      bind.placeholder = "$.header.patient.diagnosis";
+      attachBindPicker(bind);
       bind.addEventListener("change", () => {
         line.bind = bind.value.trim();
         commitHeaderWorking(el, working);
@@ -5173,6 +6013,11 @@
       });
       row.appendChild(lab);
       row.appendChild(bind);
+      row.appendChild(formatPicker(line.format, (v) => {
+        line.format = v;
+        commitHeaderWorking(el, working);
+        renderAll();
+      }));
       insp.appendChild(row);
     });
 
@@ -5775,10 +6620,11 @@
       insp.appendChild(row);
     });
 
-    if (adapterSchema && adapterSchema.fields) {
+    const tableSchema = (adapterSchema && adapterSchema.fields) ? adapterSchema : bindSchema;
+    if (tableSchema && tableSchema.fields) {
       const pick = document.createElement("select");
       pick.innerHTML = "<option value=\"\">Map field…</option>";
-      flattenFields(adapterSchema.fields).forEach((f) => {
+      flattenFields(tableSchema.fields).forEach((f) => {
         const opt = document.createElement("option");
         opt.value = JSON.stringify(f);
         opt.textContent = f.path;
@@ -6705,9 +7551,207 @@
     syncBodyClass();
     renderCanvas();
     renderInspector();
+    renderLayers();
+  }
+
+  /** Phase 6: hidden (never printed) / locked (Studio-only) flags from the Layers panel. */
+  function setLayerFlag(id, flag, on) {
+    const el = findElementById(id);
+    if (!el) return;
+    if (canvasTools) canvasTools.pushHistory();
+    if (on) el[flag] = true;
+    else delete el[flag];
+    reflowElements();
+    renderAll();
+    if (setStatusRef) {
+      const what = flag === "hidden" ? (on ? "ซ่อน (ไม่พิมพ์)" : "แสดง") : (on ? "ล็อก" : "ปลดล็อก");
+      setStatusRef(id + " · " + what, "ok");
+    }
+  }
+
+  function layerLabel(el) {
+    let text = "";
+    if (typeof el.text === "string") text = el.text;
+    else if (Array.isArray(el.items) && el.items[0]) text = String(el.items[0].text || el.items[0].bind || "");
+    else if (Array.isArray(el.segments) && el.segments[0]) text = String(el.segments[0].label || el.segments[0].bind || "");
+    text = text.replace(/\s+/g, " ").trim();
+    if (text.length > 28) text = text.slice(0, 27) + "…";
+    return text;
+  }
+
+  /**
+   * Phase 6 Layers panel (Figma-like): every element by band in flow order, groups expanded.
+   * Click select (Shift add) · eye = hidden · lock = locked · keyboard: ↑/↓ focus, Enter select,
+   * Alt+↑/↓ move, H hide, L lock, Delete remove.
+   */
+  function renderLayers() {
+    const host = document.getElementById("layersPanel");
+    if (!host) return;
+    if (!isStudioCanvas() || !isDesignerPackage() || isCSharpHemosheet()) {
+      host.innerHTML = "";
+      host.classList.add("hidden");
+      return;
+    }
+    host.classList.remove("hidden");
+    const focusedId = host.contains(document.activeElement) && document.activeElement.dataset
+      ? document.activeElement.dataset.layerId
+      : null;
+    ensureElements();
+    const els = stateRef.draft.layout.elements || [];
+    host.innerHTML = "";
+    host.setAttribute("aria-label", "Layers");
+
+    const head = document.createElement("div");
+    head.className = "layers-head";
+    head.innerHTML = "<strong>Layers</strong> <span class=\"muted\">" + flattenElementIds(els).length + " · 👁 ซ่อน = ไม่พิมพ์ · 🔒 ล็อกในสตูดิโอ</span>";
+    host.appendChild(head);
+
+    const tree = document.createElement("div");
+    tree.className = "layers-tree";
+    tree.setAttribute("role", "tree");
+    tree.setAttribute("aria-label", "Layers");
+    tree.setAttribute("aria-multiselectable", "true");
+    host.appendChild(tree);
+
+    const rows = [];
+    function addRow(el, level) {
+      const row = document.createElement("div");
+      const selected = isElementSelected(el.id);
+      row.className = "layer-row" + (selected ? " selected" : "") + (el.hidden ? " is-hidden" : "") + (el.locked ? " is-locked" : "");
+      row.setAttribute("role", "treeitem");
+      row.setAttribute("aria-level", String(level));
+      row.setAttribute("aria-selected", selected ? "true" : "false");
+      if (isGroup(el)) row.setAttribute("aria-expanded", "true");
+      row.dataset.layerId = el.id;
+      row.tabIndex = -1;
+      row.style.paddingLeft = (6 + (level - 1) * 14) + "px";
+
+      const eye = document.createElement("button");
+      eye.type = "button";
+      eye.className = "layer-flag layer-eye";
+      eye.textContent = el.hidden ? "◌" : "👁";
+      eye.title = el.hidden ? "แสดง (พิมพ์)" : "ซ่อน (ไม่พิมพ์)";
+      eye.setAttribute("aria-label", (el.hidden ? "Show " : "Hide ") + el.id);
+      eye.setAttribute("aria-pressed", el.hidden ? "true" : "false");
+      eye.tabIndex = -1;
+      eye.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setLayerFlag(el.id, "hidden", !el.hidden);
+      });
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "layer-flag layer-lock";
+      lock.textContent = el.locked ? "🔒" : "🔓";
+      lock.title = el.locked ? "ปลดล็อก" : "ล็อก (กันลาก/แก้/ลบในสตูดิโอ)";
+      lock.setAttribute("aria-label", (el.locked ? "Unlock " : "Lock ") + el.id);
+      lock.setAttribute("aria-pressed", el.locked ? "true" : "false");
+      lock.tabIndex = -1;
+      lock.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setLayerFlag(el.id, "locked", !el.locked);
+      });
+
+      const name = document.createElement("span");
+      name.className = "layer-name";
+      const label = layerLabel(el);
+      name.innerHTML = "<span class=\"layer-type\">" + escapeHtml(el.type) + "</span> " + escapeHtml(el.id)
+        + (label ? " <span class=\"muted\">" + escapeHtml(label) + "</span>" : "");
+
+      row.appendChild(eye);
+      row.appendChild(lock);
+      row.appendChild(name);
+      row.addEventListener("click", (e) => {
+        stateRef.selectedKey = null;
+        if (e.shiftKey) toggleAdditiveSelection(el.id);
+        else setSingleSelection(el.id);
+        renderAll();
+        const again = host.querySelector('[data-layer-id="' + el.id + '"]');
+        if (again) again.focus({ preventScroll: true });
+        const node = document.querySelector('.designer-element[data-element-id="' + el.id + '"], .designer-group-frame[data-element-id="' + el.id + '"]');
+        if (node && node.scrollIntoView) node.scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+      tree.appendChild(row);
+      rows.push(row);
+      if (isGroup(el)) (el.children || []).forEach((c) => addRow(c, level + 1));
+    }
+
+    BANDS.forEach((band) => {
+      const inBand = els.filter((e) => resolveBand(e) === band);
+      if (!inBand.length) return;
+      const bh = document.createElement("div");
+      bh.className = "layers-band";
+      bh.setAttribute("role", "presentation");
+      bh.textContent = band;
+      tree.appendChild(bh);
+      inBand.forEach((e) => addRow(e, 1));
+    });
+
+    // Roving tabindex: one row in the tab order (focused → selected → first).
+    const tabRow = rows.find((r) => r.dataset.layerId === focusedId)
+      || rows.find((r) => r.classList.contains("selected"))
+      || rows[0];
+    if (tabRow) tabRow.tabIndex = 0;
+    if (focusedId) {
+      const f = rows.find((r) => r.dataset.layerId === focusedId);
+      if (f) f.focus({ preventScroll: true });
+    }
+
+    tree.addEventListener("keydown", (e) => {
+      const row = e.target.closest && e.target.closest(".layer-row");
+      if (!row) return;
+      const i = rows.indexOf(row);
+      const id = row.dataset.layerId;
+      const el = findElementById(id);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (e.altKey) {
+          if (el && el.locked) return;
+          moveElementInList(id, e.key === "ArrowUp" ? -1 : 1);
+          const again = document.querySelector('#layersPanel [data-layer-id="' + id + '"]');
+          if (again) again.focus();
+          return;
+        }
+        const next = rows[Math.max(0, Math.min(rows.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+        if (next) {
+          rows.forEach((r) => { r.tabIndex = -1; });
+          next.tabIndex = 0;
+          next.focus();
+        }
+        return;
+      }
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        row.dispatchEvent(new MouseEvent("click", { bubbles: true, shiftKey: e.shiftKey }));
+        return;
+      }
+      if (!el || e.ctrlKey || e.metaKey) return;
+      if (e.key === "h" || e.key === "H") {
+        e.preventDefault();
+        setLayerFlag(id, "hidden", !el.hidden);
+      } else if (e.key === "l" || e.key === "L") {
+        e.preventDefault();
+        setLayerFlag(id, "locked", !el.locked);
+      } else if (e.key === "Delete") {
+        e.preventDefault();
+        if (el.locked) {
+          if (setStatusRef) setStatusRef("ชิ้นนี้ถูกล็อก — ปลดล็อกก่อนลบ", "err");
+          return;
+        }
+        deleteElement(id);
+      } else {
+        return;
+      }
+      const again = document.querySelector('#layersPanel [data-layer-id="' + id + '"]');
+      if (again) again.focus();
+    });
   }
 
   async function onPackageOpened() {
+    pdfOverlay.pages.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) { /* ignore */ } });
+    pdfOverlay.pages = [];
+    pdfOverlay.key = "";
+    pdfOverlay.on = false;
+    updateOverlayControls();
     clearElementSelection();
     stateRef.selectedKey = null;
     promoteToDesignerIfNeeded();
@@ -6776,6 +7820,11 @@
     insertFragment,
     getCatalogSnapshot,
     getSelectedElement,
+    bindPathOptions,
+    refreshBindPathList,
+    attachBindPicker,
+    sampleHasPath,
+    formatPicker,
     getSelectedElementId: () => selectedElementId,
     getSelectedElementIds: () => getSelectedIdsInLayoutOrder(),
     addSelectionToLibrary,
@@ -6783,6 +7832,11 @@
     saveHeaderPresetFromElement,
     saveTablePresetFromElement,
     deleteElement,
+    deleteElements,
+    renderLayers,
+    setLayerFlag,
+    togglePdfOverlay,
+    refreshPdfOverlay,
     loadCatalogExtras,
   };
 
@@ -6828,6 +7882,20 @@
         onViewChanged: () => renderAll(),
       });
       canvasTools.wire();
+    }
+
+    window.addEventListener("keydown", onCanvasKeyDown);
+
+    const overlayBtn = document.getElementById("btnCanvasOverlay");
+    if (overlayBtn) overlayBtn.addEventListener("click", () => { togglePdfOverlay(); });
+    const overlayRe = document.getElementById("btnCanvasOverlayRefresh");
+    if (overlayRe) overlayRe.addEventListener("click", () => { refreshPdfOverlay(); });
+    const overlayOp = document.getElementById("canvasOverlayOpacity");
+    if (overlayOp) {
+      overlayOp.addEventListener("input", () => {
+        pdfOverlay.opacity = Math.max(0.1, Math.min(0.9, Number(overlayOp.value) / 100 || 0.5));
+        document.querySelectorAll("#designerCanvas img.pdf-overlay").forEach((n) => { n.style.opacity = String(pdfOverlay.opacity); });
+      });
     }
 
     const addBtn = document.getElementById("btnAddConfigTable");

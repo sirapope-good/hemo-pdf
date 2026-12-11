@@ -79,6 +79,62 @@ public static class HprpWidgetIds
         HemosheetThaiUrFooter,
     ];
 
+    // HEM-1074 Rama variant: clinical-03 Rama block-planner sections as designer dense widgets
+    // (variant rama-designer). Each widget prints the same planner section(s) as the C# `rama`
+    // variant (same `when` rules); page-header / page-footer are the report header / footer.
+    public const string HemosheetRamaPrefix = "hemosheet-rama.";
+    public const string HemosheetRamaPageHeader = "hemosheet-rama.page-header";
+    public const string HemosheetRamaSubHeaderBar = "hemosheet-rama.sub-header-bar";
+    public const string HemosheetRamaPatient = "hemosheet-rama.patient";
+    public const string HemosheetRamaSessionMeta = "hemosheet-rama.session-meta";
+    public const string HemosheetRamaPredialysis = "hemosheet-rama.predialysis";
+    public const string HemosheetRamaVascularAccess = "hemosheet-rama.vascular-access";
+    public const string HemosheetRamaAssessmentPreRe = "hemosheet-rama.assessment-pre-re";
+    public const string HemosheetRamaAssessmentPost = "hemosheet-rama.assessment-post";
+    public const string HemosheetRamaNursingCarePlan = "hemosheet-rama.nursing-care-plan";
+    public const string HemosheetRamaAssessmentOther = "hemosheet-rama.assessment-other";
+    public const string HemosheetRamaLabs = "hemosheet-rama.labs";
+    public const string HemosheetRamaDialysis = "hemosheet-rama.dialysis-records";
+    public const string HemosheetRamaUfSummary = "hemosheet-rama.uf-summary";
+    public const string HemosheetRamaNurseRecords = "hemosheet-rama.nurse-records";
+    public const string HemosheetRamaDoctorRecords = "hemosheet-rama.doctor-records";
+    public const string HemosheetRamaMedicineRecords = "hemosheet-rama.medicine-records";
+    public const string HemosheetRamaProgressNotes = "hemosheet-rama.progress-notes";
+    public const string HemosheetRamaFooterChecklists = "hemosheet-rama.footer-checklists";
+    public const string HemosheetRamaPrePostHdNotes = "hemosheet-rama.pre-post-hd-notes";
+    public const string HemosheetRamaPostVitals = "hemosheet-rama.post-vitals";
+    public const string HemosheetRamaAvfAssessment = "hemosheet-rama.avf-assessment";
+    public const string HemosheetRamaConsent = "hemosheet-rama.consent";
+    public const string HemosheetRamaPageFooter = "hemosheet-rama.page-footer";
+
+    /// <summary>clinical-03 Rama sections in print order (rama-designer variant).</summary>
+    public static readonly IReadOnlyList<string> HemosheetRamaFormWidgets =
+    [
+        HemosheetRamaPageHeader,
+        HemosheetRamaSubHeaderBar,
+        HemosheetRamaPatient,
+        HemosheetRamaSessionMeta,
+        HemosheetRamaPredialysis,
+        HemosheetRamaVascularAccess,
+        HemosheetRamaAssessmentPreRe,
+        HemosheetRamaAssessmentPost,
+        HemosheetRamaNursingCarePlan,
+        HemosheetRamaAssessmentOther,
+        HemosheetRamaLabs,
+        HemosheetRamaDialysis,
+        HemosheetRamaUfSummary,
+        HemosheetRamaNurseRecords,
+        HemosheetRamaDoctorRecords,
+        HemosheetRamaMedicineRecords,
+        HemosheetRamaProgressNotes,
+        HemosheetRamaFooterChecklists,
+        HemosheetRamaPrePostHdNotes,
+        HemosheetRamaPostVitals,
+        HemosheetRamaAvfAssessment,
+        HemosheetRamaConsent,
+        HemosheetRamaPageFooter,
+    ];
+
     public static bool IsHemosheetFormWidget(string? id) =>
         !string.IsNullOrWhiteSpace(id)
         && id.Trim().StartsWith("hemosheet-", StringComparison.OrdinalIgnoreCase)
@@ -144,6 +200,29 @@ public static class HprpWidgetIds
         HemosheetThaiUrNursingPlan,
         HemosheetThaiUrDialysis,
         HemosheetThaiUrFooter,
+        HemosheetRamaPageHeader,
+        HemosheetRamaSubHeaderBar,
+        HemosheetRamaPatient,
+        HemosheetRamaSessionMeta,
+        HemosheetRamaPredialysis,
+        HemosheetRamaVascularAccess,
+        HemosheetRamaAssessmentPreRe,
+        HemosheetRamaAssessmentPost,
+        HemosheetRamaNursingCarePlan,
+        HemosheetRamaAssessmentOther,
+        HemosheetRamaLabs,
+        HemosheetRamaDialysis,
+        HemosheetRamaUfSummary,
+        HemosheetRamaNurseRecords,
+        HemosheetRamaDoctorRecords,
+        HemosheetRamaMedicineRecords,
+        HemosheetRamaProgressNotes,
+        HemosheetRamaFooterChecklists,
+        HemosheetRamaPrePostHdNotes,
+        HemosheetRamaPostVitals,
+        HemosheetRamaAvfAssessment,
+        HemosheetRamaConsent,
+        HemosheetRamaPageFooter,
     };
 
     public static bool TryMapHemosheetSection(string widgetId, out HemosheetSectionId sectionId)

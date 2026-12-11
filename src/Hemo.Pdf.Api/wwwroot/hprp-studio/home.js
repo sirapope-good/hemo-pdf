@@ -58,6 +58,7 @@
 
   async function api(path, options) {
     const res = await fetch(path, Object.assign({}, options, { headers: Object.assign(headers(), options && options.headers) }));
+    api.lastHeaders = res.headers;
     const text = await res.text();
     let body = null;
     try { body = text ? JSON.parse(text) : null; } catch (_) { body = { raw: text }; }
@@ -299,7 +300,23 @@
   async function loadTenants() {
     if (!state.me.templateDb) { state.tenants = []; return; }
     state.tenants = await api("/api/hprp/tenants");
+    state.tenantMaster = tenantMasterState();
   }
+
+  /** Phase 7: X-Hprp-Tenant-Master = ok | error | off | no-token (HemoAdmin master tenant list). */
+  function tenantMasterState() {
+    const h = api.lastHeaders && api.lastHeaders.get("X-Hprp-Tenant-Master");
+    return h || "off";
+  }
+
+  const TENANT_MASTER_NOTE = {
+    ok: ["ok", "รายชื่อ tenant จาก HemoAdmin (master DB) + tenant ที่รู้จักใน Hemo-PDF"],
+    error: ["err", "ดึงรายชื่อจาก HemoAdmin ไม่ได้ — แสดงเฉพาะ tenant ที่รู้จักใน Hemo-PDF"],
+    "no-token": ["", "เปิด Studio จากปุ่มใน HemoAdmin (หรือใส่ token ของ HemoAdmin) เพื่อดึงรายชื่อ tenant จาก master DB"],
+    off: ["", "ยังไม่ได้เชื่อม HemoAdmin (HemoPdf:HemoAdmin:BaseUrl) — แสดง tenant ที่รู้จักใน Hemo-PDF"],
+  };
+
+  const TENANT_STATUS_LABEL = { active: "ใช้งาน", suspended: "ระงับ", provisioning: "กำลังติดตั้ง" };
 
   function openOverrideDialog(row) {
     const sel = $("ovTenant");
@@ -418,20 +435,79 @@
     }
     table.innerHTML = `<tr><td class="empty">กำลังโหลด…</td></tr>`;
     state.matrix = await api("/api/hprp/enablement");
+    state.tenantMaster = tenantMasterState();
     state.tenants = state.matrix.tenants || [];
     renderTenantChips();
+    renderBrandingTenants();
     renderMatrix();
     await loadEnablementLog();
   }
 
+  // ---------- Phase 8: tenant section-header color (moved from HemoAdmin) ----------
+  const HEX = /^#([0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+  function renderBrandingTenants() {
+    const list = $("bTenantList");
+    list.innerHTML = state.tenants.map((t) =>
+      `<option value="${esc(t.tenantCode)}">${esc(t.displayName || "")}</option>`).join("");
+    const input = $("bTenant");
+    if (!input.value) {
+      const preferred = els.tenant.value.trim().toLowerCase();
+      const pick = state.tenants.find((t) => t.tenantCode === preferred) || state.tenants[0];
+      if (pick) {
+        input.value = pick.tenantCode;
+        loadBranding().catch((err) => setStatus(err.message, "err"));
+      }
+    }
+  }
+
+  function showBrandingColor(hex) {
+    const value = hex && HEX.test(hex) ? hex.toUpperCase() : "";
+    $("bColorText").value = value;
+    if (value) $("bColor").value = value.slice(0, 7).toLowerCase();
+    $("bSwatch").style.background = value ? value.slice(0, 7) : "transparent";
+    $("bSwatch").title = value || "สีตามแม่แบบ";
+  }
+
+  async function loadBranding() {
+    const tenant = $("bTenant").value.trim().toLowerCase();
+    $("bInfo").textContent = "";
+    if (!tenant) return;
+    const body = await api(`/api/hprp/branding?tenant=${encodeURIComponent(tenant)}`);
+    state.branding = body;
+    showBrandingColor(body.style && body.style.sectionHeaderBackground);
+    $("bInfo").textContent = (body.ownProfile ? (body.displayName || tenant) : tenant + " — ยังไม่มีไฟล์ branding (ใช้ default)")
+      + (body.style && body.style.sectionHeaderBackground ? "" : " • ใช้สีตามแม่แบบ");
+  }
+
+  async function saveBranding(clear) {
+    const tenant = $("bTenant").value.trim().toLowerCase();
+    if (!tenant) { setStatus("ใส่รหัส tenant ก่อน", "err"); return; }
+    const color = clear ? "" : $("bColorText").value.trim();
+    if (!clear && !HEX.test(color)) { setStatus("สีต้องเป็น hex เช่น #C0C0FF", "err"); return; }
+    const body = await api(`/api/hprp/branding/style?tenant=${encodeURIComponent(tenant)}`, {
+      method: "PUT",
+      body: JSON.stringify({ sectionHeaderBackground: color }),
+    });
+    showBrandingColor(body.style && body.style.sectionHeaderBackground);
+    setStatus(clear ? `${tenant}: กลับไปใช้สีตามแม่แบบแล้ว` : `${tenant}: บันทึกสีหัวข้อ ${color.toUpperCase()} แล้ว (มีผลกับการพิมพ์ครั้งถัดไป)`, "ok");
+    await loadBranding();
+  }
+
   function renderTenantChips() {
     const box = $("tenantList");
-    const sourceLabel = { branding: "branding", manual: "เพิ่มเอง", revisions: "มี override", enablement: "มีการตั้งค่า" };
+    const sourceLabel = { hemoadmin: "HemoAdmin", branding: "branding", manual: "เพิ่มเอง", revisions: "มี override", enablement: "มีการตั้งค่า" };
     box.innerHTML = "";
+    const note = TENANT_MASTER_NOTE[state.tenantMaster || "off"] || TENANT_MASTER_NOTE.off;
+    const noteEl = document.createElement("div");
+    noteEl.className = "small tenant-master-note " + (note[0] === "err" ? "err" : "muted");
+    noteEl.textContent = note[1];
+    box.appendChild(noteEl);
     state.tenants.forEach((t) => {
       const chip = document.createElement("span");
-      chip.className = "tenant-chip";
-      chip.innerHTML = `<b>${esc(t.tenantCode)}</b>${t.displayName ? " " + esc(t.displayName) : ""}`
+      chip.className = "tenant-chip" + (t.status && t.status !== "active" ? " inactive" : "");
+      const status = t.status ? ` <span class="badge${t.status === "active" ? "" : " off"}">${esc(TENANT_STATUS_LABEL[t.status] || t.status)}</span>` : "";
+      chip.innerHTML = `<b>${esc(t.tenantCode)}</b>${t.displayName ? " " + esc(t.displayName) : ""}${status}`
         + `<span class="src">${esc((t.sources || []).map((s) => sourceLabel[s] || s).join(", "))}</span>`;
       if (t.removable && canWrite()) {
         const rm = document.createElement("button");
@@ -450,7 +526,7 @@
       }
       box.appendChild(chip);
     });
-    if (!state.tenants.length) box.innerHTML = `<span class="muted small">ยังไม่มี tenant</span>`;
+    if (!state.tenants.length) box.insertAdjacentHTML("beforeend", `<span class="muted small">ยังไม่มี tenant</span>`);
   }
 
   function renderMatrix() {
@@ -632,6 +708,22 @@
   }
 
   // ---------- wire ----------
+  // Phase 7: the HemoAdmin "Report Studio" button opens /hprp-studio/?tenant=CODE#token=… — the token
+  // rides in the URL fragment (never sent to a server or written to access logs); keep it like a pasted
+  // token, then strip it from the address bar and history.
+  (function takeHemoAdminHandoff() {
+    const query = new URLSearchParams(window.location.search);
+    const fragment = new URLSearchParams(window.location.hash ? window.location.hash.slice(1) : "");
+    const handoff = fragment.get("token");
+    const tenant = fragment.get("tenant") || query.get("tenant");
+    try {
+      if (handoff) localStorage.setItem("hprp.token", handoff.trim());
+      if (tenant) localStorage.setItem("hprp.tenant", tenant.trim());
+    } catch (_) { /* storage blocked */ }
+    if (handoff && window.history && window.history.replaceState)
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (handoff) state.handoff = true;
+  })();
   try {
     const t = localStorage.getItem("hprp.token");
     if (t) els.token.value = t;
@@ -650,6 +742,14 @@
   $("btnReloadHome").addEventListener("click", () => reloadAll().catch((err) => setStatus(err.message, "err")));
   $("btnNewBlank").addEventListener("click", () => openBlankDialog().catch((err) => setStatus(err.message, "err")));
   $("btnAddTenant").addEventListener("click", () => addTenant().catch((err) => setStatus(err.message, "err")));
+  $("bTenant").addEventListener("change", () => loadBranding().catch((err) => setStatus(err.message, "err")));
+  $("bColor").addEventListener("input", () => showBrandingColor($("bColor").value));
+  $("bColorText").addEventListener("change", () => {
+    const v = $("bColorText").value.trim();
+    if (HEX.test(v)) showBrandingColor(v);
+  });
+  $("btnBrandingSave").addEventListener("click", () => saveBranding(false).catch((err) => setStatus(err.message, "err")));
+  $("btnBrandingClear").addEventListener("click", () => saveBranding(true).catch((err) => setStatus(err.message, "err")));
   $("btnLogSearch").addEventListener("click", () => { state.log.skip = 0; loadLog().catch((err) => setStatus(err.message, "err")); });
   $("btnLogPrev").addEventListener("click", () => { state.log.skip = Math.max(0, state.log.skip - state.log.take); loadLog().catch((err) => setStatus(err.message, "err")); });
   $("btnLogNext").addEventListener("click", () => { state.log.skip += state.log.take; loadLog().catch((err) => setStatus(err.message, "err")); });

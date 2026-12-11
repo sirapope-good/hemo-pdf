@@ -82,6 +82,14 @@ dialog.home-dialog pre { max-height: 50vh; overflow: auto; background: #0b1016; 
 .tenant-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
 .tenant-chip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 14px; padding: 3px 10px; font-size: 12px; }
 .tenant-chip .src { color: var(--muted); font-size: 11px; }
+.tenant-chip.inactive { opacity: 0.6; }
+.tenant-master-note { flex-basis: 100%; width: 100%; margin-bottom: 4px; }
+.tenant-master-note.err { color: #b42318; }
+.branding-box { border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 10px 0 14px; }
+.branding-box h3 { margin: 0 0 2px; }
+.branding-box .sub { margin: 0 0 6px; }
+.branding-box input[type=color] { width: 40px; height: 30px; padding: 1px; }
+.branding-box .swatch { display: inline-block; border: 1px solid #555; padding: 3px 10px; font-size: 12px; font-weight: 600; min-width: 90px; text-align: center; }
 .summary-text { max-width: 420px; white-space: pre-wrap; word-break: break-word; }
 
 /* Phase 4: shared library tab, import dialog */

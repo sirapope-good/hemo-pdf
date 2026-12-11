@@ -1962,9 +1962,41 @@ function parsePdfClampWarnings(res) {
 function describePdfClampWarning(w) {
   const where = [w.element, w.column].filter((x) => x && String(x).trim()).join(" / ");
   const row = w.row ? ` (แถว ${w.row})` : "";
+  if (w.kind === "bind-missing")
+    return `${where || "?"}: bind ${w.text || ""} \u0e44\u0e21\u0e48\u0e21\u0e35\u0e43\u0e19\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 (\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07)`;
+  if (w.kind === "column-widths-mismatch")
+    return `${w.element || "data-grid"}: columnWidths ${w.text || ""}`;
   return w.kind === "rows-hidden"
     ? `${where || "data-grid"}: แถวที่ไม่พอพื้นที่ ${w.row || ""}`.trim()
     : `${where || "?"}${row}`;
+}
+
+// Review fix 2: the render-warning header now also carries "bind-missing" (path not in the data → blank)
+// and "column-widths-mismatch"; each kind gets its own heading so a blank field is not read as a clamp.
+const PDF_WARNING_GROUPS = [
+  {
+    kinds: ["bind-missing"],
+    title: (n) => `\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e35\u0e48 bind \u0e44\u0e21\u0e48\u0e40\u0e08\u0e2d\u0e02\u0e49\u0e2d\u0e21\u0e39\u0e25 ${n} \u0e08\u0e38\u0e14`,
+    hint: " \u2014 \u0e1e\u0e34\u0e21\u0e1e\u0e4c\u0e2d\u0e2d\u0e01\u0e21\u0e32\u0e40\u0e1b\u0e47\u0e19\u0e0a\u0e48\u0e2d\u0e07\u0e27\u0e48\u0e32\u0e07 (\u0e15\u0e23\u0e27\u0e08 path \u0e2b\u0e23\u0e37\u0e2d\u0e40\u0e25\u0e37\u0e2d\u0e01\u0e08\u0e32\u0e01\u0e23\u0e32\u0e22\u0e01\u0e32\u0e23 field)",
+  },
+  {
+    kinds: ["column-widths-mismatch"],
+    title: (n) => `columnWidths \u0e44\u0e21\u0e48\u0e15\u0e23\u0e07\u0e08\u0e33\u0e19\u0e27\u0e19\u0e04\u0e2d\u0e25\u0e31\u0e21\u0e19\u0e4c ${n} \u0e15\u0e32\u0e23\u0e32\u0e07`,
+    hint: " \u2014 \u0e04\u0e27\u0e32\u0e21\u0e01\u0e27\u0e49\u0e32\u0e07\u0e17\u0e35\u0e48\u0e40\u0e01\u0e34\u0e19/\u0e02\u0e32\u0e14\u0e16\u0e39\u0e01\u0e40\u0e14\u0e32\u0e43\u0e2b\u0e49",
+  },
+  {
+    kinds: null, // text-clamped, rows-hidden and anything new
+    title: (n) => `ข้อความถูกตัด ${n} จุด`,
+    hint: " — PDF จริงย่อด้วย \u201c…\u201d เพราะข้อความยาวเกินช่อง (ขยายช่อง/ลดฟอนต์ หรือตั้ง cellMaxLines)",
+  },
+];
+
+function groupPdfWarnings(items) {
+  const known = PDF_WARNING_GROUPS.filter((g) => g.kinds).flatMap((g) => g.kinds);
+  return PDF_WARNING_GROUPS.map((g) => ({
+    group: g,
+    items: items.filter((w) => (g.kinds ? g.kinds.indexOf(w && w.kind) >= 0 : known.indexOf(w && w.kind) < 0)),
+  })).filter((x) => x.items.length);
 }
 
 function showPdfClampWarnings(res) {
@@ -1977,28 +2009,41 @@ function showPdfClampWarnings(res) {
     box.classList.add("hidden");
     return;
   }
-  const title = document.createElement("strong");
-  title.textContent = `ข้อความถูกตัด ${count} จุด`;
-  box.appendChild(title);
-  const hint = document.createElement("span");
-  hint.className = "muted";
-  hint.textContent = " — PDF จริงย่อด้วย \u201c…\u201d เพราะข้อความยาวเกินช่อง (ขยายช่อง/ลดฟอนต์ หรือตั้ง cellMaxLines)";
-  box.appendChild(hint);
-  const ul = document.createElement("ul");
-  items.slice(0, 8).forEach((w) => {
-    const li = document.createElement("li");
-    li.textContent = describePdfClampWarning(w);
-    ul.appendChild(li);
+  const groups = groupPdfWarnings(items);
+  if (!groups.length) groups.push({ group: PDF_WARNING_GROUPS[PDF_WARNING_GROUPS.length - 1], items: [] });
+  groups.forEach(({ group, items: list }, gi) => {
+    const block = document.createElement("div");
+    block.className = "pdf-warning-group";
+    block.dataset.kind = group.kinds ? group.kinds[0] : "text-clamped";
+    const n = groups.length === 1 ? count : list.length;
+    const title = document.createElement("strong");
+    title.textContent = group.title(n);
+    block.appendChild(title);
+    const hint = document.createElement("span");
+    hint.className = "muted";
+    hint.textContent = group.hint;
+    block.appendChild(hint);
+    const ul = document.createElement("ul");
+    list.slice(0, 8).forEach((w) => {
+      const li = document.createElement("li");
+      li.textContent = describePdfClampWarning(w);
+      ul.appendChild(li);
+    });
+    const shown = Math.min(list.length, 8);
+    const more = groups.length === 1 ? count - shown : list.length - shown;
+    if (more > 0) {
+      const li = document.createElement("li");
+      li.className = "muted";
+      li.textContent = `และอีก ${more} จุด`;
+      ul.appendChild(li);
+    }
+    block.appendChild(ul);
+    box.appendChild(block);
+    if (gi === 0) box.dataset.firstKind = block.dataset.kind;
   });
-  if (count > Math.min(items.length, 8)) {
-    const li = document.createElement("li");
-    li.className = "muted";
-    li.textContent = `และอีก ${count - Math.min(items.length, 8)} จุด`;
-    ul.appendChild(li);
-  }
-  box.appendChild(ul);
   box.classList.remove("hidden");
 }
+window.showPdfClampWarnings = showPdfClampWarnings;
 
 async function preview() {
   const item = state.selected;
@@ -2280,10 +2325,74 @@ async function loadSampleScenarios(templateId) {
   }
 }
 
+/**
+ * Review fix 1: /api/hprp/validate returns { valid, warnings[], checkedBinds } — warnings are binds that are not
+ * in the sample data (a typo prints a blank on the real PDF). Shown instead of a bare "Valid package.".
+ */
+function validateWarningsOf(result) {
+  const list = result && Array.isArray(result.warnings) ? result.warnings : [];
+  return list.map((w) => (typeof w === "string" ? w : (w && (w.messageTh || w.message)) || "")).filter((w) => w.trim());
+}
+
+function showValidateWarnings(warnings) {
+  const box = document.getElementById("saveProblem");
+  if (!box) return;
+  box.innerHTML = "";
+  if (!warnings || !warnings.length) {
+    box.classList.add("hidden");
+    box.classList.remove("warn");
+    return;
+  }
+  const title = document.createElement("strong");
+  title.textContent = "\u0e04\u0e33\u0e40\u0e15\u0e37\u0e2d\u0e19 " + warnings.length
+    + " \u0e08\u0e38\u0e14 (\u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e44\u0e14\u0e49 \u0e41\u0e15\u0e48\u0e0a\u0e48\u0e2d\u0e07\u0e40\u0e2b\u0e25\u0e48\u0e32\u0e19\u0e35\u0e49\u0e08\u0e30\u0e27\u0e48\u0e32\u0e07\u0e43\u0e19 PDF)";
+  box.appendChild(title);
+  const ul = document.createElement("ul");
+  warnings.slice(0, 12).forEach((t) => { const li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+  if (warnings.length > 12) {
+    const li = document.createElement("li");
+    li.textContent = "+" + (warnings.length - 12) + " more";
+    ul.appendChild(li);
+  }
+  box.appendChild(ul);
+  box.classList.add("warn");
+  box.classList.remove("hidden");
+}
+
 async function validate() {
-  await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(currentBody()) });
+  const result = await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(currentBody()) });
   clearSaveProblem();
-  setStatus("Valid package.", "ok");
+  const warnings = validateWarningsOf(result);
+  if (warnings.length) {
+    showValidateWarnings(warnings);
+    setStatus(`Valid package with ${warnings.length} warning(s):\n- ` + warnings.join("\n- "), "warn");
+  } else {
+    setStatus("Valid package." + (result && result.checkedBinds ? ` (${result.checkedBinds} binds checked)` : ""), "ok");
+  }
+  return result;
+}
+
+/** Review fix 1: before Save, ask when validate reports warnings. Returns false when the user cancels. */
+async function confirmSaveWarnings(body) {
+  let result = null;
+  try {
+    result = await api("/api/hprp/validate", { method: "POST", body: JSON.stringify(body) });
+  } catch (_) {
+    return true; // structural problems: the PUT save-guard (422) reports them in Thai
+  }
+  const warnings = validateWarningsOf(result);
+  if (!warnings.length) return true;
+  const shown = warnings.slice(0, 10).map((w) => "- " + w).join("\n")
+    + (warnings.length > 10 ? `\n(+${warnings.length - 10} more)` : "");
+  const ok = window.confirm(
+    `Validate found ${warnings.length} warning(s):\n${shown}\n\n`
+    + "\u0e0a\u0e48\u0e2d\u0e07\u0e17\u0e35\u0e48 bind \u0e44\u0e21\u0e48\u0e40\u0e08\u0e2d\u0e08\u0e30\u0e27\u0e48\u0e32\u0e07\u0e43\u0e19 PDF \u2014 \u0e1a\u0e31\u0e19\u0e17\u0e36\u0e01\u0e15\u0e48\u0e2d\u0e44\u0e2b\u0e21? (Save anyway?)"
+  );
+  if (!ok) {
+    showValidateWarnings(warnings);
+    setStatus("Save cancelled: fix the warnings above, or save again and confirm to keep them.", "warn");
+  }
+  return ok;
 }
 
 /** Phase 4.5: show the save-guard 422 (element/column + reason in Thai) right under Save. */
@@ -2293,6 +2402,7 @@ function showSaveProblem(err) {
   const problem = err && err.problem;
   if (!problem) { clearSaveProblem(); return; }
   const items = (problem.errors || []).map((e) => (e && (e.messageTh || e.message)) || String(e));
+  box.classList.remove("warn");
   box.innerHTML = "";
   const title = document.createElement("strong");
   title.textContent = problem.title || "ยังไม่ได้บันทึก";
@@ -2306,6 +2416,7 @@ function showSaveProblem(err) {
 function clearSaveProblem() {
   const box = document.getElementById("saveProblem");
   if (!box) return;
+  box.classList.remove("warn");
   box.classList.add("hidden");
   box.innerHTML = "";
 }
@@ -2353,6 +2464,7 @@ async function save() {
 
   const body = currentBody();
   const item = state.selected;
+  if (!(await confirmSaveWarnings(body))) return;
   const query = packageQuery(item);
   const note = saveNoteValue();
   const putQuery = note ? query + (query ? "&" : "?") + "note=" + encodeURIComponent(note) : query;

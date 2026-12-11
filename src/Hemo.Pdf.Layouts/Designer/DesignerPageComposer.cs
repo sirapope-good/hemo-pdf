@@ -121,6 +121,8 @@ public static class DesignerPageComposer
         PdfReportContext context)
     {
         var type = element.Type?.Trim().ToLowerInvariant() ?? "";
+        if (type != HprpDesignerElementTypes.Header)
+            DesignerBindWarnings.Report(element, vm.Data);
 
         switch (type)
         {
@@ -214,12 +216,14 @@ public static class DesignerPageComposer
         var grid = HprpBinder.BindDesignerDataGrid(element, vm.Data, vm.Labels);
         if (grid is null || grid.Columns.Count == 0)
         {
+            DesignerBindWarnings.ReportMissingGrid(element);
             container.Border(0.5f).Padding(2)
                 .Text("Missing data-grid bind")
                 .FontSize(8);
             return;
         }
 
+        DesignerBindWarnings.ReportColumnWidths(element, grid.Columns.Count);
         DesignerDataGridComposer.Compose(container, grid, element.Chrome, context, element.Id, element.Box.HMm, element.Box.WMm);
     }
 
@@ -229,6 +233,7 @@ public static class DesignerPageComposer
         DesignerCanvasViewModel vm)
     {
         var preset = ResolveHeaderPreset(element, vm);
+        DesignerBindWarnings.Report(element, vm.Data, preset);
         if (preset is not null)
         {
             var model = HprpHeaderLayoutEngine.Build(
@@ -327,7 +332,8 @@ public static class DesignerPageComposer
             element.Bindings,
             vm.Labels,
             vm.Data,
-            element.Box.HMm);
+            element.Box.HMm,
+            element.Chrome?.RowFrom ?? 0);
 
         ConfigurableTableComposer.Compose(container, layout, vm.BoundModel, element.Id, element.Box.WMm);
     }

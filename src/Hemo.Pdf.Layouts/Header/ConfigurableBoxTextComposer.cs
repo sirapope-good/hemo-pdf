@@ -105,7 +105,7 @@ public static class ConfigurableBoxTextComposer
 
         if (!string.IsNullOrWhiteSpace(element.Bind) && data is JsonElement root && root.ValueKind == JsonValueKind.Object)
         {
-            var fromBind = ReadBind(root, element.Bind);
+            var fromBind = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ReadBind(root, element.Bind), element.Format);
             if (!string.IsNullOrWhiteSpace(fromBind))
                 return fromBind!;
         }
@@ -116,8 +116,8 @@ public static class ConfigurableBoxTextComposer
     public static string FormatItemPlain(HprpBoxTextItem item, JsonElement? data)
     {
         var sb = new StringBuilder();
-        AppendLabeledValue(sb, item.Label, ResolveItemValue(item.Bind, item.Text, data));
-        AppendLabeledValue(sb, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data));
+        AppendLabeledValue(sb, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format));
+        AppendLabeledValue(sb, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format));
         return sb.ToString().Trim();
     }
 
@@ -130,7 +130,7 @@ public static class ConfigurableBoxTextComposer
         FitSlot slot,
         RenderSite site)
     {
-        var primary = ResolveItemValue(item.Bind, item.Text, data);
+        var primary = ResolveItemValue(item.Bind, item.Text, data, item.Format);
         var stacked = !string.IsNullOrWhiteSpace(primary)
             && primary.IndexOf('\n') >= 0
             && string.IsNullOrWhiteSpace(item.Label)
@@ -177,12 +177,12 @@ public static class ConfigurableBoxTextComposer
         TextStyle labelStyle,
         TextStyle valueStyle)
     {
-        WriteLabeledValue(t, item.Label, ResolveItemValue(item.Bind, item.Text, data), labelStyle, valueStyle);
-        WriteLabeledValue(t, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data), labelStyle, valueStyle);
+        WriteLabeledValue(t, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format), labelStyle, valueStyle);
+        WriteLabeledValue(t, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format), labelStyle, valueStyle);
         if (string.IsNullOrWhiteSpace(item.Label)
             && string.IsNullOrWhiteSpace(item.Label2)
-            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind, item.Text, data))
-            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind2, item.Text2, data)))
+            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind, item.Text, data, item.Format))
+            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind2, item.Text2, data, item.Format)))
         {
             t.Span("\u00A0");
         }
@@ -218,11 +218,11 @@ public static class ConfigurableBoxTextComposer
         }
     }
 
-    private static string? ResolveItemValue(string? bind, string? text, JsonElement? data)
+    private static string? ResolveItemValue(string? bind, string? text, JsonElement? data, string? format)
     {
         if (!string.IsNullOrWhiteSpace(bind) && data is JsonElement root && root.ValueKind == JsonValueKind.Object)
         {
-            var fromBind = ReadBind(root, bind);
+            var fromBind = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ReadBind(root, bind), format);
             if (!string.IsNullOrWhiteSpace(fromBind))
                 return fromBind;
         }

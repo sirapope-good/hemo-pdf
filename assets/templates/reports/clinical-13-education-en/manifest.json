@@ -1,17 +1,26 @@
 {
   "id": "clinical-13-education-en",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "displayName": "Hemodialysis Patient Education (EN)",
   "engineVersion": 1,
+  "layoutMode": "designer",
   "dataAdapter": "flatten-dto",
   "requiresSignature": false,
   "language": "en",
   "ui": {
-    "entryMode": "patient",
+    "entryMode": "patientMonth",
     "menuGroup": "clinical",
     "sortOrder": 130,
     "visibleInMenu": true,
-    "parameters": [],
+    "parameters": [
+      {
+        "name": "month",
+        "source": "route",
+        "routeKey": "period",
+        "format": "yyyy-MM",
+        "required": false
+      }
+    ],
     "reportDataPath": "api/Patients/{patientId}/reports/{templateId}/report-data"
   }
 }

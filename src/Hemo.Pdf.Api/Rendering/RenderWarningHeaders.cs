@@ -11,7 +11,11 @@ public static class RenderWarningHeaders
     public const int MaxListed = 20;
     private const int MaxField = 40;
 
-    private static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions Json = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+    };
 
     public static string Serialize(IReadOnlyList<RenderWarning> warnings)
     {
@@ -21,6 +25,8 @@ public static class RenderWarningHeaders
             element = Cut(w.Element),
             column = Cut(w.Column),
             row = Cut(w.Row),
+            // Review fix 2: bind paths / width counts are layout facts, not patient data (clamped text stays out).
+            text = w.Kind is RenderWarnings.KindBindMissing or RenderWarnings.KindColumnWidthsMismatch ? Cut(w.Text) : null,
         });
         return JsonSerializer.Serialize(items, Json);
     }

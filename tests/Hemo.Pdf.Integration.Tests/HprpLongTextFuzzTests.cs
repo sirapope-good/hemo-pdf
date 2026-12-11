@@ -47,10 +47,10 @@ public class HprpLongTextFuzzTests : IClassFixture<PdfApiWebApplicationFactory>
             ("clinical-09-consent-en", "default", true),
             ("clinical-10-patient-data", "default", true),
             ("clinical-11-admission", "default", true),
-            ("clinical-12-education-th", "default", false),
-            ("clinical-13-education-en", "default", false),
-            ("clinical-14-mar-month", "default", false),
-            ("clinical-15-hd-summary", "default", false),
+            ("clinical-12-education-th", "default", true),
+            ("clinical-13-education-en", "default", true),
+            ("clinical-14-mar-month", "default", true),
+            ("clinical-15-hd-summary", "default", true),
             ("clinical-16-adequacy-summary", "default", true),
         }.Select(t => new object[] { t.Id, t.Variant, t.Designer });
 

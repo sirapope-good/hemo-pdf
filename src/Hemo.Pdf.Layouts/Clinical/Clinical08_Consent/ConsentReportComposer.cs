@@ -447,8 +447,9 @@ public sealed class ConsentReportComposer : ILayoutComposer
         container.Text(t =>
         {
             t.DefaultTextStyle(x => x.FontSize(fontSize).LineHeight(LineHeight));
-            t.Span(checkedState ? "(✓) " : "( ) ");
-            t.Span(label);
+            // Vector tick: Sarabun has no U+2713, "(✓)" printed as a tofu square on Linux.
+            PdfTickMark.InlineMark(t, checkedState, '(', ')', fontSize);
+            t.Span(" " + label);
         });
     }
 

@@ -1,6 +1,10 @@
 namespace Hemo.Pdf.Core.Rendering;
 
-/// <summary>One place where text did not fit and was clamped (or rows were hidden).</summary>
+/// <summary>
+/// One place where text did not fit and was clamped (or rows were hidden), a bind that is not in the
+/// report data (<see cref="RenderWarnings.KindBindMissing"/>), or a data-grid width list that does not
+/// match its columns (<see cref="RenderWarnings.KindColumnWidthsMismatch"/>).
+/// </summary>
 public sealed record RenderWarning(string Kind, string Element, string? Column, string? Row, string? Text);
 
 /// <summary>Where a fitted text sits, for <see cref="RenderWarning"/> reporting.</summary>
@@ -16,6 +20,12 @@ public static class RenderWarnings
 {
     public const string KindTextClamped = "text-clamped";
     public const string KindRowsHidden = "rows-hidden";
+
+    /// <summary>Review fix 2: a bind path that is not in the data (prints blank). Text = the path.</summary>
+    public const string KindBindMissing = "bind-missing";
+
+    /// <summary>Review fix 2: <c>chrome.columnWidths</c> count differs from the data-grid column count.</summary>
+    public const string KindColumnWidthsMismatch = "column-widths-mismatch";
     public const int MaxItems = 200;
 
     private static readonly AsyncLocal<Collector?> Ambient = new();

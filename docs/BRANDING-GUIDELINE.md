@@ -21,7 +21,7 @@
 ```
 
 - `sectionHeaderBackground` — สี fill ของ column / section header ทุก widget report ของ tenant (ว่าง = ใช้ค่า default ของแต่ละ layout เช่น ThaiUr `#C0C0FF`)
-- แก้ผ่าน HemoAdmin (Tenant → Tenant config → Report section header color) หรือ `PUT /api/branding/style` ของ Hemo-PDF
+- แก้ใน **Report Studio** (หน้าแรก → แท็บ “เปิดใช้ตาม tenant” → “สีหัวตาราง / หัวข้อรายงานของ tenant”; HEM-1074 Phase 8 — ย้ายมาจาก HemoAdmin) ผ่าน `GET /api/hprp/branding?tenant=` / `PUT /api/hprp/branding/style?tenant=` (Studio admin + `EnableHprpStudioWrite`) หรือ `PUT /api/branding/style` ของ Hemo-PDF (tenant ของ request; เฉพาะ Studio admin — HemoAdmin platform admin — เหมือน `PUT /api/hprp/branding/style`) — HemoAdmin แสดงเป็นลิงก์ไป Studio เท่านั้น
 
 ## Level 3 Header Override
 

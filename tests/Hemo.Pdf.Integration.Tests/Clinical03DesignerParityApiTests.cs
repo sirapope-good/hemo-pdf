@@ -3,12 +3,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 
 namespace Hemo.Pdf.Integration.Tests;
 
 /// <summary>
-/// Phase 5 (option A): clinical-03 <c>default-designer</c> / <c>thaiur-designer</c> (designer element
+/// Phase 5 (option A): clinical-03 <c>default-designer</c> / <c>thaiur-designer</c> / <c>rama-designer</c> (designer element
 /// order over the C# sections) print the same document as the C# forms on the mock fixtures: same page
 /// count, same glyphs at the same positions, no render warnings. Pixel diffs: phase5/parity.py.
 /// </summary>
@@ -37,6 +38,13 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
     [InlineData("thaiur", "empty-hd")]
     [InlineData("thaiur", "long")]
     [InlineData("thaiur", "no-ac")]
+    [InlineData("rama", "rama")]
+    [InlineData("rama", "hd-av")]
+    [InlineData("rama", "hd-perm")]
+    [InlineData("rama", "hdf-av")]
+    [InlineData("rama", "empty-hd")]
+    [InlineData("rama", "long")]
+    [InlineData("rama", "no-ac")]
     public async Task DesignerVariant_PrintsSameDocumentAsCSharpForm(string csVariant, string fixture)
     {
         var data = JsonNode.Parse(File.ReadAllText(MockPath(fixture)))!;
@@ -50,7 +58,7 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
         {
             var pa = a.GetPage(p);
             var pb = b.GetPage(p);
-            Assert.Equal(pa.Text, pb.Text);
+            Assert.Equal(MaskReportCode(pa.Text), MaskReportCode(pb.Text));
             Assert.Equal(Glyphs(pa), Glyphs(pb));
         }
 
@@ -93,10 +101,31 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
         return bytes;
     }
 
-    private static List<string> Glyphs(UglyToad.PdfPig.Content.Page page) =>
-        page.Letters
+    /// <summary>
+    /// The Rama report header prints a per-request report code (<c>{prefix}-{8 hex}</c> when the
+    /// request has no entity id, right-aligned with its label); it differs between any two prints,
+    /// so parity ignores that label + code.
+    /// </summary>
+    private static readonly Regex ReportCode = new(@"^[A-Z0-9]+(?:-[A-Z0-9]+)*-[0-9a-f]{8}$", RegexOptions.CultureInvariant);
+
+    private static string MaskReportCode(string text) =>
+        Regex.Replace(text, @"([A-Z0-9]+(?:-[A-Z0-9]+)*)-[0-9a-f]{8}", "$1-########", RegexOptions.CultureInvariant);
+
+    private static List<string> Glyphs(UglyToad.PdfPig.Content.Page page)
+    {
+        var codes = page.GetWords()
+            .Where(w => ReportCode.IsMatch(w.Text))
+            .Select(w => w.BoundingBox)
+            .ToList();
+        return page.Letters
+            .Where(l => !codes.Any(b => Inside(b, l.GlyphRectangle.Centroid)))
             .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Value}@{l.GlyphRectangle.Left:F1},{l.GlyphRectangle.Bottom:F1}"))
             .ToList();
+    }
+
+    /// <summary>The code and its right-aligned label ("รหัสเอกสาร : ", ~80pt to its left).</summary>
+    private static bool Inside(UglyToad.PdfPig.Core.PdfRectangle box, UglyToad.PdfPig.Core.PdfPoint p) =>
+        p.X >= box.Left - 80 && p.X <= box.Right && p.Y >= box.Bottom - 2 && p.Y <= box.Top + 2;
 
     private static StringContent Json(JsonNode body) =>
         new(body.ToJsonString(), Encoding.UTF8, "application/json");

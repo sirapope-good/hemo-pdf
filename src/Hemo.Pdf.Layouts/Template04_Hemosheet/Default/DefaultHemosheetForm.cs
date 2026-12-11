@@ -600,9 +600,11 @@ internal sealed class DefaultHemosheetForm
         if (fixedLines <= 0) fixedLines = 8;
         var showHdf = HemosheetDialysisColumns.ShowHdf(vm);
         var colMm = HemosheetDialysisColumns.DataColumnWidthMm(showHdf);
-        var useFileHeaders = fileHeaders is { Count: > 0 };
-        var headerMm = HemosheetDialysisColumns.HeaderHeightMm(showHdf && !useFileHeaders, Rh);
+        // File headers only rename columns; units + the HDF Substitute group stay engine-drawn
+        // (QA HEM-1074 round 1: flat file headers dropped "Substitute (L/hr)" and every unit).
+        var headerMm = HemosheetDialysisColumns.HeaderHeightMm(showHdf, Rh);
         var baseDefs = HemosheetDialysisColumns.BaseColumnDefs;
+        var (heads, noteLabel) = HemosheetDialysisColumns.ResolveHeaderLabels(fileHeaders, showHdf);
         var insertAfter = HemosheetDialysisColumns.SubstituteInsertAfterIndex;
 
         c.DefaultTextStyle(DefaultText.Dialysis).Table(t =>
@@ -614,20 +616,11 @@ internal sealed class DefaultHemosheetForm
                 cols.RelativeColumn();
             });
 
-            if (useFileHeaders)
-            {
-                for (var i = 0; i < fileHeaders!.Count - 1; i++)
-                    DialysisHeaderCell(t, fileHeaders[i], "", headerMm, rowSpan: 1);
-
-                t.Cell().Border(Bw).Background(ReportSectionHeaderChrome.Resolve(HemosheetDefaultStyle.HeaderBackground))
-                    .Height(headerMm, Mm).AlignCenter().AlignMiddle()
-                    .Text(fileHeaders[^1]).Style(DefaultText.DialysisBold);
-            }
-            else if (showHdf)
+            if (showHdf)
             {
                 // Dual header: other columns RowSpan(2); Substitute parent ColumnSpan(2) + total/rate.
                 for (var i = 0; i <= insertAfter; i++)
-                    DialysisHeaderCell(t, baseDefs[i].Head, baseDefs[i].Unit, headerMm, rowSpan: 2);
+                    DialysisHeaderCell(t, heads[i], baseDefs[i].Unit, headerMm, rowSpan: 2);
 
                 t.Cell().ColumnSpan(2).Border(Bw).Background(ReportSectionHeaderChrome.Resolve(HemosheetDefaultStyle.HeaderBackground))
                     .Height(headerMm * 0.55f, Mm).AlignCenter().AlignMiddle()
@@ -638,11 +631,11 @@ internal sealed class DefaultHemosheetForm
                     });
 
                 for (var i = insertAfter + 1; i < baseDefs.Length; i++)
-                    DialysisHeaderCell(t, baseDefs[i].Head, baseDefs[i].Unit, headerMm, rowSpan: 2);
+                    DialysisHeaderCell(t, heads[i], baseDefs[i].Unit, headerMm, rowSpan: 2);
 
                 t.Cell().RowSpan(2).Border(Bw).Background(ReportSectionHeaderChrome.Resolve(HemosheetDefaultStyle.HeaderBackground))
                     .Height(headerMm, Mm).AlignCenter().AlignMiddle()
-                    .Text("Note").Style(DefaultText.DialysisBold);
+                    .Text(noteLabel).Style(DefaultText.DialysisBold);
 
                 foreach (var sub in new[] { "total", "rate" })
                 {
@@ -653,12 +646,12 @@ internal sealed class DefaultHemosheetForm
             }
             else
             {
-                foreach (var (head, unit) in baseDefs)
-                    DialysisHeaderCell(t, head, unit, headerMm, rowSpan: 1);
+                for (var i = 0; i < baseDefs.Length; i++)
+                    DialysisHeaderCell(t, heads[i], baseDefs[i].Unit, headerMm, rowSpan: 1);
 
                 t.Cell().Border(Bw).Background(ReportSectionHeaderChrome.Resolve(HemosheetDefaultStyle.HeaderBackground))
                     .Height(headerMm, Mm).AlignCenter().AlignMiddle()
-                    .Text("Note").Style(DefaultText.DialysisBold);
+                    .Text(noteLabel).Style(DefaultText.DialysisBold);
             }
 
             for (var i = 0; i < fixedLines; i++)

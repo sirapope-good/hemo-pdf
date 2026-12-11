@@ -123,6 +123,23 @@ public class HprpReferenceValidatorTests
         Assert.True(report.CheckedBinds >= 3);
     }
 
+    [Fact]
+    public void Binds_WithoutDollarPrefix_AreChecked_LikeTheRendererReadsThem()
+    {
+        // Review fix 1: field-row / box-text / header render "demographics.gender" as "$.demographics.gender",
+        // so the validator must check them too (it used to skip them and report nothing).
+        var package = Designer("""
+            {"id":"a","type":"box-text","bind":"patient.name","x":0,"y":0,"w":10,"h":5},
+            {"id":"b","type":"box-text","bind":"patient.nickname","x":0,"y":5,"w":10,"h":5}
+            """);
+        var sample = JsonDocument.Parse("""{"patient":{"name":"x"}}""").RootElement;
+        var report = HprpReferenceValidator.Validate(package, new HprpReferenceContext { Sample = sample });
+        Assert.True(report.IsValid);
+        Assert.Equal(2, report.CheckedBinds);
+        Assert.Contains(report.Warnings, w => w.Contains("'patient.nickname' is not in the sample data"));
+        Assert.DoesNotContain(report.Warnings, w => w.Contains("'patient.name'"));
+    }
+
     [Theory]
     [InlineData("$.a.b", true)]
     [InlineData("$.A.B", true)]
@@ -133,7 +150,11 @@ public class HprpReferenceValidatorTests
     [InlineData("$.list.length", true)]
     [InlineData("$.empty[].x", null)]
     [InlineData("$.nil.x", null)]
-    [InlineData("labels.title", null)]
+    [InlineData("labels.title", false)]
+    [InlineData("a.b", true)]
+    [InlineData(".a.b", true)]
+    [InlineData("a.typo", false)]
+    [InlineData("$branding.sectionHeaderBackground", null)]
     public void Resolves_Paths(string bind, bool? expected)
     {
         var root = JsonDocument.Parse("""{"a":{"b":1},"list":[{"x":1}],"empty":[],"nil":null}""").RootElement;

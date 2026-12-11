@@ -143,6 +143,10 @@ public sealed class HprpHeaderFieldLine
     [JsonPropertyName("bind2")]
     public string? Bind2 { get; init; }
 
+    /// <summary>Optional display format for bind and bind2, e.g. <c>date:be</c> — see <see cref="Hemo.Pdf.Core.Hprp.HprpBindFormat"/>.</summary>
+    [JsonPropertyName("format")]
+    public string? Format { get; init; }
+
     /// <summary>Relative weight on the bottom row (ignored for meta lines).</summary>
     [JsonPropertyName("weight")]
     public float Weight { get; init; } = 1f;

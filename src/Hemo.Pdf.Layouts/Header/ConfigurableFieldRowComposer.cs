@@ -19,8 +19,8 @@ namespace Hemo.Pdf.Layouts.Header;
 public static class ConfigurableFieldRowComposer
 {
     private const Unit Mm = Unit.Millimetre;
+    // Width estimate only (fit/clamp); the tick itself is drawn as a vector (PdfTickMark.InlineMark).
     private const string CheckedMark = "[✓]";
-    private const string UncheckedMark = "[ ]";
 
     public static void Compose(
         IContainer container,
@@ -77,7 +77,7 @@ public static class ConfigurableFieldRowComposer
                 cell = AlignContainer(cell, segment.Align ?? "left");
                 var kind = (segment.Kind ?? HprpFieldRowSegmentKinds.Text).Trim().ToLowerInvariant();
                 if (kind == HprpFieldRowSegmentKinds.Options)
-                    ComposeOptions(cell, segment, data, labelStyle, valueStyle, slot, site);
+                    ComposeOptions(cell, segment, data, labelStyle, valueStyle, slot, site, fontSize);
                 else
                     ComposeText(cell, segment, data, labelStyle, valueStyle, slot, site);
             }
@@ -91,7 +91,8 @@ public static class ConfigurableFieldRowComposer
         TextStyle labelStyle,
         TextStyle valueStyle,
         FitSlot slot,
-        RenderSite site)
+        RenderSite site,
+        float fontSize)
     {
         var bound = ResolveBound(segment.Bind, data);
         var options = segment.Options ?? Array.Empty<HprpFieldOption>();
@@ -117,7 +118,7 @@ public static class ConfigurableFieldRowComposer
                 for (var i = 0; i < options.Count; i += perLine)
                 {
                     var chunk = options.Skip(i).Take(perLine).ToList();
-                    col.Item().Text(t => WriteOptions(t, chunk, bound, labelStyle, valueStyle, leadingLabel: null));
+                    col.Item().Text(t => WriteOptions(t, chunk, bound, labelStyle, valueStyle, leadingLabel: null, fontSize));
                 }
             });
             return;
@@ -130,7 +131,7 @@ public static class ConfigurableFieldRowComposer
         {
             if (cap > 0)
                 t.ClampLines(cap, "…");
-            WriteOptions(t, options, bound, labelStyle, valueStyle, segment.Label);
+            WriteOptions(t, options, bound, labelStyle, valueStyle, segment.Label, fontSize);
         });
     }
 
@@ -140,7 +141,8 @@ public static class ConfigurableFieldRowComposer
         string? bound,
         TextStyle labelStyle,
         TextStyle valueStyle,
-        string? leadingLabel)
+        string? leadingLabel,
+        float fontSizePt)
     {
         if (!string.IsNullOrWhiteSpace(leadingLabel))
             t.Span(leadingLabel!.TrimEnd() + " ").Style(labelStyle);
@@ -149,8 +151,10 @@ public static class ConfigurableFieldRowComposer
         {
             var opt = options[i];
             var on = HprpFieldRowMatching.IsSelected(bound, opt);
-            var mark = on ? CheckedMark : UncheckedMark;
-            t.Span($"{mark} {HprpFieldRowMatching.DisplayLabel(opt)}").Style(on ? valueStyle : labelStyle);
+            // Vector tick: Sarabun has no U+2713, "[✓]" printed as a tofu square on Linux.
+            var style = on ? valueStyle : labelStyle;
+            PdfTickMark.InlineMark(t, on, '[', ']', fontSizePt, style);
+            t.Span($" {HprpFieldRowMatching.DisplayLabel(opt)}").Style(style);
             if (i < options.Count - 1)
                 t.Span("  ").Style(labelStyle);
         }
@@ -165,7 +169,7 @@ public static class ConfigurableFieldRowComposer
         FitSlot slot,
         RenderSite site)
     {
-        var value = ResolveBound(segment.Bind, data);
+        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
             value = segment.Text!.Trim();
 

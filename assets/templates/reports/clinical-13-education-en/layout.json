@@ -1,46 +1,50 @@
 {
   "page": {
     "size": "A4",
-    "marginMm": 10
+    "orientation": "portrait",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 1.2,
+    "spacingBesideMm": 0,
+    "border": "none"
   },
-  "body": [
+  "elements": [
     {
-      "type": "text",
-      "style": "title",
-      "bind": "$title"
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-thaiur",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
     },
     {
-      "type": "field-grid",
-      "columns": 2,
-      "fields": [
-        {
-          "label": { "$label": "hn" },
-          "bind": "$.patient.hn"
-        },
-        {
-          "label": { "$label": "patientName" },
-          "bind": "$.patient.name"
-        },
-        {
-          "label": { "$label": "unit" },
-          "bind": "$.patient.unit"
-        },
-        {
-          "label": { "$label": "reportDate" },
-          "bind": "$.reportDate"
-        }
-      ]
+      "id": "period",
+      "type": "field-row",
+      "band": "content",
+      "place": "below",
+      "segments": [
+        { "kind": "text", "label": "Period", "bind": "$.period", "flex": 1, "blankLine": false, "align": "left" }
+      ],
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 7 },
+      "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 8 }
     },
     {
-      "type": "key-value-table",
-      "bindRows": "$.fields",
-      "when": "$.fields.length > 0"
-    },
-    {
+      "id": "grid",
       "type": "data-grid",
-      "columnHeadersBind": "$.columnHeaders",
+      "band": "content",
+      "place": "below",
       "bindRows": "$.rows",
-      "when": "$.rows.length > 0"
+      "columnHeadersBind": "$.columnHeaders",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 242 },
+      "chrome": {
+        "fontSize": 8,
+        "border": "thin",
+        "headerFill": "$branding.sectionHeaderBackground",
+        "rowHeightMm": 9,
+        "cellMaxLines": 2,
+        "columnWidths": ["1.1", "2.4", "2.6", "1.5"]
+      }
     }
   ]
 }

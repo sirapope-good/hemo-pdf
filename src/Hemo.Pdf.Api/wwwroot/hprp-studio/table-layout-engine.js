@@ -39,34 +39,50 @@
     };
   }
 
-  function readAt(data, path, groupIndex, slotIndex) {
+  // Review fix 4: same rules as the unified C# HprpJsonPath — optional "$.", exact then case-insensitive
+  // names, [] wildcard (slot for *entries*, else group), booleans print Yes / No.
+  function readRaw(data, path, groupIndex, slotIndex) {
     if (!data || !path) return null;
-    const parts = path.split(".").filter(Boolean);
+    let p = String(path).trim();
+    if (p.startsWith("$.")) p = p.slice(2);
+    else if (p.startsWith("$")) return null;
+    const parts = p.split(".").map((x) => x.trim()).filter(Boolean);
     let cur = data;
     for (let i = 0; i < parts.length; i++) {
       let seg = parts[i];
-      const wild = seg.endsWith("[]");
-      if (wild) seg = seg.slice(0, -2);
+      const wild = seg.endsWith("[]") || seg.endsWith("[*]");
+      if (wild) seg = seg.slice(0, seg.lastIndexOf("["));
       if (cur == null || typeof cur !== "object") return null;
       if (Array.isArray(cur)) {
-        const idx = seg.includes("entries") ? slotIndex : groupIndex;
+        const idx = seg.toLowerCase().includes("entries") ? slotIndex : groupIndex;
         cur = cur[idx];
         continue;
       }
-      if (!(seg in cur)) return null;
-      cur = cur[seg];
+      let key = Object.prototype.hasOwnProperty.call(cur, seg) ? seg : null;
+      if (key === null) {
+        const lower = seg.toLowerCase();
+        key = Object.keys(cur).find((k) => k.toLowerCase() === lower) || null;
+      }
+      if (key === null) return null;
+      cur = cur[key];
       if (wild && Array.isArray(cur)) {
-        const idx = seg.includes("entries") ? slotIndex : groupIndex;
+        const idx = seg.toLowerCase().includes("entries") ? slotIndex : groupIndex;
         cur = cur[idx];
       }
     }
+    return cur == null ? null : cur;
+  }
+
+  function readAt(data, path, groupIndex, slotIndex) {
+    const cur = readRaw(data, path, groupIndex, slotIndex);
     if (cur == null) return null;
-    if (typeof cur === "boolean") return cur ? "true" : "false";
+    if (typeof cur === "boolean") return cur ? "Yes" : "No";
     return String(cur);
   }
 
   function readBool(data, path, g, s) {
-    return readAt(data, path, g, s) === "true";
+    const cur = readRaw(data, path, g, s);
+    return cur === true || (typeof cur === "string" && cur.trim().toLowerCase() === "true");
   }
 
   function label(labels, key, fallback) {
@@ -176,13 +192,15 @@
           rows.push({ kind: "freedom", groupIndex: 0, slotIndex: r, groupLabel: null, cells });
         });
       } else {
+        // Paging window (HprpDesignerFreedomPaging): chrome.rowFrom offsets the bound array index.
+        const rowFrom = Math.max(0, Number(p.chrome && p.chrome.rowFrom) || 0);
         for (let r = 0; r < freeRows; r++) {
           const cells = p.columns.map((col) => ({
-            text: resolveBinding(bindings, data, r, 0, col.id, CTX_FREEDOM) || " ",
+            text: resolveBinding(bindings, data, r + rowFrom, 0, col.id, CTX_FREEDOM) || " ",
             historical: false,
             center: !!col.center,
           }));
-          rows.push({ kind: "freedom", groupIndex: 0, slotIndex: r, groupLabel: null, cells });
+          rows.push({ kind: "freedom", groupIndex: 0, slotIndex: r + rowFrom, groupLabel: null, cells });
         }
       }
     } else {
@@ -229,7 +247,55 @@
     };
   }
 
+  function countArray(data, path) {
+    if (!data || !path) return 0;
+    let p = String(path).trim();
+    if (p.startsWith("$.")) p = p.slice(2);
+    const cut = p.indexOf("[]");
+    if (cut <= 0) return 0;
+    let cur = data;
+    const names = p.slice(0, cut).split(".").filter(Boolean);
+    for (let i = 0; i < names.length; i++) {
+      if (cur == null || typeof cur !== "object" || Array.isArray(cur)) return 0;
+      const name = names[i];
+      if (name in cur) cur = cur[name];
+      else {
+        const key = Object.keys(cur).find((k) => k.toLowerCase() === name.toLowerCase());
+        if (key == null) return 0;
+        cur = cur[key];
+      }
+    }
+    return Array.isArray(cur) ? cur.length : 0;
+  }
+
+  /**
+   * Port of HprpDesignerFreedomPaging.Windows: a freedom-row config-table whose bound array has more
+   * items than preset slots is split into windows (chrome.rowFrom / rowCount) — one per page in the
+   * flow, same as the PDF. Returns null when no paging is needed.
+   */
+  function freedomWindows(element, preset, data) {
+    if (!element || String(element.type || "").toLowerCase() !== "config-table") return null;
+    if (element.chrome && element.chrome.rowFrom != null) return null;
+    if (!preset || String(preset.rowMode || "").toLowerCase() !== ROW_FREEDOM) return null;
+    if (preset.staticRows && preset.staticRows.length) return null;
+    const slots = Math.max(1, Number(preset.freedomRowCount) || 1);
+    let items = 0;
+    (element.bindings || []).forEach((b) => {
+      if (String(b.context || "").toLowerCase() !== CTX_FREEDOM) return;
+      items = Math.max(items, countArray(data, b.path));
+    });
+    if (items <= slots) return null;
+    const pages = Math.ceil(items / slots);
+    const windows = [];
+    for (let i = 0; i < pages; i++) {
+      windows.push({ rowFrom: i * slots, rowCount: slots });
+    }
+    return windows;
+  }
+
   global.TableLayoutEngine = {
+    countArray,
+    freedomWindows,
     mergeColumns,
     resolvePreset,
     buildLayout,

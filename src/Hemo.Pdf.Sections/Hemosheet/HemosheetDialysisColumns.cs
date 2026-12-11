@@ -42,6 +42,39 @@ public static class HemosheetDialysisColumns
     public static float DataColumnWidthMm(bool showHdf) =>
         showHdf ? 9.5f : 11.2f;
 
+    /// <summary>
+    /// Header labels for the data columns (Note excluded) plus the Note label.
+    /// File headers (layout <c>columnHeaders</c> / <c>sections</c>) only rename columns: units
+    /// (mmHg, ml/hr, ml …) and the HDF "Substitute (L/hr)" total/rate group always come from the
+    /// engine — same as the legacy Telerik forms. HDF file lists may be the HD list (12) or the
+    /// flat HDF list (14, with the two substitute labels after VP).
+    /// </summary>
+    public static (string[] Heads, string Note) ResolveHeaderLabels(
+        IReadOnlyList<string>? fileHeaders,
+        bool showHdf)
+    {
+        var heads = BaseColumnDefs.Select(d => d.Head).ToList();
+        var note = "Note";
+        if (fileHeaders is { Count: > 0 })
+        {
+            var list = fileHeaders.ToList();
+            if (showHdf && list.Count == HeaderColumnCount(true))
+                list.RemoveRange(SubstituteInsertAfterIndex + 1, 2);
+            if (list.Count == HeaderColumnCount(false))
+            {
+                for (var i = 0; i < heads.Count; i++)
+                {
+                    if (!string.IsNullOrWhiteSpace(list[i]))
+                        heads[i] = list[i];
+                }
+                if (!string.IsNullOrWhiteSpace(list[^1]))
+                    note = list[^1];
+            }
+        }
+
+        return (heads.ToArray(), note);
+    }
+
     /// <summary>Single-row header (HD) or dual-row parent+sub (HDF).</summary>
     public static float HeaderHeightMm(bool showHdf, float rowHeightMm) =>
         showHdf ? rowHeightMm + 6.2f : rowHeightMm + 3.2f;
@@ -54,16 +87,60 @@ public static class HemosheetDialysisColumns
         HemosheetReportViewModel vm,
         bool showHdf)
     {
-        var extraSpan = showHdf ? 5 : 3;
+        // Legacy Telerik (Hemosheet / Hemosheet-ThaiUR): "Total UF {Max(UFTotal)*1000} ml" from the
+        // monitoring rows, net balance = that total − NSS − extra fluid. Falls back to the
+        // prescription UF when no row has a Total UF yet.
+        var totalUf = RecordedTotalUfMl(vm) ?? ThaiUrData.TotalUfMl(vm);
+        float? net = totalUf is null
+            ? null
+            : totalUf - (ThaiUrData.NssMl(vm) ?? 0f) - (ThaiUrData.ExtraFluidMl(vm) ?? 0f);
+
+        if (showHdf)
+        {
+            // Legacy ThaiUR: "Total Sub. {Max(SAV)} L" under the two Substitute columns.
+            return
+            [
+                (2, "NSS", ThaiUrData.Ml(ThaiUrData.NssMl(vm))),
+                (2, "50% Glucose", "-"),
+                (3, "Extra-fluid", ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm))),
+                (2, "Total Sub.", TotalSubstituteText(vm)),
+                (3, "Total fluid replacment", "-"),
+                (1, "Total UF", ThaiUrData.Ml(totalUf)),
+                (1, "Net fluid balance", ThaiUrData.Ml(net)),
+            ];
+        }
+
         return
         [
             (2, "NSS", ThaiUrData.Ml(ThaiUrData.NssMl(vm))),
             (2, "50% Glucose", "-"),
-            (extraSpan, "Extra-fluid", ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm))),
+            (3, "Extra-fluid", ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm))),
             (3, "Total fluid replacment", "-"),
-            (1, "Total UF", ThaiUrData.Ml(ThaiUrData.TotalUfMl(vm))),
-            (1, "Net fluid balance", ThaiUrData.Ml(ThaiUrData.NetFluidBalanceMl(vm))),
+            (1, "Total UF", ThaiUrData.Ml(totalUf)),
+            (1, "Net fluid balance", ThaiUrData.Ml(net)),
         ];
+    }
+
+    /// <summary>Max monitoring-row Total UF in ml (rows store liters), or null when no row has one.</summary>
+    public static float? RecordedTotalUfMl(HemosheetReportViewModel vm)
+    {
+        var max = vm.DialysisRecords
+            .Where(r => r.UfTotal is not null)
+            .Select(r => r.UfTotal!.Value)
+            .DefaultIfEmpty(float.NaN)
+            .Max();
+        return float.IsNaN(max) ? null : (float)Math.Round(max * 1000f, 0);
+    }
+
+    /// <summary>Legacy "Total Sub." = max cumulative substitute volume (L) of the monitoring rows.</summary>
+    public static string TotalSubstituteText(HemosheetReportViewModel vm)
+    {
+        var max = vm.DialysisRecords
+            .Where(r => r.HdfVolume is > 0)
+            .Select(r => r.HdfVolume!.Value)
+            .DefaultIfEmpty(0f)
+            .Max();
+        return max > 0 ? $"{ThaiUrData.Num(max)} L" : "-";
     }
 
     /// <summary>

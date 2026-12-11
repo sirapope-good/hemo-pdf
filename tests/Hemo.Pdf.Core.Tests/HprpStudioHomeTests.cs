@@ -95,6 +95,39 @@ public class HprpStudioHomeTests
 
     [Theory]
     [MemberData(nameof(Providers))]
+    public void TenantDirectory_HemoAdminMaster_WinsNames_AndCarriesStatus(string provider)
+    {
+        using var h = Home.Create(provider);
+        h.Tenants.Add("hosp-manual", "ชื่อที่เพิ่มเอง", "alice");
+        var master = new[]
+        {
+            new HemoAdminTenant("BRAND-A", "Brand A (master)", "active"),
+            new HemoAdminTenant("hosp-manual", "Hospital Manual (master)", "suspended"),
+            new HemoAdminTenant("hosp-new", null, "provisioning"),
+            new HemoAdminTenant("bad code!", "ignored", "active"),
+        };
+
+        var list = h.Tenants.List(master);
+
+        Assert.Equal(new[] { "brand-a", "hosp-manual", "hosp-new" }, list.Select(t => t.TenantCode));
+        var brand = list.Single(t => t.TenantCode == "brand-a");
+        Assert.Equal("Brand A (master)", brand.DisplayName);
+        Assert.Equal(new[] { HprpTenantSources.Branding, HprpTenantSources.HemoAdmin }, brand.Sources);
+        Assert.Equal("active", brand.Status);
+        var manual = list.Single(t => t.TenantCode == "hosp-manual");
+        Assert.Equal("Hospital Manual (master)", manual.DisplayName);
+        Assert.Equal("suspended", manual.Status);
+        Assert.True(manual.Removable);
+        Assert.Equal(new[] { HprpTenantSources.HemoAdmin }, list.Single(t => t.TenantCode == "hosp-new").Sources);
+
+        // Without the master list nothing changes (no status, local names).
+        var local = h.Tenants.List();
+        Assert.All(local, t => Assert.Null(t.Status));
+        Assert.Equal("ชื่อที่เพิ่มเอง", local.Single(t => t.TenantCode == "hosp-manual").DisplayName);
+    }
+
+    [Theory]
+    [MemberData(nameof(Providers))]
     public void CreateBlank_SampleOnly_IsDesignerA4_StoredWithSample_DisabledAndHidden(string provider)
     {
         using var h = Home.Create(provider);
