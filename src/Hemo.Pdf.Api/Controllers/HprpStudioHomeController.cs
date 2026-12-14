@@ -1,3 +1,4 @@
+using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Application;
 using Hemo.Pdf.Application.Hprp;
@@ -109,10 +110,22 @@ public sealed class HprpStudioHomeController : ControllerBase
             ?? _layers?.TryGetSample(RequestTenant(), templateId, variant);
         if (sample is null)
             return NotFound();
+        var descriptions = HprpFieldDescriptions.Load(_pack.TemplatesRoot);
+        if (ClinicalReportCatalog.IsHemodialysisRecord(ClinicalReportCatalog.ResolveEngineTemplateId(templateId)))
+        {
+            // qe11: layered (DB) samples skip TryLoad's hemosheet context; add the computed `thaiur` fields
+            // and their Thai descriptions so they show in the bind picker.
+            sample = Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Enrich(sample.Value);
+            var merged = new Dictionary<string, string>(descriptions, StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, text) in Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Descriptions)
+                merged.TryAdd(key, text);
+            descriptions = merged;
+        }
+
         return Ok(HprpStudioTemplateService.DeriveSchema(
             templateId,
             sample.Value,
-            HprpFieldDescriptions.Load(_pack.TemplatesRoot)));
+            descriptions));
     }
 
     [HttpPost("templates/blank")]
