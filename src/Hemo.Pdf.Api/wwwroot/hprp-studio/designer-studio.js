@@ -1766,7 +1766,8 @@
     let p = String(path).trim();
     if (p.startsWith("$.")) p = p.slice(2);
     else if (p.startsWith("$")) p = p.slice(1).replace(/^\./, "");
-    const parts = p.split(".").filter(Boolean);
+    // qe11: split on "." outside [...] (lookup-by-name keys may contain dots).
+    const parts = p.split(/\.(?![^\[]*\])/).filter(Boolean);
     let cur = data;
     for (let i = 0; i < parts.length; i++) {
       if (cur == null || typeof cur !== "object") return null;
@@ -5180,6 +5181,48 @@
           t.box.hMm = Math.max(minHeightForElement(t), v);
         })));
     }
+
+    // qe11: honest inspector — dense clinical-03 C# sections are drawn by the C# form, which ignores
+    // placement beside, width, height, snap, border and (except the dialysis table) header fill.
+    if (targets.length && targets.every(isDenseHemosheetSection)) markDenseHemosheetInspector(insp);
+  }
+
+  function isDenseHemosheetSection(t) {
+    if (!t || String(t.type) !== "dense") return false;
+    const w = String(t.widget || "");
+    return w.indexOf("hemosheet-default.") === 0 || w.indexOf("hemosheet-thaiur.") === 0 || w.indexOf("hemosheet-rama.") === 0;
+  }
+
+  function markDenseHemosheetInspector(insp) {
+    const note = document.createElement("p");
+    note.className = "muted insp-dense-note";
+    note.textContent = "ส่วนนี้วาดด้วยฟอร์ม C# ทั้งก้อน — ย้ายลำดับ / ซ่อน / ลบได้ แต่ขนาด ความกว้าง วางต่อข้าง ชิดล่าง และเส้นขอบ ไม่มีผลกับการพิมพ์ (ความสูงคำนวณจากเนื้อหา C#)";
+    const head = insp.querySelector(".insp-head");
+    if (head && head.nextSibling) insp.insertBefore(note, head.nextSibling);
+    else insp.appendChild(note);
+
+    const ineffective = ["วาง (place)", "ชิดล่างโซนเนื้อหา", "เส้นขอบ block", "box.hMm", "box.wMm", "box.xMm", "box.yMm"];
+    insp.querySelectorAll("label, .kit-field, .insp-field").forEach((lab) => {
+      const text = (lab.textContent || "").trim();
+      if (!ineffective.some((k) => text.indexOf(k) === 0 || text.indexOf(k) >= 0 && k.indexOf("box.") === 0)) return;
+      lab.querySelectorAll("input, select").forEach((c) => { c.disabled = true; });
+      lab.style.opacity = "0.55";
+      lab.title = "ไม่มีผลกับส่วน C# นี้";
+      if (!lab.querySelector(".insp-noeffect")) {
+        const tag = document.createElement("span");
+        tag.className = "muted insp-noeffect";
+        tag.textContent = " (ไม่มีผล)";
+        lab.appendChild(tag);
+      }
+    });
+    insp.querySelectorAll("button").forEach((b) => {
+      const t = (b.textContent || "").trim();
+      if (t === "กว้างพอดีขอบ (auto width)" || t === "กว้างเต็มแถว (fill row)" || t.indexOf("ห่อ selection") === 0) {
+        b.disabled = true;
+        b.title = "ไม่มีผลกับส่วน C# นี้";
+        b.style.opacity = "0.55";
+      }
+    });
   }
 
   function resolveBoxText(el, data) {

@@ -101,6 +101,7 @@ internal sealed class DefaultHemosheetForm
         public override string DialysisWidget => HprpWidgetIds.HemosheetDefaultDialysis;
         public override float RowHeightMm => Rh;
         public override float PageMarginMm => HemosheetDefaultStyle.PageMarginMm;
+        public override float PageNumberFooterMm => Default.DefaultHemosheetFooter.PageNumberFooterMm;
         public override TextStyle BaseText => DefaultText.Base;
 
         public override bool Owns(string? widget) =>

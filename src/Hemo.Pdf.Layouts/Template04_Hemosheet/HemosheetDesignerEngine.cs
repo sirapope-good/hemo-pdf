@@ -23,6 +23,9 @@ internal abstract class HemosheetDesignerFormSpec
     public abstract string DialysisWidget { get; }
     public abstract float RowHeightMm { get; }
     public abstract float PageMarginMm { get; }
+
+    /// <summary>qe11: height reserved by the page-number footer when no footer band is set (mm).</summary>
+    public virtual float PageNumberFooterMm => 7f;
     public abstract TextStyle BaseText { get; }
 
     /// <summary>True when <paramref name="widget"/> is one of this form's section widgets.</summary>
@@ -59,7 +62,19 @@ internal sealed class DesignerPlan
 
     /// <summary>Dialysis rows painted (after <see cref="HemosheetDesignerFormSpec.PaintedRows"/>).</summary>
     public int DialysisRows { get; set; }
+
+    /// <summary>qe11: content-band height (mm) of one page, for element fill / bottom snap.</summary>
+    public float ContentHeightMm { get; set; }
+
+    /// <summary>qe11: beside gaps of the page, for element rows.</summary>
+    public HprpDesignerGaps Gaps { get; set; } = new();
+
+    /// <summary>qe11: content width (mm).</summary>
+    public float ContentWidthMm { get; set; } = 206f;
 }
+
+/// <summary>qe11: one stacked unit — a single item, or a row of element items placed beside each other.</summary>
+internal sealed record DesignerUnit(IReadOnlyList<DesignerItem> Items, float HeightMm, bool Row);
 
 internal static class HemosheetDesignerEngine
 {
@@ -79,21 +94,39 @@ internal static class HemosheetDesignerEngine
         Func<DesignerCanvasViewModel> designerVm)
     {
         var page = HprpPageLayout.FromPackage(package, HprpPageFallback.Uniform(spec.PageMarginMm));
-        var plan = Plan(spec, package, vm, context.Data is JsonElement je ? je : null);
+        var plan = Plan(spec, package, vm, context.Data is JsonElement je ? je : null, page);
         var lazyVm = new Lazy<DesignerCanvasViewModel>(designerVm);
 
-        void Stack(IContainer c, IReadOnlyList<DesignerItem> items) =>
+        void Stack(IContainer c, IReadOnlyList<DesignerItem> items, bool contentBand) =>
             c.DefaultTextStyle(spec.BaseText).Column(col =>
             {
-                foreach (var item in items)
-                    col.Item().Element(x => ComposeItem(spec, x, item, vm, package, plan.DialysisRows, lazyVm, context));
+                var units = Units(spec, items);
+                var used = units.Sum(u => u.HeightMm);
+                var snapped = false;
+                foreach (var unit in units)
+                {
+                    // qe11: chrome.vAlign=bottom on the first element-based block pushes it (and the
+                    // blocks after it) to the bottom of the content band.
+                    if (contentBand && !snapped && IsSnapBottomUnit(spec, unit))
+                    {
+                        var gap = plan.ContentHeightMm - used;
+                        if (gap > 0.01f)
+                            col.Item().Height(gap, Unit.Millimetre);
+                        snapped = true;
+                    }
+
+                    if (unit.Row)
+                        col.Item().Element(x => ComposeRow(spec, x, unit, vm, package, plan, lazyVm, context));
+                    else
+                        col.Item().Element(x => ComposeItem(spec, x, unit.Items[0], vm, package, plan.DialysisRows, lazyVm, context));
+                }
             });
 
         return HprpQuestPages.Create(
             page,
-            header: plan.Header.Count > 0 ? c => Stack(c, plan.Header) : null,
-            content: c => Stack(c, plan.Content),
-            footer: plan.Footer.Count > 0 ? c => Stack(c, plan.Footer) : null);
+            header: plan.Header.Count > 0 ? c => Stack(c, plan.Header, false) : null,
+            content: c => Stack(c, plan.Content, true),
+            footer: plan.Footer.Count > 0 ? c => Stack(c, plan.Footer, false) : null);
     }
 
     /// <summary>
@@ -105,10 +138,19 @@ internal static class HemosheetDesignerEngine
         HemosheetDesignerFormSpec spec,
         HprpPackage package,
         HemosheetReportViewModel vm,
-        JsonElement? data)
+        JsonElement? data,
+        HprpResolvedPage? pageOrNull = null)
     {
-        var plan = new DesignerPlan();
+        var page = pageOrNull ?? HprpPageLayout.FromPackage(package, HprpPageFallback.Uniform(spec.PageMarginMm));
+        var plan = new DesignerPlan
+        {
+            ContentHeightMm = PageHeightMm - page.Top - page.Bottom,
+            ContentWidthMm = Math.Max(10f, 210f - page.Left - page.Right),
+            Gaps = HprpPageLayout.ResolveDesignerGaps(package.Layout.Page, page.Left, 2f),
+        };
         var elements = HprpDesignerOmit.FilterForFlow(package.Layout.Elements, data, vm);
+        if (!HasFooterBand(elements))
+            plan.ContentHeightMm -= spec.PageNumberFooterMm;
         foreach (var e in elements)
         {
             var widget = string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase)
@@ -130,16 +172,211 @@ internal static class HemosheetDesignerEngine
         var dialysisAt = plan.Content.FindIndex(i => Is(i.Widget, spec.DialysisWidget));
         if (dialysisAt >= 0)
         {
-            var above = plan.Header.Sum(i => i.EstimateMm) + plan.Content.Take(dialysisAt).Sum(i => i.EstimateMm);
-            var below = plan.Footer.Sum(i => i.EstimateMm) + plan.Content.Skip(dialysisAt + 1).Sum(i => i.EstimateMm);
+            var above = plan.Header.Sum(i => i.EstimateMm) + AboveMm(spec, plan.Content, dialysisAt);
+            var below = plan.Footer.Sum(i => i.EstimateMm) + BelowMm(spec, plan.Content, dialysisAt);
             plan.DialysisRows = spec.PaintedRows(vm, spec.BudgetDialysisRows(vm, above, below));
             var d = plan.Content[dialysisAt];
             var headerMm = HemosheetDialysisColumns.HeaderHeightMm(HemosheetDialysisColumns.ShowHdf(vm), spec.RowHeightMm);
             plan.Content[dialysisAt] = d with { EstimateMm = headerMm + plan.DialysisRows * spec.RowHeightMm };
         }
+        else
+        {
+            // qe11: an element-based dialysis table (config-table bound to dialysisRecords) absorbs the
+            // leftover page height the same way, so the footer block stays at the bottom of the page.
+            var fillAt = plan.Content.FindIndex(i => IsFillTable(spec, i));
+            if (fillAt >= 0)
+            {
+                var above = plan.Header.Sum(i => i.EstimateMm) + AboveMm(spec, plan.Content, fillAt);
+                var below = plan.Footer.Sum(i => i.EstimateMm) + BelowMm(spec, plan.Content, fillAt);
+                var rows = spec.PaintedRows(vm, spec.BudgetDialysisRows(vm, above, below));
+                var headerMm = Math.Max(0f, plan.Content[fillAt].Element.Chrome?.HeaderHeightMm ?? spec.RowHeightMm * 2f);
+                var rowMm = plan.Content[fillAt].Element.Chrome?.RowHeightMm ?? spec.RowHeightMm;
+                plan.DialysisRows = rows;
+                plan.Content[fillAt] = plan.Content[fillAt] with { EstimateMm = headerMm + rows * rowMm };
+            }
+        }
 
         return plan;
     }
+
+    private static bool HasFooterBand(IReadOnlyList<HprpDesignerElement> elements) =>
+        elements.Any(e => e.Band?.Trim().ToLowerInvariant() is HprpDesignerBands.Footer or HprpDesignerBands.SuperFooter);
+
+    // ───────────── qe11: element-based layouts (beside rows, groups, fill, bottom snap) ─────────────
+
+    private static bool IsOwned(HemosheetDesignerFormSpec spec, DesignerItem item) =>
+        item.Widget is not null && (spec.Owns(item.Widget) || Is(item.Widget, spec.DialysisWidget));
+
+    private static bool IsBeside(DesignerItem item) =>
+        string.Equals(item.Element.Place?.Trim(), "beside", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsGroupElement(HprpDesignerElement e) =>
+        string.Equals(e.Type, HprpDesignerElementTypes.Group, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Element-based dialysis table: a non-dense config-table bound to <c>dialysisRecords</c>.</summary>
+    internal static bool IsFillTable(HemosheetDesignerFormSpec spec, DesignerItem item) =>
+        !IsOwned(spec, item)
+        && string.Equals(item.Element.Type, HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase)
+        && (item.Element.BindRows ?? "").Trim().TrimStart('$').TrimStart('.').Equals("dialysisRecords", StringComparison.OrdinalIgnoreCase);
+
+    private static float ElementHeight(HprpDesignerElement e)
+    {
+        if (IsGroupElement(e) && e.Children is { Count: > 0 } kids)
+            return Math.Max(1f, kids.Sum(k => ElementHeight(k)));
+        return Math.Max(1f, e.Box.HMm);
+    }
+
+    /// <summary>Height of a content range as stacked units (beside rows take the tallest item).</summary>
+    private static float UnitsHeight(HemosheetDesignerFormSpec spec, IEnumerable<DesignerItem> items) =>
+        Units(spec, items.ToList()).Sum(u => u.HeightMm);
+
+    private static float AboveMm(HemosheetDesignerFormSpec spec, List<DesignerItem> content, int at)
+    {
+        var before = content.Take(at).ToList();
+        // Layouts without beside rows keep the original per-item sum (baseline identical).
+        return before.Any(IsBeside) && before.All(i => !IsOwned(spec, i))
+            ? UnitsHeight(spec, before)
+            : before.Sum(i => i.EstimateMm);
+    }
+
+    private static float BelowMm(HemosheetDesignerFormSpec spec, List<DesignerItem> content, int at)
+    {
+        var after = content.Skip(at + 1).ToList();
+        return after.Any(IsBeside) && after.All(i => !IsOwned(spec, i))
+            ? UnitsHeight(spec, after)
+            : after.Sum(i => i.EstimateMm);
+    }
+
+    private static List<DesignerUnit> Units(HemosheetDesignerFormSpec spec, IReadOnlyList<DesignerItem> items)
+    {
+        var units = new List<DesignerUnit>();
+        var i = 0;
+        while (i < items.Count)
+        {
+            var row = new List<DesignerItem> { items[i] };
+            var j = i + 1;
+            while (j < items.Count && IsBeside(items[j]))
+            {
+                row.Add(items[j]);
+                j++;
+            }
+
+            // Rows that touch a dense C# section keep the old stacked behaviour.
+            if (row.Count > 1 && row.All(r => !IsOwned(spec, r)))
+                units.Add(new DesignerUnit(row, row.Max(HeightOf), true));
+            else
+                foreach (var r in row)
+                    units.Add(new DesignerUnit([r], HeightOf(r), false));
+            i = j;
+        }
+
+        return units;
+    }
+
+    private static float HeightOf(DesignerItem item) =>
+        IsGroupElement(item.Element) ? ElementHeight(item.Element) : item.EstimateMm;
+
+    private static bool IsSnapBottomUnit(HemosheetDesignerFormSpec spec, DesignerUnit unit) =>
+        unit.Items.Any(i => !IsOwned(spec, i) && HprpChrome.IsSnapBottom(i.Element.Chrome));
+
+    private static void ComposeRow(
+        HemosheetDesignerFormSpec spec,
+        IContainer c,
+        DesignerUnit unit,
+        HemosheetReportViewModel vm,
+        HprpPackage package,
+        DesignerPlan plan,
+        Lazy<DesignerCanvasViewModel> designerVm,
+        PdfReportContext context)
+    {
+        var gaps = plan.Gaps;
+        var contentW = plan.ContentWidthMm;
+        var row = unit.Items;
+        // Collapsed borders (negative step) cannot overlap inside a QuestPDF row: use no gap there.
+        var gapMm = Math.Max(0f, gaps.BesideMm);
+        var gapTotal = gapMm * Math.Max(0, row.Count - 1);
+
+        const float minW = 5f;
+        var autoCount = row.Count(e => !e.Element.ManualWidth);
+        var fixedW = row.Where(e => e.Element.ManualWidth)
+            .Sum(e => Math.Clamp(e.Element.Box.WMm > 0 ? e.Element.Box.WMm : minW, minW, contentW));
+        var remain = Math.Max(minW * autoCount, contentW - fixedW - gapTotal);
+        var autoW = autoCount > 0 ? remain / autoCount : 0f;
+
+        var usedW = fixedW + (autoCount > 0 ? remain : 0f) + gapTotal;
+        var trailingW = autoCount == 0 ? Math.Max(0f, contentW - usedW) : 0f;
+
+        c.Row(r =>
+        {
+            for (var k = 0; k < row.Count; k++)
+            {
+                var item = row[k];
+                var w = item.Element.ManualWidth
+                    ? Math.Clamp(item.Element.Box.WMm > 0 ? item.Element.Box.WMm : minW, minW, contentW)
+                    : Math.Max(minW, autoW);
+                if (k > 0 && gapMm > 0)
+                    r.ConstantItem(gapMm, Unit.Millimetre);
+
+                // Relative weights (not constant mm): constant widths that add up to the full content
+                // width overflow by rounding and QuestPDF wraps the row.
+                r.RelativeItem(Math.Max(0.1f, w))
+                    .Height(unit.HeightMm, Unit.Millimetre)
+                    .Element(x => ComposeElement(spec, x, item, vm, package, plan.DialysisRows, designerVm, context, unit.HeightMm));
+            }
+
+            if (trailingW > 0.5f)
+                r.RelativeItem(trailingW);
+        });
+    }
+
+    /// <summary>Draws a non-dense designer element (or a group of them) at <paramref name="heightMm"/>.</summary>
+    private static void ComposeElement(
+        HemosheetDesignerFormSpec spec,
+        IContainer c,
+        DesignerItem item,
+        HemosheetReportViewModel vm,
+        HprpPackage package,
+        int dialysisRows,
+        Lazy<DesignerCanvasViewModel> designerVm,
+        PdfReportContext context,
+        float heightMm)
+    {
+        var e = item.Element;
+        if (IsGroupElement(e))
+        {
+            var kids = e.Children ?? [];
+            c.Layers(layers =>
+            {
+                layers.PrimaryLayer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, e, designerVm.Value, context));
+                layers.Layer().Column(col =>
+                {
+                    foreach (var kid in kids)
+                    {
+                        var h = ElementHeight(kid);
+                        var kidItem = new DesignerItem(kid, null, h);
+                        col.Item().Height(h, Unit.Millimetre)
+                            .Element(x => ComposeElement(spec, x, kidItem, vm, package, dialysisRows, designerVm, context, h));
+                    }
+                });
+            });
+            return;
+        }
+
+        if (IsFillTable(spec, item))
+        {
+            // Box height = budgeted table height so the config-table rows share the leftover space.
+            var filled = WithHeight(e, item.EstimateMm);
+            c.Height(Math.Max(1f, item.EstimateMm), Unit.Millimetre)
+                .Element(x => DesignerPageComposer.ComposeFlowElement(x, filled, designerVm.Value, context));
+            return;
+        }
+
+        IContainer box = c.Height(Math.Max(1f, heightMm > 0 ? heightMm : e.Box.HMm), Unit.Millimetre);
+        box.Element(x => DesignerPageComposer.ComposeFlowElement(x, e, designerVm.Value, context));
+    }
+
+    private static HprpDesignerElement WithHeight(HprpDesignerElement e, float h) =>
+        e.WithBox(new HprpDesignerBox { XMm = e.Box.XMm, YMm = e.Box.YMm, WMm = e.Box.WMm, HMm = h });
 
     /// <summary>
     /// Section boxes (page, y, height in mm from the page top) from the same plan the composer
@@ -154,7 +391,7 @@ internal static class HemosheetDesignerEngine
         JsonElement? data)
     {
         var page = HprpPageLayout.FromPackage(package, HprpPageFallback.Uniform(spec.PageMarginMm));
-        var plan = Plan(spec, package, vm, data);
+        var plan = Plan(spec, package, vm, data, page);
         Unslack(plan.Header);
         Unslack(plan.Content);
         Unslack(plan.Footer);
@@ -202,9 +439,34 @@ internal static class HemosheetDesignerEngine
         }
 
         Bands(pageNo);
-        foreach (var item in plan.Content)
+        var contentUnits = Units(spec, plan.Content);
+        var snapDone = false;
+        foreach (var unit in contentUnits)
         {
-            var h = item.EstimateMm;
+            // qe11: beside rows of element blocks share one y; report each item of the row.
+            if (unit.Row)
+            {
+                var rowH = unit.HeightMm;
+                if (y + rowH > contentBottom + 0.01f && y > contentTop)
+                    NextPage();
+                foreach (var member in unit.Items)
+                    list.Add(Section(member, pageNo, y, Math.Min(rowH, contentBottom - y)));
+                y += rowH;
+                continue;
+            }
+
+            var hasFill = contentUnits.Any(u => u.Items.Any(i => Is(i.Widget, spec.DialysisWidget) || IsFillTable(spec, i)));
+            if (!snapDone && !hasFill && IsSnapBottomUnit(spec, unit))
+            {
+                var idx = contentUnits.IndexOf(unit);
+                var tail = contentUnits.Skip(idx).Sum(u => u.HeightMm);
+                if (contentBottom - tail > y)
+                    y = contentBottom - tail;
+                snapDone = true;
+            }
+
+            var item = unit.Items[0];
+            var h = IsGroupElement(item.Element) ? HeightOf(item) : item.EstimateMm;
             if (y + h <= contentBottom + 0.01f)
             {
                 list.Add(Section(item, pageNo, y, h));
@@ -309,6 +571,16 @@ internal static class HemosheetDesignerEngine
         else if (w is not null && spec.Owns(w))
         {
             spec.ComposeSection(c, w, vm);
+        }
+        else if (IsGroupElement(item.Element) || IsFillTable(spec, item))
+        {
+            // qe11: groups and element-based dialysis tables.
+            var target = c;
+            if (item.Element.ManualWidth && item.Element.Box.WMm > 0)
+                target = target.AlignLeft().Width(item.Element.Box.WMm, Unit.Millimetre);
+            var h = IsFillTable(spec, item) ? item.EstimateMm : HeightOf(item);
+            target.Height(Math.Max(1f, h), Unit.Millimetre)
+                .Element(x => ComposeElement(spec, x, item, vm, package, dialysisRows, designerVm, context, h));
         }
         else
         {
