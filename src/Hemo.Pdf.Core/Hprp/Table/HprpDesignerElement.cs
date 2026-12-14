@@ -31,6 +31,10 @@ public sealed class HprpTableBinding
     /// <summary><see cref="HprpTableBindingContexts"/></summary>
     [JsonPropertyName("context")]
     public string Context { get; init; } = HprpTableBindingContexts.Entry;
+
+    /// <summary>qe11 Phase 2: optional display format for the cell, e.g. <c>time:HH:mm</c> — see <see cref="HprpBindFormat"/>.</summary>
+    [JsonPropertyName("format")]
+    public string? Format { get; init; }
 }
 
 /// <summary>

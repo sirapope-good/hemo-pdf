@@ -273,6 +273,167 @@ public static class ConfigurableTableComposer
         });
     }
 
+    /// <summary>qe11 Phase 2: column widths in mm from <c>chrome.columnWidthsMm</c>, or null (use weights).</summary>
+    private static float?[]? ResolveMmWidths(HprpChrome? chrome, int count)
+    {
+        var list = chrome?.ColumnWidthsMm;
+        if (list is null || list.Count != count || count == 0)
+            return null;
+        var result = new float?[count];
+        var sum = 0f;
+        var stars = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var t = (list[i] ?? "").Trim();
+            if (t == "*")
+            {
+                stars++;
+                result[i] = null;
+                continue;
+            }
+
+            if (!float.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var mm) || mm <= 0)
+                return null;
+            result[i] = mm;
+            sum += mm;
+        }
+
+        return sum > 0 && stars <= 1 ? result : null;
+    }
+
+    private static IContainer WidthCell(RowDescriptor row, HprpTableColumnDef col, float?[]? mm, int index)
+    {
+        if (mm is null)
+            return row.RelativeItem(Math.Max(0.1f, col.Weight));
+        return mm[index] is { } w ? row.ConstantItem(w, Mm) : row.RelativeItem();
+    }
+
+    private static bool IsDialysisUnitsHeader(HprpChrome? chrome) =>
+        string.Equals(chrome?.HeaderStyle?.Trim(), "dialysis-units", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// qe11 Phase 2: ThaiUR dialysis header — title over unit per column; HDF groups ("Substitute (L/hr)")
+    /// span consecutive columns with <c>headerGroup</c> and print a sub-header row. Mirrors
+    /// ThaiUrHemosheetForm.DialysisTable.
+    /// </summary>
+    private static void ComposeDialysisUnitsHeader(
+        IContainer container,
+        HprpTableLayoutModel model,
+        float bw,
+        HprpChrome? chrome,
+        Geo g)
+    {
+        var cols = model.Preset.Columns;
+        var mm = ResolveMmWidths(chrome, cols.Count);
+        var fill = HeaderFill(chrome);
+        var h = chrome?.HeaderHeightMm is > 0 ? chrome.HeaderHeightMm.Value : model.HeaderHeightMm;
+        var hasGroups = cols.Any(c => !string.IsNullOrWhiteSpace(c.HeaderGroup));
+        var topH = hasGroups ? h * 0.55f : h;
+        var subH = h * 0.45f;
+
+        string Label(int i) => i < model.HeaderLabels.Count && !string.IsNullOrWhiteSpace(model.HeaderLabels[i])
+            ? model.HeaderLabels[i]
+            : cols[i].Title ?? cols[i].Id;
+
+        void Cell(IContainer c, string title, string? unit, float height)
+        {
+            c.Border(bw).Background(fill).Height(height, Mm).AlignCenter().AlignMiddle().Column(cc =>
+            {
+                cc.Item().AlignCenter().FitText(title, ThaiUrText.DialysisBold, g.Slot(height, 1, 0, bold: true), new RenderSite(g.Element, title, "header"));
+                if (!string.IsNullOrEmpty(unit))
+                    cc.Item().AlignCenter().Text(unit).Style(ThaiUrText.DialysisUnit);
+            });
+        }
+
+        IContainer Sized(IContainer c, int from, int to)
+        {
+            if (mm is null)
+                return c; // handled by caller
+            if (Enumerable.Range(from, to - from + 1).All(i => mm[i] is not null))
+                return c.Width(Enumerable.Range(from, to - from + 1).Sum(i => mm[i]!.Value), Mm);
+            return c;
+        }
+
+        container.Row(row =>
+        {
+            var i = 0;
+            while (i < cols.Count)
+            {
+                var group = cols[i].HeaderGroup?.Trim();
+                var j = i;
+                if (!string.IsNullOrEmpty(group))
+                {
+                    while (j + 1 < cols.Count && string.Equals(cols[j + 1].HeaderGroup?.Trim(), group, StringComparison.Ordinal))
+                        j++;
+                }
+
+                if (mm is null)
+                {
+                    var w = 0f;
+                    for (var k = i; k <= j; k++)
+                        w += Math.Max(0.1f, cols[k].Weight);
+                    var cell = row.RelativeItem(w);
+                    if (j == i)
+                    {
+                        var idx = i;
+                        cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
+                    }
+                    else
+                    {
+                        var from = i;
+                        var to = j;
+                        cell.Column(gc =>
+                        {
+                            gc.Item().Element(c => Cell(c, group!, null, topH));
+                            gc.Item().Row(sr =>
+                            {
+                                for (var k = from; k <= to; k++)
+                                {
+                                    var kk = k;
+                                    sr.RelativeItem(Math.Max(0.1f, cols[kk].Weight)).Border(bw).Background(fill)
+                                        .Height(subH, Mm).AlignCenter().AlignMiddle()
+                                        .Text(Label(kk)).Style(ThaiUrText.DialysisUnit);
+                                }
+                            });
+                        });
+                    }
+                }
+                else
+                {
+                    if (j == i)
+                    {
+                        var idx = i;
+                        var cell = mm[idx] is { } cw ? row.ConstantItem(cw, Mm) : row.RelativeItem();
+                        cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
+                    }
+                    else
+                    {
+                        var from = i;
+                        var to = j;
+                        var allFixed = Enumerable.Range(from, to - from + 1).All(k => mm[k] is not null);
+                        var cell = allFixed ? row.ConstantItem(Enumerable.Range(from, to - from + 1).Sum(k => mm[k]!.Value), Mm) : row.RelativeItem();
+                        cell.Column(gc =>
+                        {
+                            gc.Item().Element(c => Cell(c, group!, null, topH));
+                            gc.Item().Row(sr =>
+                            {
+                                for (var k = from; k <= to; k++)
+                                {
+                                    var kk = k;
+                                    var sc = mm[kk] is { } sw ? sr.ConstantItem(sw, Mm) : sr.RelativeItem();
+                                    sc.Border(bw).Background(fill).Height(subH, Mm).AlignCenter().AlignMiddle()
+                                        .Text(Label(kk)).Style(ThaiUrText.DialysisUnit);
+                                }
+                            });
+                        });
+                    }
+                }
+
+                i = j + 1;
+            }
+        });
+    }
+
     private static void ComposeFreedomHeader(
         IContainer container,
         HprpTableLayoutModel model,
@@ -280,6 +441,13 @@ public static class ConfigurableTableComposer
         HprpChrome? chrome,
         Geo g)
     {
+        if (IsDialysisUnitsHeader(chrome))
+        {
+            ComposeDialysisUnitsHeader(container, model, bw, chrome, g);
+            return;
+        }
+
+        var mm = ResolveMmWidths(chrome, model.Preset.Columns.Count);
         var fill = HeaderFill(chrome);
         var style = HeaderTextStyle(chrome);
         container.Row(row =>
@@ -290,7 +458,7 @@ public static class ConfigurableTableComposer
                 var label = idx >= 0 && idx < model.HeaderLabels.Count
                     ? model.HeaderLabels[idx]
                     : col.Title ?? col.Id;
-                row.RelativeItem(Math.Max(0.1f, col.Weight))
+                WidthCell(row, col, mm, idx)
                     .Border(bw)
                     .Background(fill)
                     .Height(model.HeaderHeightMm, Mm)
@@ -318,6 +486,7 @@ public static class ConfigurableTableComposer
         var sessions = boundModel is Clinical05ProgressNoteReportViewModel soapVm
             ? soapVm.Sessions
             : null;
+        var mm = ResolveMmWidths(chrome, preset.Columns.Count);
 
         container.Row(r =>
         {
@@ -333,7 +502,7 @@ public static class ConfigurableTableComposer
                     if (sessions is not null && row.SlotIndex >= 0 && row.SlotIndex < sessions.Count)
                         session = sessions[row.SlotIndex];
 
-                    r.RelativeItem(Math.Max(0.1f, col.Weight))
+                    WidthCell(r, col, mm, i)
                         .Element(c => Clinical05SoapTableSection.ComposeProgressCell(
                             c,
                             session,
@@ -343,11 +512,19 @@ public static class ConfigurableTableComposer
                     continue;
                 }
 
-                var box = r.RelativeItem(Math.Max(0.1f, col.Weight))
-                    .Border(bw)
+                var cellBox = WidthCell(r, col, mm, i);
+                // qe11: chrome.rowBorders = "vertical" — body cells keep only their side rules
+                // (ThaiUR medication rows have no horizontal rules between them).
+                cellBox = string.Equals(chrome?.RowBorders?.Trim(), "vertical", StringComparison.OrdinalIgnoreCase)
+                    ? cellBox.BorderLeft(bw).BorderRight(bw)
+                    : cellBox.Border(bw);
+                var box = cellBox
                     .ExtendVertical()
-                    .PaddingHorizontal(1.2f)
-                    .AlignTop();
+                    .PaddingHorizontal(1.2f);
+                // qe11: chrome.cellVAlign = "middle" centres body text (ThaiUR dialysis / nursing cells).
+                box = string.Equals(chrome?.CellVAlign?.Trim(), "middle", StringComparison.OrdinalIgnoreCase)
+                    ? box.AlignMiddle()
+                    : box.AlignTop();
                 if (col.Center)
                     box = box.AlignCenter();
                 box.FitText(

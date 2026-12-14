@@ -38,7 +38,9 @@ public static class HprpDesignerOmit
                 var kids = FilterForFlow(e.Children, data, boundModel);
                 if (kids.Count == 0)
                     continue;
-                if (kids.Count != e.Children.Count)
+                // qe11 Phase 2: a nested group deeper down may have dropped children (count of direct
+                // children unchanged) — keep the filtered copy whenever any child instance changed.
+                if (kids.Count != e.Children.Count || !kids.SequenceEqual(e.Children))
                     kept.Add(e.WithBoxAndChildren(e.Box, kids));
                 else
                     kept.Add(e);

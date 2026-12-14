@@ -22,9 +22,12 @@ public static class ConfigurableBoxTextComposer
         JsonElement? data)
     {
         var chrome = element.Chrome;
+        var thaiur = HprpChrome.IsThaiUrStyle(chrome);
         var bw = string.IsNullOrWhiteSpace(chrome?.Border)
             ? HemosheetThaiUrStyle.BorderWidth
-            : HprpChrome.ResolveBorderWidth(chrome);
+            : thaiur && chrome!.Border!.Trim().Equals("thin", StringComparison.OrdinalIgnoreCase)
+                ? HemosheetThaiUrStyle.BorderWidth
+                : HprpChrome.ResolveBorderWidth(chrome);
         var split = HprpChrome.ResolveSegmentBorderWidth(chrome);
         var fill = HprpChrome.FileHeaderFillOrNull(chrome)
             ?? ReportSectionHeaderChrome.Resolve(HemosheetThaiUrStyle.HeaderBackground);
@@ -33,8 +36,17 @@ public static class ConfigurableBoxTextComposer
             .Border(bw)
             .Background(fill)
             .Height(Math.Max(3f, element.Box.HMm), Mm);
+        // qe11 Phase 2: stacked "label\nvalue" items (ThaiUR fluid summary) use the C# cell padding (1 pt).
+        var stackedItems = element.Items is { Count: > 0 } its
+            && its.Any(it => (ResolveItemValue(it.Bind, it.Text, data, it.Format) ?? "").IndexOf('\n') >= 0);
+        // qe11: centred ThaiUR box-text (section header bars, logo text) has no horizontal padding in C#
+        // (HeaderBar is AlignCenter in the bordered cell); asymmetric padding moved the text ~0.85 pt right.
         if (split <= 0)
-            box = box.PaddingHorizontal(2f);
+            box = stackedItems ? box.PaddingHorizontal(1f)
+                : thaiur && !string.Equals((element.Align ?? "center").Trim(), "center", StringComparison.OrdinalIgnoreCase)
+                    ? box.PaddingLeft(1f, Mm).PaddingRight(0.5f, Mm)
+                : thaiur ? box
+                : box.PaddingHorizontal(2f);
         box = box.AlignMiddle();
 
         var style = ThaiUrText.Bold;
@@ -141,12 +153,19 @@ public static class ConfigurableBoxTextComposer
         {
             cell.Column(col =>
             {
+                var lineIndex = 0;
                 foreach (var line in primary!.Split('\n'))
                 {
                     var text = line.Trim();
                     if (text.Length == 0)
                         continue;
-                    col.Item().AlignCenter().Text(text).Style(valueStyle);
+                    // qe11 Phase 2: ThaiUR fluid summary — bold label line, regular value line, one line each.
+                    var lineStyle = lineIndex++ == 0 ? valueStyle : labelStyle;
+                    col.Item().AlignCenter().Text(t =>
+                    {
+                        t.ClampLines(1, "\u2026");
+                        t.Span(text).Style(lineStyle);
+                    });
                 }
             });
             return;

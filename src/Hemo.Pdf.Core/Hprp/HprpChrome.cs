@@ -125,6 +125,97 @@ public sealed class HprpChrome
     [JsonPropertyName("flowParagraphs")]
     public bool? FlowParagraphs { get; init; }
 
+    /// <summary>
+    /// qe11 Phase 2: <c>thaiur</c> draws box-text / field-row with the dense ThaiUR form metrics
+    /// (0.4 pt borders, 1 mm left padding, regular-weight values, 7.5 pt, SVG checkboxes like the C# form).
+    /// </summary>
+    [JsonPropertyName("style")]
+    public string? Style { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: config-table column widths in mm (same order as the preset columns). When the list
+    /// matches the column count and sums to more than 0, columns are sized in mm; the last entry may be
+    /// <c>"*"</c> to take the remaining width. Overrides the preset weights.
+    /// </summary>
+    [JsonPropertyName("columnWidthsMm")]
+    public IReadOnlyList<string>? ColumnWidthsMm { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: config-table header layout. <c>units</c> prints each column title with its
+    /// <c>unit</c> underneath (ThaiUR dialysis header).
+    /// </summary>
+    [JsonPropertyName("headerStyle")]
+    public string? HeaderStyle { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: config-table — freedom row count follows the length of the bound array at this path
+    /// (min 1), and the table box grows with it (ThaiUR nursing plan / medication lines).
+    /// </summary>
+    [JsonPropertyName("rowsFromBind")]
+    public string? RowsFromBind { get; init; }
+
+    /// <summary>qe11: default left indent (pt) for the segments of a field-row; a segment's own padLeftPt wins.</summary>
+    [JsonPropertyName("padLeftPt")]
+    public float? PadLeftPt { get; init; }
+
+    /// <summary>
+    /// qe11: count text lines against the full box height instead of the height minus the borders
+    /// (ThaiUR nurse-note rows: two wrapped lines draw inside a 5.5 mm row like the C# MinHeight row).
+    /// </summary>
+    [JsonPropertyName("fitFullHeight")]
+    public bool? FitFullHeight { get; init; }
+
+    /// <summary>
+    /// qe11: bind of the text whose C# wrap estimate (ceil(chars / 56), max 4 lines) reserves
+    /// (lines - 1) × 3.4 mm in the balance-columns spacers, like ThaiUR NurseNotesFloorHeightMm.
+    /// </summary>
+    [JsonPropertyName("wrapReserveBind")]
+    public string? WrapReserveBind { get; init; }
+
+    /// <summary>qe11: "column" marks a footer column whose <c>spacer</c> child absorbs the height gap to its balance sibling.</summary>
+    [JsonPropertyName("balance")]
+    public string? Balance { get; init; }
+
+    /// <summary>qe11: this child is the spacer of its balance column.</summary>
+    [JsonPropertyName("spacer")]
+    public bool? Spacer { get; init; }
+
+    /// <summary>qe11: vertical alignment of config-table body cells: "middle" centres the text (ThaiUR tables); default top.</summary>
+    [JsonPropertyName("cellVAlign")]
+    public string? CellVAlign { get; init; }
+
+    /// <summary>
+    /// qe11: right inset (pt) of a field-row's segments (ThaiUR header meta / Date cells use
+    /// PaddingHorizontal(1.5), so the right-hand Age / HD NO. columns sit 1.5 pt in from the cell edge).
+    /// </summary>
+    [JsonPropertyName("padRightPt")]
+    public float? PadRightPt { get; init; }
+
+    /// <summary>
+    /// qe11: vertical alignment of a field-row's text: "middle" (default) or "baseline" — baseline puts the
+    /// text where a QuestPDF table cell with AlignMiddle does (ThaiUR BP / PR / BT vital rows).
+    /// </summary>
+    [JsonPropertyName("textVAlign")]
+    public string? TextVAlign { get; init; }
+
+    /// <summary>qe11: budget-only slack (mm) reserved above the fill dialysis table, like the C# top-band slack.</summary>
+    /// <summary>
+    /// qe11: field-row — draw a bottom rule ("thin" / "medium") under the row without a full box border
+    /// (ThaiUR draws one under the Pain score row). Unset / "none" draws nothing.
+    /// </summary>
+    [JsonPropertyName("borderBottom")]
+    public string? BorderBottom { get; init; }
+
+    /// <summary>
+    /// qe11: config-table — "vertical" draws only the left/right rules of body cells (no horizontal rules
+    /// between rows), as the ThaiUR medication table does. Unset keeps full cell borders.
+    /// </summary>
+    [JsonPropertyName("rowBorders")]
+    public string? RowBorders { get; init; }
+
+    [JsonPropertyName("budgetSlackMm")]
+    public float? BudgetSlackMm { get; init; }
+
     public HprpChrome()
     {
     }
@@ -151,7 +242,25 @@ public sealed class HprpChrome
         RowCount = o.RowCount;
         VAlign = o.VAlign;
         FlowParagraphs = o.FlowParagraphs;
+        Style = o.Style;
+        ColumnWidthsMm = o.ColumnWidthsMm;
+        HeaderStyle = o.HeaderStyle;
+        RowsFromBind = o.RowsFromBind;
+        PadLeftPt = o.PadLeftPt;
+        FitFullHeight = o.FitFullHeight;
+        WrapReserveBind = o.WrapReserveBind;
+        Balance = o.Balance;
+        Spacer = o.Spacer;
+        BudgetSlackMm = o.BudgetSlackMm;
+        BorderBottom = o.BorderBottom;
+        RowBorders = o.RowBorders;
+        CellVAlign = o.CellVAlign;
+        TextVAlign = o.TextVAlign;
+        PadRightPt = o.PadRightPt;
     }
+
+    public static bool IsThaiUrStyle(HprpChrome? chrome) =>
+        string.Equals(chrome?.Style?.Trim(), "thaiur", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Copy with a new narrative paragraph window (every other field kept).</summary>
     public HprpChrome WithParagraphWindow(int? paragraphFrom, int? paragraphCount) =>
@@ -299,6 +408,20 @@ public sealed class HprpChrome
             && segmentBorder is not ("none" or "thin" or "medium"))
         {
             errors.Add($"{path}.segmentBorder must be none, thin, or medium.");
+        }
+
+        var borderBottom = chrome.BorderBottom?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(borderBottom)
+            && borderBottom is not ("none" or "thin" or "medium"))
+        {
+            errors.Add($"{path}.borderBottom must be none, thin, or medium.");
+        }
+
+        var rowBorders = chrome.RowBorders?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(rowBorders)
+            && rowBorders is not ("all" or "vertical"))
+        {
+            errors.Add($"{path}.rowBorders must be all or vertical.");
         }
 
         if (chrome.FontSize is <= 0 or >= 48)
@@ -521,7 +644,22 @@ public sealed class HprpChrome
             ParagraphCount = overlay.ParagraphCount ?? bas.ParagraphCount,
             RowFrom = overlay.RowFrom ?? bas.RowFrom,
             RowCount = overlay.RowCount ?? bas.RowCount,
-            VAlign = overlay.VAlign ?? bas.VAlign,
+            FlowParagraphs = overlay.FlowParagraphs ?? bas.FlowParagraphs,
+            Style = overlay.Style ?? bas.Style,
+            ColumnWidthsMm = overlay.ColumnWidthsMm ?? bas.ColumnWidthsMm,
+            HeaderStyle = overlay.HeaderStyle ?? bas.HeaderStyle,
+            RowsFromBind = overlay.RowsFromBind ?? bas.RowsFromBind,
+            PadLeftPt = overlay.PadLeftPt ?? bas.PadLeftPt,
+            FitFullHeight = overlay.FitFullHeight ?? bas.FitFullHeight,
+            WrapReserveBind = overlay.WrapReserveBind ?? bas.WrapReserveBind,
+            Balance = overlay.Balance ?? bas.Balance,
+            Spacer = overlay.Spacer ?? bas.Spacer,
+            BudgetSlackMm = overlay.BudgetSlackMm ?? bas.BudgetSlackMm,
+            BorderBottom = overlay.BorderBottom ?? bas.BorderBottom,
+            RowBorders = overlay.RowBorders ?? bas.RowBorders,
+            CellVAlign = overlay.CellVAlign ?? bas.CellVAlign,
+            TextVAlign = overlay.TextVAlign ?? bas.TextVAlign,
+            PadRightPt = overlay.PadRightPt ?? bas.PadRightPt,
         };
     }
 

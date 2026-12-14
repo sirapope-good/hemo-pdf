@@ -62,7 +62,13 @@ public static class HprpTableLayoutEngine
             HprpTableRowModes.Matrix => Math.Max(1, matrixRows),
             _ => Math.Max(1, preset.SlotsPerGroup),
         };
-        var slotHeight = BudgetSlotHeight(boxHeightMm, rowMode, preset.GroupCount, slots, freedomRows, matrixRows);
+        // qe11 Phase 2: a dialysis-units header has its own height (title + unit, HDF group row).
+        var dialysisHeader = rowMode == HprpTableRowModes.Freedom
+            && string.Equals(preset.Chrome?.HeaderStyle?.Trim(), "dialysis-units", StringComparison.OrdinalIgnoreCase)
+            && preset.Chrome?.HeaderHeightMm is > 0;
+        var slotHeight = dialysisHeader
+            ? Math.Max((Math.Max(0f, boxHeightMm - preset.Chrome!.HeaderHeightMm!.Value)) / Math.Max(1, freedomRows), MinSlotHeightMm)
+            : BudgetSlotHeight(boxHeightMm, rowMode, preset.GroupCount, slots, freedomRows, matrixRows);
         var blockHeight = slotHeight * (rowMode switch
         {
             HprpTableRowModes.Freedom => freedomRows,
@@ -82,7 +88,7 @@ public static class HprpTableLayoutEngine
         return new HprpTableLayoutModel
         {
             Preset = preset,
-            HeaderHeightMm = HeaderBarHeightMm,
+            HeaderHeightMm = dialysisHeader ? preset.Chrome!.HeaderHeightMm!.Value : HeaderBarHeightMm,
             SlotHeightMm = slotHeight,
             BlockHeightMm = blockHeight,
             HeaderLabels = headerLabels,
@@ -468,7 +474,8 @@ public static class HprpTableLayoutEngine
             if (!string.Equals(b.Context, context, StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            return HprpJsonPath.ReadAt(root, b.Path, groupIndex, slotIndex, groupIndex);
+            var raw = HprpJsonPath.ReadAt(root, b.Path, groupIndex, slotIndex, groupIndex);
+            return string.IsNullOrWhiteSpace(b.Format) ? raw : HprpBindFormat.Apply(raw, b.Format);
         }
 
         return null;

@@ -102,10 +102,26 @@
   function pad(n, w) { return String(n).padStart(w, "0"); }
 
   /** Same spec as C#: "date:ce" | "date:be" | "date:ce-en" [":" pattern]; unknown → value unchanged. */
+  // qe11 Phase 2: "time" / "time:HH:mm" — clock time as written (no zone conversion), same as HprpBindFormat.
+  function applyTimeFormat(text, spec) {
+    const pattern = (spec.length > 5 ? spec.slice(5).trim() : "") || "HH:mm";
+    const m = /(?:^|T|\s)(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/.exec(text);
+    if (!m) return null;
+    const h = parseInt(m[1], 10);
+    const mi = parseInt(m[2], 10);
+    if (h > 23 || mi > 59) return null;
+    return pattern.replace(/HH|H|mm/g, (t) => (t === "HH" ? pad(h, 2) : t === "H" ? String(h) : pad(mi, 2)));
+  }
+
   function applyBindFormat(value, format) {
     if (value == null || String(value).trim() === "" || !format) return value;
     const spec = String(format).trim();
-    if (spec.toLowerCase().indexOf("date:") !== 0) return value;
+    const lower = spec.toLowerCase();
+    if (lower === "time" || lower.indexOf("time:") === 0) {
+      const t = applyTimeFormat(String(value).trim(), spec);
+      return t == null ? value : t;
+    }
+    if (lower.indexOf("date:") !== 0) return value;
     const rest = spec.slice(5);
     const c = rest.indexOf(":");
     const era = (c < 0 ? rest : rest.slice(0, c)).trim().toLowerCase();

@@ -143,8 +143,12 @@ public class Clinical03DesignerVariantTests
         Assert.True(planKept.DialysisRows <= planOmitted.DialysisRows);
     }
 
+    /// <summary>
+    /// qe11: the thaiur-designer seed is the ThaiUR form rebuilt as designer elements (no dense
+    /// <c>hemosheet-thaiur.*</c> widgets), so Goody can edit inside each block in Studio.
+    /// </summary>
     [Fact]
-    public void ThaiUrVariant_IsDesigner_ValidatesAndUsesThaiUrWidgets()
+    public void ThaiUrVariant_IsDesigner_ValidatesAndUsesElementLayout()
     {
         var package = LoadVariant("thaiur-designer");
         Assert.True(HprpLayoutModes.IsDesigner(package.Manifest));
@@ -154,8 +158,21 @@ public class Clinical03DesignerVariantTests
         var validation = HprpValidator.Validate(package);
         Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
         Assert.Equal(
-            HprpWidgetIds.HemosheetThaiUrFormWidgets,
-            package.Layout.Elements.Select(e => e.Widget ?? "").ToList());
+            new[]
+            {
+                "el-hdr-logo", "el-hdr-title", "el-hdr-meta", "el-hdr-diag", "el-top-left", "el-top-right", "el-nursing",
+                "el-dialysis-hd", "el-dialysis-hdf", "el-fluid-hd-wrap", "el-fluid-hdf-wrap", "el-foot-left", "el-foot-right",
+            },
+            package.Layout.Elements.Select(e => e.Id ?? "").ToArray());
+        Assert.DoesNotContain(package.Layout.Elements, e =>
+            string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase));
+        // Beside rows: header logo | title | meta, top band left | right, footer left | right.
+        Assert.Equal(
+            new[] { "el-hdr-title", "el-hdr-meta", "el-top-right", "el-foot-right" },
+            package.Layout.Elements
+                .Where(e => string.Equals(e.Place, "beside", StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Id)
+                .ToArray());
         Assert.Empty(HprpReferenceValidator.Validate(package).Errors);
         Assert.Empty(HprpReferenceValidator.Validate(LoadVariant()).Errors);
     }
@@ -168,7 +185,11 @@ public class Clinical03DesignerVariantTests
         var (vm, data) = LoadFixture(fixture);
         var plan = ThaiUrHemosheetForm.PlanDesigner(LoadVariant("thaiur-designer"), vm, data);
         Assert.Equal(ThaiUrHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
-        Assert.Equal(5, plan.Content.Count);
+        // 13 top-level elements; omitWhenEmpty drops the HD or the HDF dialysis table + fluid row.
+        Assert.Equal(11, plan.Content.Count);
+        var hdf = HemosheetDialysisColumns.ShowHdf(vm);
+        Assert.Contains(plan.Content, i => i.Element.Id == (hdf ? "el-dialysis-hdf" : "el-dialysis-hd"));
+        Assert.DoesNotContain(plan.Content, i => i.Element.Id == (hdf ? "el-dialysis-hd" : "el-dialysis-hdf"));
     }
 
     [Fact]
@@ -177,13 +198,38 @@ public class Clinical03DesignerVariantTests
         var package = LoadVariant("thaiur-designer");
         var (vm, data) = LoadFixture("thaiur");
         var sections = HemosheetDesignerMeasure.Measure(package, vm, data)!;
-        Assert.Equal(5, sections.Count);
+        Assert.Equal(11, sections.Count);
         Assert.All(sections, s => Assert.Equal(1, s.Page));
-        foreach (var s in sections)
+        // Fixed-height element blocks keep their layout height (no budget slack in the measure).
+        // Data-driven blocks are excluded: nursing / medication rows follow chrome.rowsFromBind and the
+        // dialysis table follows the C# row budget, so their heights depend on the data.
+        var dataDriven = new HashSet<string> { "el-nursing", "el-dialysis-hd", "el-dialysis-hdf", "el-foot-left", "el-foot-right" };
+        foreach (var s in sections.Where(s => !dataDriven.Contains(s.Id)))
         {
-            var box = package.Layout.Elements.Single(e => e.Id == s.Id).Box.HMm;
+            // A beside row is measured at the row height (max of its elements), e.g. el-top-right
+            // reports the 92.4 mm of el-top-left.
+            var box = RowHeight(package.Layout.Elements, s.Id);
             Assert.True(Math.Abs(box - s.HMm) <= 0.5f, $"{s.Id}: layout {box} vs measured {s.HMm}");
         }
+
+        // Beside elements share the row's y; the footer columns end on the same bottom edge.
+        Assert.Equal(sections.Single(s => s.Id == "el-hdr-logo").YMm, sections.Single(s => s.Id == "el-hdr-meta").YMm, 1);
+        var fl = sections.Single(s => s.Id == "el-foot-left");
+        var fr = sections.Single(s => s.Id == "el-foot-right");
+        Assert.Equal(fl.YMm, fr.YMm, 1);
+        Assert.Equal(fl.YMm + fl.HMm, fr.YMm + fr.HMm, 1);
+    }
+
+    private static float RowHeight(IReadOnlyList<HprpDesignerElement> elements, string id)
+    {
+        var at = elements.ToList().FindIndex(e => e.Id == id);
+        var start = at;
+        while (start > 0 && string.Equals(elements[start].Place, "beside", StringComparison.OrdinalIgnoreCase))
+            start--;
+        var end = start + 1;
+        while (end < elements.Count && string.Equals(elements[end].Place, "beside", StringComparison.OrdinalIgnoreCase))
+            end++;
+        return elements.Skip(start).Take(end - start).Max(e => e.Box.HMm);
     }
 
     [Fact]

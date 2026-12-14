@@ -68,6 +68,97 @@ public sealed class HprpFieldRowSegment
     /// <summary>Max options per line when <see cref="Wrap"/> is true (default 4).</summary>
     [JsonPropertyName("optionsPerLine")]
     public int? OptionsPerLine { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: fixed segment width in mm (ThaiUR label / value columns). Segments without it share
+    /// the remaining width by <see cref="Flex"/>.
+    /// </summary>
+    [JsonPropertyName("widthMm")]
+    public float? WidthMm { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: text segment — print the bound value in regular weight (ThaiUR values), not bold.
+    /// </summary>
+    [JsonPropertyName("regular")]
+    public bool? Regular { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: thaiur options — draw the checkbox before the option label
+    /// (ThaiUR footer check lists, <c>CheckLine</c>) instead of letter-then-checkbox (Y/N cells).
+    /// </summary>
+    [JsonPropertyName("checkboxFirst")]
+    public bool? CheckboxFirst { get; init; }
+
+    /// <summary>
+    /// qe11: left indent of this segment's content in points (ThaiUR: 1 pt on form rows, 1.5 pt in the
+    /// header meta / Date cells). Unset = the row default (chrome.padLeftPt, else 0 for thaiur style).
+    /// </summary>
+    [JsonPropertyName("padLeftPt")]
+    public float? PadLeftPt { get; init; }
+
+    /// <summary>qe11: right inset (pt) inside this segment's cell; shrinks the text slot (used for clamp width).</summary>
+    [JsonPropertyName("padRightPt")]
+    public float? PadRightPt { get; init; }
+
+    /// <summary>qe11: font size (pt) of this segment's text, e.g. ThaiUR vital units at 5.5 pt. Unset = row font size.</summary>
+    [JsonPropertyName("fontSize")]
+    public float? FontSize { get; init; }
+
+    /// <summary>
+    /// qe11: checkboxFirst options — checkbox size in pt (default 6.5, ThaiUR footer CheckLine; the
+    /// prescription checkboxes are the 8 pt default).
+    /// </summary>
+    [JsonPropertyName("checkboxSizePt")]
+    public float? CheckboxSizePt { get; init; }
+
+    /// <summary>qe11: checkboxFirst options — gap in pt between the checkbox and its label (default 2).</summary>
+    [JsonPropertyName("checkboxGapPt")]
+    public float? CheckboxGapPt { get; init; }
+
+    /// <summary>qe11: checkboxFirst options — width in mm reserved for the option label (ThaiUR "HD" is 12 mm).</summary>
+    [JsonPropertyName("optionLabelWidthMm")]
+    public float? OptionLabelWidthMm { get; init; }
+
+    /// <summary>qe11: options — gap in pt before each option after the first (default 1.5 mm).</summary>
+    [JsonPropertyName("optionGapPt")]
+    public float? OptionGapPt { get; init; }
+
+    /// <summary>qe11: options — gap in pt between an option label and the next option's checkbox (overrides optionGapPt).</summary>
+    [JsonPropertyName("optionTrailGapPt")]
+    public float? OptionTrailGapPt { get; init; }
+
+    /// <summary>
+    /// qe11: options — draw the label first and push the checkbox to the right edge of the segment
+    /// (ThaiUR AVF/AVG post checks).
+    /// </summary>
+    [JsonPropertyName("checkboxEnd")]
+    public bool? CheckboxEnd { get; init; }
+
+    /// <summary>
+    /// qe11: bold text for this segment. Unset keeps the default (ThaiUR: labels are regular except where the
+    /// C# form bolds them — header meta / Diagnosis labels, footer strip labels).
+    /// </summary>
+    [JsonPropertyName("bold")]
+    public bool? Bold { get; init; }
+
+    /// <summary>
+    /// qe11: draw a vertical rule on the left edge of this segment (full row height), e.g. between the
+    /// Diagnosis / Drug Allergy / Date / HD NO. cells of the ThaiUR header row. Does not move the text.
+    /// </summary>
+    [JsonPropertyName("dividerBefore")]
+    public bool? DividerBefore { get; init; }
+
+    /// <summary>
+    /// qe11: text — lay the label out as its own auto-width item and the value in the remaining width
+    /// (QuestPDF Row AutoItem + RelativeItem, as the ThaiUR Post Vital cells do). A trailing space after the
+    /// label then takes no width, unlike "label value" in one text run. Unset keeps the single text run.
+    /// </summary>
+    [JsonPropertyName("labelAuto")]
+    public bool? LabelAuto { get; init; }
+
+    /// <summary>qe11: text printed when the bound value is empty, e.g. "-" (ThaiUR Diagnosis / Drug Allergy).</summary>
+    [JsonPropertyName("emptyText")]
+    public string? EmptyText { get; init; }
 }
 
 public static class HprpFieldRowSegmentKinds

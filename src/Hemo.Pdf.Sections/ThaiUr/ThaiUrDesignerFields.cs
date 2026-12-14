@@ -131,7 +131,18 @@ public static class ThaiUrDesignerFields
             ["extraFluid"] = ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm)),
             ["totalUf"] = ThaiUrData.Ml(fluidTotalUf),
             ["netFluidBalance"] = ThaiUrData.Ml(net),
+            // qe11 Phase 2: HDF fluid summary "Total Sub." (legacy Max(SAV) in L).
+            ["totalSub"] = HemosheetDialysisColumns.TotalSubstituteText(vm),
         };
+        // qe11 Phase 2: "label\nvalue" boxes for the fluid summary row under the dialysis table
+        // (box-text items stack newline-separated bind values).
+        fluid["boxNss"] = "NSS\n" + ThaiUrData.Ml(ThaiUrData.NssMl(vm));
+        fluid["boxGlucose"] = "50% Glucose\n-";
+        fluid["boxExtra"] = "Extra-fluid\n" + ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm));
+        fluid["boxSub"] = "Total Sub.\n" + HemosheetDialysisColumns.TotalSubstituteText(vm);
+        fluid["boxReplacement"] = "Total fluid replacment\n-";
+        fluid["boxTotalUf"] = "Total UF\n" + ThaiUrData.Ml(fluidTotalUf);
+        fluid["boxNet"] = "Net fluid balance\n" + ThaiUrData.Ml(net);
 
         var symptoms = new JsonArray();
         foreach (var (key, label, keys) in SymptomRows)
@@ -153,6 +164,8 @@ public static class ThaiUrDesignerFields
         var mode = pr.Mode ?? "";
         var prescription = new JsonObject
         {
+            // qe11 Phase 2: deliberate "nothing selected" bind for unchecked option cells.
+            ["__none"] = "",
             ["machine"] = vm.Bed,
             ["dialyzer"] = pr.Dialyzer,
             ["surfaceArea"] = pr.DialyzerSurfaceArea is not null ? $"{ThaiUrData.Num(pr.DialyzerSurfaceArea)} m\u00B2" : "-",
@@ -221,6 +234,8 @@ public static class ThaiUrDesignerFields
                 ["urine"] = YesNoRow("urine", "Urine", urine, ThaiUrData.PreOrOtherText(vm, "urine")),
                 ["pain"] = YesNoRow("pain", "Pain score", pain, ThaiUrData.PreOrOtherText(vm, "pain")),
             },
+            // qe11 Phase 2: deliberate blanks in element layouts (empty text is rejected by validation).
+            ["__blank"] = "",
             ["symptoms"] = symptoms,
             ["weights"] = weights,
             ["vascular"] = vascular,
@@ -234,11 +249,152 @@ public static class ThaiUrDesignerFields
                 ["nursing"] = Checks(vm, NursingItems),
                 ["health"] = Checks(vm, HealthItems),
             },
+            ["dialysis"] = BuildDialysis(vm),
             ["nursingPlan"] = nursingPlan,
             ["medicines"] = medicines,
+            ["footer"] = BuildFooter(vm),
             ["allergies"] = Seg(ThaiUrData.Allergies(vm)),
             ["date"] = ThaiUrData.Date(vm.CycleStartTime),
         };
+    }
+
+    /// <summary>
+    /// qe11 Phase 2: footer band values for element layouts — post vitals, AVF/AVG post checks,
+    /// signatures, labs, medicines (padded to the printed line count) and nurse-note slots.
+    /// Mirrors ThaiUrHemosheetFooter.
+    /// </summary>
+    private static JsonObject BuildFooter(HemosheetReportViewModel vm)
+    {
+        var p = vm.PostVital;
+        string Post(params string[] keys)
+        {
+            var st = ThaiUrData.PostState(vm, keys);
+            return st == true ? "Yes" : "No";
+        }
+
+        var doctor = vm.DoctorName ?? vm.Patient.DoctorName;
+        var meds = new JsonArray();
+        var lines = Math.Max(vm.LayoutContext.ReportSettings.FixedLines.Medicine, vm.MedicineRecords.Count);
+        if (lines <= 0) lines = 2;
+        for (var i = 0; i < lines; i++)
+        {
+            var m = i < vm.MedicineRecords.Count ? vm.MedicineRecords[i] : null;
+            meds.Add(new JsonObject
+            {
+                ["name"] = m is null ? "" : $"{m.MedicineName} {ThaiUrData.Num(m.Quantity)} {m.Route}".Trim(),
+                ["time"] = ThaiUrData.Time(m?.Timestamp),
+            });
+        }
+
+        var notes = new JsonArray();
+        var records = vm.NurseRecords;
+        var slots = Math.Clamp(Math.Max(2, records.Count), 2, 4);
+        for (var i = 0; i < slots; i++)
+        {
+            var label = i == 0 ? "Pre HD" : i == slots - 1 ? "Post HD" : "";
+            string? content = i < records.Count ? records[i].Content : null;
+            if (i == slots - 1 && records.Count < 2)
+                content ??= vm.DoctorRecords.FirstOrDefault()?.Content;
+            var body = string.IsNullOrWhiteSpace(content) ? "" : content.Trim();
+            if (!string.IsNullOrEmpty(label) && body.StartsWith(label, StringComparison.OrdinalIgnoreCase))
+                body = body[label.Length..].TrimStart(' ', '-', ':');
+            var display = string.IsNullOrEmpty(body)
+                ? (string.IsNullOrEmpty(label) ? "-" : label)
+                : string.IsNullOrEmpty(label) ? body : $"{label} {body}";
+            var author = i < records.Count ? records[i].CreatorName : null;
+            var sigKey = i == 0 ? "pre_hd" : i == slots - 1 ? "post_hd" : null;
+            string? slotSig = null;
+            if (sigKey is not null)
+            {
+                foreach (var pair in vm.SignatureNames)
+                    if (string.Equals(pair.Key, sigKey, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(pair.Value))
+                        slotSig = pair.Value.Trim();
+            }
+
+            var signer = !string.IsNullOrWhiteSpace(author) ? author : slotSig ?? "";
+            notes.Add(new JsonObject { ["text"] = display, ["signer"] = signer ?? "" });
+        }
+
+        static string OrDash(string? v) => string.IsNullOrWhiteSpace(v) ? "-" : v!;
+
+        return new JsonObject
+        {
+            ["postBp"] = ThaiUrData.Bp(p?.Bps, p?.Bpd),
+            ["postPr"] = ThaiUrData.Num(p?.Hr),
+            ["postRr"] = ThaiUrData.Num(p?.Rr),
+            ["postBt"] = $"{ThaiUrData.Num(p?.Temp)} \u00B0C",
+            ["postSat"] = $"{ThaiUrData.Num(p?.SpO2)} %",
+            ["thrill"] = Post("thrill", "vas:av:thrill", "post:thrill"),
+            ["bruit"] = Post("bruit", "vas:av:bruit", "post:bruit"),
+            ["hematoma"] = Post("hematoma", "hema", "vas:hematoma"),
+            ["stopBleeding"] = Post("sb", "stop bleeding", "stopbleeding", "vas:sb"),
+            ["nephrologist"] = OrDash(doctor),
+            ["dialysisNurse"] = OrDash(vm.NursesInShiftNonPn),
+            ["dialysisNa"] = OrDash(vm.NursesInShift),
+            ["hct"] = $"Hct: {vm.Labs.Hct ?? "-"}",
+            ["hb"] = $"Hb: {vm.Labs.Hb ?? "-"}",
+            ["medicines"] = meds,
+            ["notes"] = notes,
+            ["noteCount"] = slots,
+            // qe11 Phase 2: element layouts carry note rows 3 / 4 with omitWhenEmpty on these flags.
+            ["note3"] = slots >= 3,
+            ["note4"] = slots >= 4,
+        };
+    }
+
+    /// <summary>
+    /// qe11 Phase 2: dialysis monitoring rows formatted like the C# table (HH:mm, BP "sys/dia", UFR /
+    /// Total UF in ml, "-" blank), with HD and HDF (Substitute columns) projections.
+    /// </summary>
+    private static JsonObject BuildDialysis(HemosheetReportViewModel vm)
+    {
+        var showHdf = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.ShowHdf(vm);
+        var rows = new JsonArray();
+        var hd = new JsonArray();
+        var hdf = new JsonArray();
+        foreach (var rec in vm.DialysisRecords)
+        {
+            var hdVals = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.CellValues(rec, false);
+            var hdfVals = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.CellValues(rec, true);
+            rows.Add(new JsonObject
+            {
+                ["time"] = hdVals[0],
+                ["bp"] = hdVals[1],
+                ["map"] = hdVals[2],
+                ["pulse"] = hdVals[3],
+                ["ebfr"] = hdVals[4],
+                ["ap"] = hdVals[5],
+                ["vp"] = hdVals[6],
+                ["subTotal"] = hdfVals[7],
+                ["subRate"] = hdfVals[8],
+                ["tmp"] = hdVals[7],
+                ["cond"] = hdVals[8],
+                ["ufr"] = hdVals[9],
+                ["totalUf"] = hdVals[10],
+                ["note"] = rec.Note ?? "",
+                ["timestamp"] = rec.Timestamp?.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+            });
+            hd.Add(ObjOf(hdVals, rec.Note));
+            hdf.Add(ObjOf(hdfVals, rec.Note));
+        }
+
+        return new JsonObject
+        {
+            ["showHdf"] = showHdf,
+            ["showHd"] = !showHdf,
+            ["rows"] = rows,
+            ["hdRows"] = hd,
+            ["hdfRows"] = hdf,
+        };
+
+        static JsonObject ObjOf(string[] vals, string? note)
+        {
+            var o = new JsonObject();
+            for (var i = 0; i < vals.Length; i++)
+                o[$"c{i}"] = vals[i];
+            o[$"c{vals.Length}"] = note ?? "";
+            return o;
+        }
     }
 
     private static JsonObject YesNoRow(string key, string label, bool? state, string? text = null)

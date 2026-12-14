@@ -270,15 +270,16 @@ public static class HprpValidator
         List<string> errors,
         int depth)
     {
-        if (depth > 0)
+        if (depth > 2)
         {
-            errors.Add($"{path}: nested group is not supported (one column stack level only).");
+            errors.Add($"{path}: nested group is not supported (max three group levels).");
             return;
         }
 
         var dir = (el.Direction ?? Hprp.Table.HprpDesignerGroupLimits.DirectionColumn).Trim().ToLowerInvariant();
-        if (dir != Hprp.Table.HprpDesignerGroupLimits.DirectionColumn)
-            errors.Add($"{path}.direction must be column (v1).");
+        // qe11 Phase 2: "row" lays the children side by side (ThaiUR inner columns).
+        if (dir != Hprp.Table.HprpDesignerGroupLimits.DirectionColumn && dir != "row")
+            errors.Add($"{path}.direction must be column or row.");
 
         var kids = el.Children ?? Array.Empty<Hprp.Table.HprpDesignerElement>();
         if (kids.Count == 0)
@@ -293,16 +294,18 @@ public static class HprpValidator
             if (string.IsNullOrWhiteSpace(child.Id))
                 errors.Add($"{cpath}.id is required.");
             var ctype = child.Type?.Trim() ?? "";
+            // qe11: group children carry the same chrome options as top-level elements
+            // (borderBottom, rowBorders, ...), so validate their chrome the same way.
+            HprpChrome.Validate(child.Chrome, cpath + ".chrome", errors);
             if (string.Equals(ctype, Hprp.Table.HprpDesignerElementTypes.Group, StringComparison.OrdinalIgnoreCase))
             {
-                errors.Add($"{cpath}: nested group is not supported.");
+                // qe11 Phase 2: one nested level (a column group of row groups, or a row group of column groups).
+                ValidateDesignerGroup(child, cpath, errors, depth + 1);
                 continue;
             }
-            if (!Hprp.Table.HprpDesignerElementTypes.All.Contains(ctype)
-                || string.Equals(ctype, Hprp.Table.HprpDesignerElementTypes.Group, StringComparison.OrdinalIgnoreCase))
+            if (!Hprp.Table.HprpDesignerElementTypes.All.Contains(ctype))
             {
-                if (!Hprp.Table.HprpDesignerElementTypes.All.Contains(ctype))
-                    errors.Add($"{cpath}.type is invalid.");
+                errors.Add($"{cpath}.type is invalid.");
             }
             if (string.Equals(ctype, Hprp.Table.HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase))
             {

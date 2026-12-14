@@ -27,10 +27,44 @@ public static class ConfigurableFieldRowComposer
         HprpDesignerElement element,
         JsonElement? data)
     {
+        // qe11: chrome.borderBottom — bottom rule drawn as an overlay so the row content does not move.
+        var bottom = RuleWidth(element.Chrome?.BorderBottom, element.Chrome);
+        if (bottom <= 0)
+        {
+            ComposeCore(container, element, data);
+            return;
+        }
+
+        container.Layers(layers =>
+        {
+            layers.PrimaryLayer().Element(c => ComposeCore(c, element, data));
+            layers.Layer().AlignBottom().ExtendHorizontal().Height(bottom).Background(Colors.Black);
+        });
+    }
+
+    private static float RuleWidth(string? rule, HprpChrome? chrome)
+    {
+        var thaiur = HprpChrome.IsThaiUrStyle(chrome);
+        return rule?.Trim().ToLowerInvariant() switch
+        {
+            "thin" => thaiur ? HemosheetThaiUrStyle.BorderWidth : 0.5f,
+            "medium" => 1f,
+            _ => 0f,
+        };
+    }
+
+    private static void ComposeCore(
+        IContainer container,
+        HprpDesignerElement element,
+        JsonElement? data)
+    {
         var chrome = element.Chrome;
+        var thaiur = HprpChrome.IsThaiUrStyle(chrome);
         var bw = string.IsNullOrWhiteSpace(chrome?.Border)
             ? 0f
-            : HprpChrome.ResolveBorderWidth(chrome);
+            : thaiur && chrome!.Border!.Trim().Equals("thin", StringComparison.OrdinalIgnoreCase)
+                ? HemosheetThaiUrStyle.BorderWidth
+                : HprpChrome.ResolveBorderWidth(chrome);
         var split = HprpChrome.ResolveSegmentBorderWidth(chrome);
         var fill = HprpChrome.FileHeaderFillOrNull(chrome) ?? Colors.White;
 
@@ -39,12 +73,23 @@ public static class ConfigurableFieldRowComposer
             .Background(fill)
             .Height(Math.Max(3f, element.Box.HMm), Mm);
         if (split <= 0)
-            box = box.PaddingHorizontal(2f);
+            // qe11: the C# ThaiUR form indents field text by 1 pt (PaddingLeft(1f)) or not at all (header
+            // meta lines); 1 mm pushed labels ~1.8 pt right. Checkbox rows add the C# 1 pt indent below.
+            // (ThaiUR indents are applied per segment cell below, so fixed mm segments keep their widths.)
+            if (!thaiur)
+                box = box.PaddingHorizontal(2f);
         box = box.AlignMiddle();
+        // qe11: chrome.padRightPt — right inset of the segments (ThaiUR header meta / Date cells).
+        var padRight = chrome?.PadRightPt is > 0 and <= 72 ? chrome.PadRightPt.Value : 0f;
+        if (padRight > 0)
+            box = box.PaddingRight(padRight);
 
-        var fontSize = chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : 8f;
+        var fontSize = chrome?.FontSize is > 0 and < 48 ? chrome.FontSize.Value : thaiur ? HemosheetThaiUrStyle.BaseFontSize : 8f;
         var labelStyle = ThaiUrText.Base.FontSize(fontSize);
-        var valueStyle = ThaiUrText.Bold.FontSize(fontSize);
+        var valueStyle = thaiur ? labelStyle : ThaiUrText.Bold.FontSize(fontSize);
+        // qe11: segment.fontSize — per-segment font size (ThaiUR vital units are 5.5 pt).
+        TextStyle Sized(TextStyle style, HprpFieldRowSegment segment) =>
+            segment.FontSize is > 0 and < 72 ? style.FontSize(segment.FontSize.Value) : style;
 
         var segments = element.Segments;
         if (segments is not { Count: > 0 })
@@ -57,8 +102,19 @@ public static class ConfigurableFieldRowComposer
         const float ptPerMm = 72f / 25.4f;
         var id = string.IsNullOrWhiteSpace(element.Id) ? "field-row" : element.Id!;
         var innerHMm = Math.Max(3f, element.Box.HMm) - 2 * bw / ptPerMm;
-        var innerWMm = element.Box.WMm - 2 * bw / ptPerMm - (split <= 0 ? 4f / ptPerMm : 0f);
-        var flexSum = segments.Sum(s => s.Flex is > 0 ? s.Flex.Value : 1f);
+        // qe11: chrome.fitFullHeight — count lines against the full box height (ThaiUR nurse-note rows are
+        // MinHeight rows in C#; the border eats ~0.3 mm so a 5.5 mm row would only "fit" one line).
+        if (chrome?.FitFullHeight == true)
+            innerHMm = Math.Max(3f, element.Box.HMm);
+        var innerWMm = element.Box.WMm - 2 * bw / ptPerMm - (split <= 0 && !thaiur ? 4f / ptPerMm : 0f);
+        var flexSum = segments.Where(s => !(s.WidthMm is > 0)).Sum(s => s.Flex is > 0 ? s.Flex.Value : 1f);
+        var fixedSum = segments.Where(s => s.WidthMm is > 0).Sum(s => s.WidthMm!.Value);
+        // qe11 Phase 2: fixed mm segments that add up to (about) the full row width overflow by rounding
+        // and QuestPDF then drops the row content — scale them down to fit instead.
+        // ThaiUR rows no longer pad the row horizontally (indents are per segment), so fixed segments
+        // only share the width inside the borders.
+        var fixedAvail = Math.Max(1f, (thaiur && split <= 0 ? element.Box.WMm - 2 * bw / ptPerMm : innerWMm - 1f) - padRight / ptPerMm);
+        var fixedScale = fixedSum > fixedAvail ? fixedAvail / fixedSum : 1f;
 
         box.Row(row =>
         {
@@ -66,20 +122,54 @@ public static class ConfigurableFieldRowComposer
             {
                 var segment = segments[i];
                 var flex = segment.Flex is > 0 ? segment.Flex.Value : 1f;
+                var fixedW = segment.WidthMm is > 0 ? segment.WidthMm!.Value : 0f;
                 var slot = FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
                 var site = new RenderSite(id, string.IsNullOrWhiteSpace(segment.Label) ? $"segment{i + 1}" : segment.Label!.Trim());
-                IContainer cell = row.RelativeItem(flex);
+                IContainer cell = fixedW > 0 ? row.ConstantItem(fixedW * fixedScale, Mm) : row.RelativeItem(flex);
+                if (fixedW <= 0 && flexSum <= 0)
+                    continue;
+                // qe11: segment.dividerBefore — vertical rule on the segment's left edge, overlaid so the
+                // text keeps its position (ThaiUR header row: Diagnosis | Drug Allergy | Date | HD NO.).
+                if (segment.DividerBefore == true)
+                {
+                    var dw = thaiur ? HemosheetThaiUrStyle.BorderWidth : 0.5f;
+                    // BorderLeft takes dw pt of width; the negative left padding gives it back so the text
+                    // keeps its position (the rule is drawn over the segment's left padding area).
+                    cell = cell.ExtendVertical().BorderLeft(dw).PaddingLeft(-dw);
+                }
                 if (split > 0 && i < segments.Count - 1)
                     cell = cell.BorderRight(split);
                 if (split > 0)
                     cell = cell.PaddingHorizontal(1.2f, Mm);
                 cell = cell.AlignMiddle();
-                cell = AlignContainer(cell, segment.Align ?? "left");
+                if (split <= 0)
+                {
+                    // qe11: per-segment indent (segment.padLeftPt, else chrome.padLeftPt), in points.
+                    var padLeft = segment.PadLeftPt ?? chrome?.PadLeftPt;
+                    if (padLeft is > 0 and <= 72)
+                        cell = cell.PaddingLeft(padLeft.Value);
+                    if (segment.PadRightPt is > 0 and <= 72)
+                        cell = cell.PaddingRight(segment.PadRightPt.Value);
+                }
+                // qe11: chrome.textVAlign "baseline" — lay the text out like a QuestPDF table cell
+                // (ThaiUR BP / PR / BT rows are table rows and sit ~2.8 pt higher than Row items).
+                if (string.Equals(chrome?.TextVAlign?.Trim(), "baseline", StringComparison.OrdinalIgnoreCase))
+                    cell = cell.TranslateY(-(innerHMm * ptPerMm - fontSize) / 2f);
+                // qe11: left-aligned segments draw directly in their cell. Wrapping them in AlignLeft made
+                // QuestPDF lay the text out at its natural width, so a clamped value ("175/115") lost more
+                // characters ("175…") than the C# table cell ("175/1…").
+                if (!string.Equals((segment.Align ?? "left").Trim(), "left", StringComparison.OrdinalIgnoreCase))
+                    cell = AlignContainer(cell, segment.Align!);
                 var kind = (segment.Kind ?? HprpFieldRowSegmentKinds.Text).Trim().ToLowerInvariant();
                 if (kind == HprpFieldRowSegmentKinds.Options)
-                    ComposeOptions(cell, segment, data, labelStyle, valueStyle, slot, site, fontSize);
+                    ComposeOptions(cell, segment, data, labelStyle, valueStyle, slot, site, fontSize, thaiur);
+                else if (segment.LabelAuto == true && !string.IsNullOrWhiteSpace(segment.Label)
+                         && (!string.IsNullOrWhiteSpace(segment.Bind) || !string.IsNullOrWhiteSpace(segment.Text)))
+                    ComposeLabelAutoText(cell, segment, data, Sized(labelStyle, segment), segment.Regular == true ? Sized(labelStyle, segment) : Sized(valueStyle, segment), thaiur,
+                        Sized(labelStyle, segment), Sized(valueStyle, segment));
                 else
-                    ComposeText(cell, segment, data, labelStyle, valueStyle, slot, site);
+                    ComposeText(cell, segment, data, Sized(labelStyle, segment), segment.Regular == true ? Sized(labelStyle, segment) : Sized(valueStyle, segment), slot, site, thaiur,
+                    Sized(labelStyle, segment), Sized(valueStyle, segment));
             }
         });
     }
@@ -92,7 +182,8 @@ public static class ConfigurableFieldRowComposer
         TextStyle valueStyle,
         FitSlot slot,
         RenderSite site,
-        float fontSize)
+        float fontSize,
+        bool thaiur = false)
     {
         var bound = ResolveBound(segment.Bind, data);
         var options = segment.Options ?? Array.Empty<HprpFieldOption>();
@@ -120,6 +211,72 @@ public static class ConfigurableFieldRowComposer
                     var chunk = options.Skip(i).Take(perLine).ToList();
                     col.Item().Text(t => WriteOptions(t, chunk, bound, labelStyle, valueStyle, leadingLabel: null, fontSize));
                 }
+            });
+            return;
+        }
+
+        if (thaiur)
+        {
+            // ThaiUR form: SVG checkbox (7 pt) then the option label, laid out as a row.
+            cell.Row(r =>
+            {
+                if (!string.IsNullOrWhiteSpace(segment.Label))
+                {
+                    r.AutoItem().AlignMiddle().Text(segment.Label!.TrimEnd() + " ").Style(labelStyle);
+                }
+
+                for (var i = 0; i < options.Count; i++)
+                {
+                    var opt = options[i];
+                    var on = HprpFieldRowMatching.IsSelected(bound, opt);
+                    if (i > 0)
+                    {
+                        // qe11: optionGapPt / optionTrailGapPt override the 1.5 mm gap between options.
+                        var gap = segment.OptionTrailGapPt ?? segment.OptionGapPt;
+                        if (gap is >= 0 and <= 72)
+                            r.ConstantItem(gap.Value);
+                        else
+                            r.ConstantItem(1.5f, Mm);
+                    }
+                    var text = HprpFieldRowMatching.DisplayLabel(opt);
+                    var boxPt = segment.CheckboxSizePt is > 0 and <= 36 ? segment.CheckboxSizePt.Value : 6.5f;
+                    if (segment.CheckboxEnd == true)
+                    {
+                        // qe11: label at the left, checkbox at the right edge (ThaiUR AVF/AVG post checks).
+                        r.RelativeItem().AlignMiddle().Text(text).Style(labelStyle);
+                        r.ConstantItem(segment.CheckboxGapPt is >= 0 and <= 72 ? segment.CheckboxGapPt.Value : 2f);
+                        Hemo.Pdf.Sections.Helpers.PdfCheckbox.Render(r, on, sizePt: boxPt);
+                        continue;
+                    }
+
+                    if (segment.CheckboxFirst == true)
+                    {
+                        // ThaiUR footer CheckLine: 6.5 pt checkbox, then the label.
+                        Hemo.Pdf.Sections.Helpers.PdfCheckbox.Render(r, on, sizePt: boxPt);
+                        if (!string.IsNullOrEmpty(text))
+                        {
+                            r.ConstantItem(segment.CheckboxGapPt is >= 0 and <= 72 ? segment.CheckboxGapPt.Value : 2f); // pt, like ThaiUrText.CheckLine
+                            if (segment.OptionLabelWidthMm is > 0 and <= 200)
+                                r.ConstantItem(segment.OptionLabelWidthMm.Value, Mm).AlignMiddle().Text(text).Style(labelStyle);
+                            else
+                                r.AutoItem().AlignMiddle().Text(text).Style(labelStyle);
+                        }
+
+                        continue;
+                    }
+
+                    // ThaiUR YnCell: letter, then the 7 pt SVG checkbox.
+                    if (!string.IsNullOrEmpty(text))
+                    {
+                        r.AutoItem().AlignMiddle().Text(text).Style(labelStyle);
+                        r.ConstantItem(1f, Mm);
+                    }
+
+                    Hemo.Pdf.Sections.Helpers.PdfCheckbox.Render(r, on, sizePt: 7f);
+                }
+
+                if (segment.CheckboxEnd != true)
+                    r.RelativeItem();
             });
             return;
         }
@@ -160,6 +317,36 @@ public static class ConfigurableFieldRowComposer
         }
     }
 
+    /// <summary>qe11: segment.labelAuto — label as AutoItem, value in the rest (ThaiUR PostVitalCell).</summary>
+    private static void ComposeLabelAutoText(
+        IContainer cell,
+        HprpFieldRowSegment segment,
+        JsonElement? data,
+        TextStyle labelStyle,
+        TextStyle valueStyle,
+        bool thaiurStyle,
+        TextStyle? labelBase,
+        TextStyle? valueBase)
+    {
+        if (segment.Bold is { } bold)
+        {
+            if (labelBase is not null)
+                labelStyle = bold ? labelBase.Bold() : labelBase.NormalWeight();
+        }
+        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
+        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
+            value = segment.Text!.Trim();
+        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrEmpty(segment.EmptyText))
+            value = segment.EmptyText;
+        if (string.IsNullOrWhiteSpace(value))
+            value = segment.BlankLine && !thaiurStyle ? "........................" : (thaiurStyle ? "-" : "\u00A0");
+        cell.Row(r =>
+        {
+            r.AutoItem().AlignMiddle().Text(segment.Label!.TrimEnd() + " ").Style(labelStyle);
+            r.RelativeItem().AlignMiddle().Text(value).Style(valueStyle);
+        });
+    }
+
     private static void ComposeText(
         IContainer cell,
         HprpFieldRowSegment segment,
@@ -167,11 +354,28 @@ public static class ConfigurableFieldRowComposer
         TextStyle labelStyle,
         TextStyle valueStyle,
         FitSlot slot,
-        RenderSite site)
+        RenderSite site,
+        bool thaiurStyle = false,
+        TextStyle? labelBase = null,
+        TextStyle? valueBase = null)
     {
+        // qe11: segment.bold — explicit weight for this segment's label / value.
+        // Only the label takes the weight; the bound value keeps valueStyle (C# bolds "BP" but not "133/67").
+        // A label-only segment (or a value-only one) takes it on whatever text it prints.
+        if (segment.Bold is { } bold && labelBase is not null && valueBase is not null)
+        {
+            if (!string.IsNullOrWhiteSpace(segment.Label))
+                labelStyle = bold ? labelBase.Bold() : labelBase.NormalWeight();
+            else
+                valueStyle = bold ? valueBase.Bold() : valueBase.NormalWeight();
+        }
+
         var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
             value = segment.Text!.Trim();
+        // qe11: segment.emptyText — placeholder for an empty bound value (ThaiUR prints "-").
+        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrEmpty(segment.EmptyText))
+            value = segment.EmptyText;
 
         var cap = string.IsNullOrWhiteSpace(value)
             ? 0
@@ -189,7 +393,7 @@ public static class ConfigurableFieldRowComposer
                 return;
             }
 
-            if (segment.BlankLine)
+            if (segment.BlankLine && !thaiurStyle)
                 t.Span("........................").Style(labelStyle);
             else
                 t.Span("\u00A0").Style(labelStyle);

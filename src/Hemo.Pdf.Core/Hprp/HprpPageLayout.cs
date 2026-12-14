@@ -92,6 +92,10 @@ public static partial class HprpPageLayout
         if (page.FontSize is <= 0 or >= 48)
             errors.Add("page.fontSize must be between 0 and 48.");
 
+        var pageNumber = page.PageNumber?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrWhiteSpace(pageNumber) && pageNumber is not ("auto" or "none"))
+            errors.Add("page.pageNumber must be auto or none.");
+
         var border = page.Border?.Trim().ToLowerInvariant();
         if (!string.IsNullOrWhiteSpace(border) && border is not ("none" or "thin"))
             errors.Add("page.border must be none or thin.");

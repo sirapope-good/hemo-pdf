@@ -55,6 +55,8 @@ public static class HprpTablePresetResolver
                     Center = o.Center || existing.Center,
                     IsLab = o.IsLab || existing.IsLab,
                     CellKind = string.IsNullOrWhiteSpace(o.CellKind) ? existing.CellKind : o.CellKind,
+                    Unit = string.IsNullOrWhiteSpace(o.Unit) ? existing.Unit : o.Unit,
+                    HeaderGroup = string.IsNullOrWhiteSpace(o.HeaderGroup) ? existing.HeaderGroup : o.HeaderGroup,
                 };
             }
             else

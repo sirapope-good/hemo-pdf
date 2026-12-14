@@ -5410,6 +5410,72 @@
     return root;
   }
 
+
+  // qe11: generic editors for the element/segment layout properties (no element-id rules in the engine).
+  function qe11PropInput(obj, key, label, kind, choices, onDone) {
+    const lab = document.createElement("label");
+    lab.className = kind === "bool" ? "chk-row" : "";
+    lab.style.marginRight = "6px";
+    const cur = obj[key];
+    let inp;
+    if (kind === "bool") {
+      inp = document.createElement("input");
+      inp.type = "checkbox";
+      inp.checked = cur === true;
+      lab.appendChild(inp);
+      lab.appendChild(document.createTextNode(" " + label));
+    } else if (kind === "select") {
+      lab.appendChild(document.createTextNode(label + " "));
+      inp = document.createElement("select");
+      [""].concat(choices).forEach((v) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = v === "" ? "(default)" : v;
+        if (String(cur == null ? "" : cur) === v) o.selected = true;
+        inp.appendChild(o);
+      });
+      lab.appendChild(inp);
+    } else {
+      lab.appendChild(document.createTextNode(label + " "));
+      inp = document.createElement("input");
+      inp.type = kind === "number" ? "number" : "text";
+      if (kind === "number") inp.step = "0.1";
+      inp.style.width = kind === "number" ? "56px" : "80px";
+      inp.value = cur == null ? "" : String(cur);
+      lab.appendChild(inp);
+    }
+    inp.title = key;
+    inp.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      if (kind === "bool") {
+        if (inp.checked) obj[key] = true; else delete obj[key];
+      } else if (kind === "number") {
+        const n = Number(inp.value);
+        if (inp.value.trim() === "" || !isFinite(n)) delete obj[key]; else obj[key] = n;
+      } else if (inp.value === "") {
+        delete obj[key];
+      } else {
+        obj[key] = inp.value;
+      }
+      onDone();
+    });
+    return lab;
+  }
+
+  function qe11PropBox(title, obj, props, onDone) {
+    const det = document.createElement("details");
+    det.className = "qe11-props";
+    const sum = document.createElement("summary");
+    sum.textContent = title;
+    det.appendChild(sum);
+    const row = document.createElement("div");
+    row.className = "col-row";
+    row.style.flexWrap = "wrap";
+    props.forEach((p) => row.appendChild(qe11PropInput(obj, p[0], p[1] || p[0], p[2], p[3], onDone)));
+    det.appendChild(row);
+    return det;
+  }
+
   function renderFieldRowInspector(insp, el) {
     const tip = document.createElement("p");
     tip.className = "muted";
@@ -5450,6 +5516,16 @@
     });
     borderLab.appendChild(borderSel);
     insp.appendChild(borderLab);
+
+    // qe11: row-level layout properties.
+    el.chrome = el.chrome || {};
+    insp.appendChild(qe11PropBox("Row layout (qe11)", el.chrome, [
+      ["padLeftPt", "padLeftPt", "number"],
+      ["padRightPt", "padRightPt", "number"],
+      ["textVAlign", "textVAlign", "select", ["baseline"]],
+      ["borderBottom", "borderBottom", "select", ["thin", "medium", "none"]],
+      ["fitFullHeight", "fitFullHeight", "bool"],
+    ], () => renderAll()));
 
     const head = document.createElement("p");
     head.innerHTML = "<strong>Segments</strong>";
@@ -5585,6 +5661,29 @@
         el.segments.splice(idx, 1);
         renderAll();
       });
+      // qe11: per-segment layout properties.
+      const isOpts = String(seg.kind || "text") === "options";
+      const segProps = [
+        ["padLeftPt", "padLeftPt", "number"],
+        ["padRightPt", "padRightPt", "number"],
+        ["fontSize", "fontSize", "number"],
+        ["bold", "bold", "bool"],
+        ["dividerBefore", "dividerBefore", "bool"],
+      ];
+      if (isOpts) {
+        segProps.push(
+          ["checkboxFirst", "checkboxFirst", "bool"],
+          ["checkboxEnd", "checkboxEnd", "bool"],
+          ["checkboxSizePt", "checkboxSizePt", "number"],
+          ["checkboxGapPt", "checkboxGapPt", "number"],
+          ["optionLabelWidthMm", "optionLabelWidthMm", "number"],
+          ["optionGapPt", "optionGapPt", "number"],
+          ["optionTrailGapPt", "optionTrailGapPt", "number"]);
+      } else {
+        segProps.push(["emptyText", "emptyText", "text"], ["labelAuto", "labelAuto", "bool"]);
+      }
+      box.appendChild(qe11PropBox("Segment layout (qe11)", seg, segProps, () => renderAll()));
+
       box.appendChild(del);
       insp.appendChild(box);
     });
@@ -6423,6 +6522,27 @@
 
     renderBindings(insp, el);
     renderPresetActions(insp, el, working);
+
+    // qe11: table layout properties.
+    el.chrome = el.chrome || {};
+    insp.appendChild(qe11PropBox("Table layout (qe11)", el.chrome, [
+      ["cellVAlign", "cellVAlign", "select", ["middle", "top"]],
+      ["rowBorders", "rowBorders", "select", ["vertical", "all"]],
+      ["rowsFromBind", "rowsFromBind", "text"],
+    ], () => renderAll()));
+    const cwLab = document.createElement("label");
+    cwLab.textContent = "columnWidthsMm (comma, * = rest) ";
+    const cwIn = document.createElement("input");
+    cwIn.type = "text";
+    cwIn.value = Array.isArray(el.chrome.columnWidthsMm) ? el.chrome.columnWidthsMm.join(", ") : "";
+    cwIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      const parts = cwIn.value.split(",").map((v) => v.trim()).filter(Boolean);
+      if (parts.length) el.chrome.columnWidthsMm = parts; else delete el.chrome.columnWidthsMm;
+      renderAll();
+    });
+    cwLab.appendChild(cwIn);
+    insp.appendChild(cwLab);
   }
 
   function ensureWorkingPreset(el, preset) {
@@ -6642,6 +6762,26 @@
     });
     orient.appendChild(os);
     insp.appendChild(orient);
+
+    // qe11: page.pageNumber — automatic "n / m" under designer pages without a footer band.
+    const pn = document.createElement("label");
+    pn.textContent = "pageNumber (เลขหน้าอัตโนมัติ n / m) ";
+    const pns = document.createElement("select");
+    [["auto", "auto (แสดง)"], ["none", "none (ไม่แสดง)"]].forEach(([v, t]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = t;
+      if (String(page.pageNumber || "auto").toLowerCase() === v) o.selected = true;
+      pns.appendChild(o);
+    });
+    pns.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      if (pns.value === "auto") delete page.pageNumber;
+      else page.pageNumber = pns.value;
+      renderAll();
+    });
+    pn.appendChild(pns);
+    insp.appendChild(pn);
   }
 
   function renderBindings(insp, el) {

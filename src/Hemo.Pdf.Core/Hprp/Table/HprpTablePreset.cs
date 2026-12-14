@@ -83,4 +83,15 @@ public sealed class HprpTableColumnDef
     /// </summary>
     [JsonPropertyName("cellKind")]
     public string? CellKind { get; init; }
+
+    /// <summary>qe11 Phase 2: unit printed under the title when <c>chrome.headerStyle = "units"</c>.</summary>
+    [JsonPropertyName("unit")]
+    public string? Unit { get; init; }
+
+    /// <summary>
+    /// qe11 Phase 2: header group (<c>chrome.headerStyle = "dialysis-units"</c>). Consecutive columns with the
+    /// same group share a parent header cell; the column title becomes the sub-header (ThaiUR "Substitute (L/hr)").
+    /// </summary>
+    [JsonPropertyName("headerGroup")]
+    public string? HeaderGroup { get; init; }
 }

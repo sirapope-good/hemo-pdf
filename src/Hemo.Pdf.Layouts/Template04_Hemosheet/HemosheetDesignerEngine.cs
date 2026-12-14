@@ -9,6 +9,7 @@ using Hemo.Pdf.Layouts.Designer;
 using Hemo.Pdf.Layouts.Hprp;
 using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Hemosheet;
+using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
@@ -103,11 +104,14 @@ internal static class HemosheetDesignerEngine
                 var units = Units(spec, items);
                 var used = units.Sum(u => u.HeightMm);
                 var snapped = false;
+                // qe11 Phase 2: with an element dialysis (fill) table the C# form does not push the footer to
+                // the page bottom — leftover space stays under the footer (HDF sample). Same rule as Measure.
+                var hasFill = units.Any(u => u.Items.Any(i => Is(i.Widget, spec.DialysisWidget) || IsFillTable(spec, i)));
                 foreach (var unit in units)
                 {
                     // qe11: chrome.vAlign=bottom on the first element-based block pushes it (and the
                     // blocks after it) to the bottom of the content band.
-                    if (contentBand && !snapped && IsSnapBottomUnit(spec, unit))
+                    if (contentBand && !snapped && !hasFill && IsSnapBottomUnit(spec, unit))
                     {
                         var gap = plan.ContentHeightMm - used;
                         if (gap > 0.01f)
@@ -126,7 +130,12 @@ internal static class HemosheetDesignerEngine
             page,
             header: plan.Header.Count > 0 ? c => Stack(c, plan.Header, false) : null,
             content: c => Stack(c, plan.Content, true),
-            footer: plan.Footer.Count > 0 ? c => Stack(c, plan.Footer, false) : null);
+            // qe11: page.pageNumber "none" — an empty footer replaces the renderer's default "n / m".
+            footer: plan.Footer.Count > 0
+                ? c => Stack(c, plan.Footer, false)
+                : string.Equals(package.Layout.Page?.PageNumber?.Trim(), "none", StringComparison.OrdinalIgnoreCase)
+                    ? _ => { }
+                    : null);
     }
 
     /// <summary>
@@ -148,7 +157,15 @@ internal static class HemosheetDesignerEngine
             ContentWidthMm = Math.Max(10f, 210f - page.Left - page.Right),
             Gaps = HprpPageLayout.ResolveDesignerGaps(package.Layout.Page, page.Left, 2f),
         };
-        var elements = HprpDesignerOmit.FilterForFlow(package.Layout.Elements, data, vm);
+        // qe11 Phase 2: element layouts may gate sections on computed thaiur.* flags (omitWhenEmpty), so
+        // evaluate omitWhenEmpty on the enriched data (no-op when the caller already added `thaiur`,
+        // and for layouts without data-driven markers).
+        var omitData = package.Layout.Elements.Any(e => HasDataDrivenMarker(e) || HasThaiUrOmit(e))
+            ? EnrichedData(data, vm)
+            : data;
+        var elements = HprpDesignerOmit.FilterForFlow(package.Layout.Elements, omitData, vm);
+        // qe11 Phase 2: data-driven sizes (chrome.rowsFromBind tables, ThaiUR note rows, footer spacers).
+        elements = ApplyDataDrivenSizes(elements, data, vm);
         if (!HasFooterBand(elements))
             plan.ContentHeightMm -= spec.PageNumberFooterMm;
         foreach (var e in elements)
@@ -187,6 +204,11 @@ internal static class HemosheetDesignerEngine
             if (fillAt >= 0)
             {
                 var above = plan.Header.Sum(i => i.EstimateMm) + AboveMm(spec, plan.Content, fillAt);
+                // qe11: the C# budget reserves TopBandContentSlackMm (12 mm) above the dialysis table
+                // (dense top band adds it via BudgetSlackMm). An element top band has no such slack, so
+                // add the owned top-band slack here to keep the same row count as the C# form.
+                // Element layouts declare it with chrome.budgetSlackMm on the element(s) above the table.
+                above += plan.Content.Take(fillAt).Sum(i => Math.Max(0f, i.Element.Chrome?.BudgetSlackMm ?? 0f));
                 var below = plan.Footer.Sum(i => i.EstimateMm) + BelowMm(spec, plan.Content, fillAt);
                 var rows = spec.PaintedRows(vm, spec.BudgetDialysisRows(vm, above, below));
                 var headerMm = Math.Max(0f, plan.Content[fillAt].Element.Chrome?.HeaderHeightMm ?? spec.RowHeightMm * 2f);
@@ -197,6 +219,172 @@ internal static class HemosheetDesignerEngine
         }
 
         return plan;
+    }
+
+    // ───────────── qe11 Phase 2: data-driven sizes ─────────────
+
+    private static JsonElement? EnrichedData(JsonElement? data, HemosheetReportViewModel vm)
+    {
+        if (data is not { ValueKind: JsonValueKind.Object } d)
+            return data;
+        if (d.TryGetProperty("thaiur", out _))
+            return d;
+        return ThaiUrDesignerFields.Enrich(d, vm);
+    }
+
+    private static int? ArrayLength(JsonElement? data, string? path)
+    {
+        if (data is null || string.IsNullOrWhiteSpace(path))
+            return null;
+        var arr = Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(data, path);
+        return arr is { ValueKind: JsonValueKind.Array } a ? Math.Max(1, a.GetArrayLength()) : null;
+    }
+
+    private static HprpDesignerElement WithHeightMm(HprpDesignerElement e, float h) =>
+        e.WithBox(new HprpDesignerBox { XMm = e.Box.XMm, YMm = e.Box.YMm, WMm = e.Box.WMm, HMm = h });
+
+    /// <summary>
+    /// Adjusts element boxes to the data before planning: config-tables with <c>chrome.rowsFromBind</c>
+    /// grow to header + rows × row height; rows with <c>chrome.wrapReserveBind</c> reserve the C# wrap
+    /// estimate in the spacers; columns with <c>chrome.balance = "column"</c> grow their
+    /// <c>chrome.spacer</c> child so they share one bottom edge (ThaiUR ComposeBand).
+    /// Layouts without these markers are returned unchanged.
+    /// </summary>
+    private static IReadOnlyList<HprpDesignerElement> ApplyDataDrivenSizes(
+        IReadOnlyList<HprpDesignerElement> elements,
+        JsonElement? data,
+        HemosheetReportViewModel vm)
+    {
+        if (!elements.Any(HasDataDrivenMarker))
+            return elements;
+        var enriched = EnrichedData(data, vm);
+        var sized = elements.Select(e => SizeElement(e, enriched)).ToList();
+        sized = BalanceColumns(sized, enriched);
+        return sized;
+    }
+
+    private static bool HasDataDrivenMarker(HprpDesignerElement e) =>
+        !string.IsNullOrWhiteSpace(e.Chrome?.RowsFromBind)
+        || !string.IsNullOrWhiteSpace(e.Chrome?.WrapReserveBind)
+        || IsBalanceColumn(e)
+        || e.Chrome?.Spacer == true
+        || (e.Children is { Count: > 0 } kids && kids.Any(HasDataDrivenMarker));
+
+    private static bool IsBalanceColumn(HprpDesignerElement e) =>
+        string.Equals(e.Chrome?.Balance?.Trim(), "column", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>omitWhenEmpty on a computed thaiur.* path needs the enriched data to evaluate.</summary>
+    private static bool HasThaiUrOmit(HprpDesignerElement e) =>
+        (e.OmitWhenEmpty?.Trim().TrimStart('$').TrimStart('.') ?? "").StartsWith("thaiur.", StringComparison.OrdinalIgnoreCase)
+        || (e.Children is { Count: > 0 } kids && kids.Any(HasThaiUrOmit));
+
+    private static HprpDesignerElement SizeElement(HprpDesignerElement e, JsonElement? data)
+    {
+        var result = e;
+        if (e.Children is { Count: > 0 } kids)
+        {
+            var sizedKids = kids.Select(k => SizeElement(k, data)).ToList();
+            result = e.WithBoxAndChildren(e.Box, sizedKids);
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.Chrome?.RowsFromBind)
+            && string.Equals(result.Type, HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase)
+            && ArrayLength(data, result.Chrome!.RowsFromBind) is { } rows)
+        {
+            var headerMm = Math.Max(0f, result.Chrome.HeaderHeightMm ?? 0f);
+            var rowMm = result.Chrome.RowHeightMm ?? 4.6f;
+            var need = headerMm + rows * rowMm;
+            if (need > result.Box.HMm + 0.01f)
+                result = WithHeightMm(result, need);
+        }
+
+        // Group heights follow children (column: sum, row: max).
+        if (IsGroupElement(result) && result.Children is { Count: > 0 })
+        {
+            var h = ElementHeight(result);
+            if (Math.Abs(h - result.Box.HMm) > 0.01f)
+                result = WithHeightMm(result, h);
+        }
+
+        return result;
+    }
+
+    private static int EstimateNoteLines(string display)
+    {
+        if (string.IsNullOrWhiteSpace(display) || display == "-")
+            return 1;
+        var lines = (int)Math.Ceiling(display.Trim().Length / 56.0);
+        return Math.Clamp(lines, 1, HemosheetThaiUrStyle.NurseNoteMaxLines);
+    }
+
+    /// <summary>Sum of (lines - 1) × 3.4 mm over descendants with chrome.wrapReserveBind (C# note floor estimate).</summary>
+    private static float WrapReserveMm(HprpDesignerElement e, JsonElement? data)
+    {
+        var total = 0f;
+        if (!string.IsNullOrWhiteSpace(e.Chrome?.WrapReserveBind))
+        {
+            var text = Hemo.Pdf.Core.Hprp.HprpJsonPath.AsString(
+                Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(data, e.Chrome!.WrapReserveBind)) ?? "";
+            total += (EstimateNoteLines(text) - 1) * 3.4f;
+        }
+
+        foreach (var k in e.Children ?? [])
+            total += WrapReserveMm(k, data);
+        return total;
+    }
+
+    /// <summary>
+    /// qe11: top-level groups with chrome.balance = "column" (beside each other) share one bottom edge:
+    /// each column's chrome.spacer child grows to fill the gap to the tallest column, counting the
+    /// wrap reserve of chrome.wrapReserveBind rows (ThaiUR ComposeBand spacers). A missing spacer is
+    /// inserted before the column's last child. Columns without the marker are untouched.
+    /// </summary>
+    private static List<HprpDesignerElement> BalanceColumns(List<HprpDesignerElement> elements, JsonElement? data)
+    {
+        var cols = elements.Select((e, i) => (e, i)).Where(x => IsBalanceColumn(x.e)).ToList();
+        if (cols.Count < 2)
+            return elements;
+
+        static bool IsSpacer(HprpDesignerElement k) => k.Chrome?.Spacer == true;
+        float Natural(HprpDesignerElement col) =>
+            (col.Children ?? []).Where(k => !IsSpacer(k)).Sum(ElementHeight) + WrapReserveMm(col, data);
+
+        var target = cols.Max(x => Natural(x.e));
+        foreach (var (col, index) in cols)
+        {
+            var gap = target - Natural(col);
+            var kids = (col.Children ?? []).ToList();
+            var spacerAt = kids.FindIndex(IsSpacer);
+            if (gap > 0.05f)
+            {
+                if (spacerAt >= 0)
+                {
+                    kids[spacerAt] = WithHeightMm(kids[spacerAt], gap);
+                }
+                else
+                {
+                    kids.Insert(Math.Max(0, kids.Count - 1), new HprpDesignerElement
+                    {
+                        Id = (col.Id ?? "balance") + "-spacer",
+                        Type = HprpDesignerElementTypes.BoxText,
+                        Band = HprpDesignerBands.Content,
+                        Place = "below",
+                        Box = new HprpDesignerBox { WMm = col.Box.WMm, HMm = gap },
+                        Bind = "thaiur.__blank",
+                        Chrome = new HprpChrome { Border = "none", HeaderFill = "#FFFFFF", Spacer = true },
+                    });
+                }
+            }
+            else if (spacerAt >= 0)
+            {
+                kids.RemoveAt(spacerAt);
+            }
+
+            var rebuilt = col.WithBoxAndChildren(col.Box, kids);
+            elements[index] = WithHeightMm(rebuilt, ElementHeight(rebuilt));
+        }
+
+        return elements;
     }
 
     private static bool HasFooterBand(IReadOnlyList<HprpDesignerElement> elements) =>
@@ -217,12 +405,26 @@ internal static class HemosheetDesignerEngine
     internal static bool IsFillTable(HemosheetDesignerFormSpec spec, DesignerItem item) =>
         !IsOwned(spec, item)
         && string.Equals(item.Element.Type, HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase)
-        && (item.Element.BindRows ?? "").Trim().TrimStart('$').TrimStart('.').Equals("dialysisRecords", StringComparison.OrdinalIgnoreCase);
+        && IsDialysisRowsPath(item.Element.BindRows);
+
+    /// <summary>Rows paths of an element dialysis table: <c>dialysisRecords</c> or the computed <c>thaiur.dialysis.*Rows</c>.</summary>
+    private static bool IsDialysisRowsPath(string? bindRows)
+    {
+        var p = (bindRows ?? "").Trim().TrimStart('$').TrimStart('.');
+        return p.Equals("dialysisRecords", StringComparison.OrdinalIgnoreCase)
+            || p.StartsWith("thaiur.dialysis.", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>qe11 Phase 2: <c>direction: "row"</c> group — children side by side (ThaiUR inner columns).</summary>
+    private static bool IsRowGroup(HprpDesignerElement e) =>
+        IsGroupElement(e) && string.Equals(e.Direction?.Trim(), "row", StringComparison.OrdinalIgnoreCase);
 
     private static float ElementHeight(HprpDesignerElement e)
     {
+        if (IsRowGroup(e) && e.Children is { Count: > 0 } rowKids)
+            return Math.Max(1f, rowKids.Max(ElementHeight));
         if (IsGroupElement(e) && e.Children is { Count: > 0 } kids)
-            return Math.Max(1f, kids.Sum(k => ElementHeight(k)));
+            return Math.Max(1f, kids.Sum(ElementHeight));
         return Math.Max(1f, e.Box.HMm);
     }
 
@@ -314,6 +516,7 @@ internal static class HemosheetDesignerEngine
                 var w = item.Element.ManualWidth
                     ? Math.Clamp(item.Element.Box.WMm > 0 ? item.Element.Box.WMm : minW, minW, contentW)
                     : Math.Max(minW, autoW);
+                var stretch = IsGroupElement(item.Element) ? unit.HeightMm : 0f;
                 if (k > 0 && gapMm > 0)
                     r.ConstantItem(gapMm, Unit.Millimetre);
 
@@ -321,7 +524,7 @@ internal static class HemosheetDesignerEngine
                 // width overflow by rounding and QuestPDF wraps the row.
                 r.RelativeItem(Math.Max(0.1f, w))
                     .Height(unit.HeightMm, Unit.Millimetre)
-                    .Element(x => ComposeElement(spec, x, item, vm, package, plan.DialysisRows, designerVm, context, unit.HeightMm));
+                    .Element(x => ComposeElement(spec, x, item, vm, package, plan.DialysisRows, designerVm, context, unit.HeightMm, stretch));
             }
 
             if (trailingW > 0.5f)
@@ -339,25 +542,46 @@ internal static class HemosheetDesignerEngine
         int dialysisRows,
         Lazy<DesignerCanvasViewModel> designerVm,
         PdfReportContext context,
-        float heightMm)
+        float heightMm,
+        float stretchToMm = 0f)
     {
         var e = item.Element;
         if (IsGroupElement(e))
         {
             var kids = e.Children ?? [];
+            if (IsRowGroup(e))
+            {
+                ComposeRowGroup(spec, c, e, kids, vm, package, dialysisRows, designerVm, context, heightMm, stretchToMm);
+                return;
+            }
+
+            // qe11 Phase 2: column group stretched by a beside row / row group — the frame spans the
+            // stretched height and a trailing row group absorbs the extra height (ThaiUR right column).
+            var extra = stretchToMm > ElementHeight(e) + 0.01f ? stretchToMm - ElementHeight(e) : 0f;
+            var lastKid = kids.Count > 0 ? kids[^1] : null;
             c.Layers(layers =>
             {
                 layers.PrimaryLayer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, e, designerVm.Value, context));
-                layers.Layer().Column(col =>
+                // qe11 Phase 2: children are placed by absolute offset, not a QuestPDF column. A column
+                // hands each item only the space left below the previous ones and stops at the first item
+                // that does not fit, and a Layers container never continues on the next page — so the last
+                // rows of a tight 4.6 mm stack silently vanished. Each child gets its own layer.
+                // qe11 Phase 2: chrome.vAlign=bottom on a column group stretched by a beside row pushes its
+                // children to the bottom of the stretched frame (ThaiUR footer left column).
+                var natural = kids.Sum(ElementHeight) + (extra > 0 && lastKid is not null && IsRowGroup(lastKid) ? extra : 0f);
+                var frameAvail = Math.Max(ElementHeight(e), Math.Max(stretchToMm, heightMm));
+                var offset = HprpChrome.IsSnapBottom(e.Chrome) && frameAvail > natural + 0.01f ? frameAvail - natural : 0f;
+                foreach (var kid in kids)
                 {
-                    foreach (var kid in kids)
-                    {
-                        var h = ElementHeight(kid);
-                        var kidItem = new DesignerItem(kid, null, h);
-                        col.Item().Height(h, Unit.Millimetre)
-                            .Element(x => ComposeElement(spec, x, kidItem, vm, package, dialysisRows, designerVm, context, h));
-                    }
-                });
+                    var h = ElementHeight(kid);
+                    if (extra > 0 && ReferenceEquals(kid, lastKid) && IsRowGroup(kid))
+                        h += extra;
+                    var kidItem = new DesignerItem(kid, null, h);
+                    var top = offset;
+                    layers.Layer().TranslateY(top, Unit.Millimetre).Height(h, Unit.Millimetre)
+                        .Element(x => ComposeElement(spec, x, kidItem, vm, package, dialysisRows, designerVm, context, h));
+                    offset += h;
+                }
             });
             return;
         }
@@ -367,12 +591,64 @@ internal static class HemosheetDesignerEngine
             // Box height = budgeted table height so the config-table rows share the leftover space.
             var filled = WithHeight(e, item.EstimateMm);
             c.Height(Math.Max(1f, item.EstimateMm), Unit.Millimetre)
-                .Element(x => DesignerPageComposer.ComposeFlowElement(x, filled, designerVm.Value, context));
+                .Element(x => DesignerPageComposer.ComposeFlowElement(x, filled, designerVm.Value, context, dialysisRows > 0 ? dialysisRows : null));
             return;
         }
 
-        IContainer box = c.Height(Math.Max(1f, heightMm > 0 ? heightMm : e.Box.HMm), Unit.Millimetre);
+        var frameH = Math.Max(1f, heightMm > 0 ? heightMm : e.Box.HMm);
+        if (stretchToMm > frameH && IsGroupElement(e) && !IsRowGroup(e))
+            frameH = stretchToMm; // qe11 Phase 2: stretched column frame (inner column borders reach the bottom)
+        IContainer box = c.Height(frameH, Unit.Millimetre);
         box.Element(x => DesignerPageComposer.ComposeFlowElement(x, e, designerVm.Value, context));
+    }
+
+    /// <summary>
+    /// qe11 Phase 2: row group — children side by side, stretched to the group height so inner
+    /// column borders (child chrome border "thin"/left) reach the bottom like the C# MinHeight cells.
+    /// </summary>
+    private static void ComposeRowGroup(
+        HemosheetDesignerFormSpec spec,
+        IContainer c,
+        HprpDesignerElement group,
+        IReadOnlyList<HprpDesignerElement> kids,
+        HemosheetReportViewModel vm,
+        HprpPackage package,
+        int dialysisRows,
+        Lazy<DesignerCanvasViewModel> designerVm,
+        PdfReportContext context,
+        float heightMm,
+        float stretchToMm = 0f)
+    {
+        const float minW = 5f;
+        var groupW = group.Box.WMm > 0 ? group.Box.WMm : 205.7f;
+        var autoCount = kids.Count(k => !k.ManualWidth);
+        var fixedW = kids.Where(k => k.ManualWidth).Sum(k => Math.Clamp(k.Box.WMm > 0 ? k.Box.WMm : minW, minW, groupW));
+        var remain = Math.Max(minW * autoCount, groupW - fixedW);
+        var autoW = autoCount > 0 ? remain / autoCount : 0f;
+        var h = Math.Max(Math.Max(1f, heightMm), stretchToMm);
+
+        c.Layers(layers =>
+        {
+            // qe11: the frame (border / splitAtMm divider) is painted after the children. Children paint a
+            // white background, and a nested row group's white fill covered the parent divider
+            // (ThaiUR prescription / anticoagulant columns).
+            layers.PrimaryLayer().Row(row =>
+            {
+                foreach (var kid in kids)
+                {
+                    var w = kid.ManualWidth
+                        ? Math.Clamp(kid.Box.WMm > 0 ? kid.Box.WMm : minW, minW, groupW)
+                        : Math.Max(minW, autoW);
+                    var kidH = ElementHeight(kid);
+                    var kidItem = new DesignerItem(kid, null, kidH);
+                    // Stretch the child's frame (border) to the row height; its content stays top-aligned.
+                    row.RelativeItem(Math.Max(0.1f, w))
+                        .Element(x => ComposeElement(spec, x, kidItem, vm, package, dialysisRows, designerVm, context, kidH, h));
+                }
+            });
+            layers.Layer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, group, designerVm.Value, context));
+        });
+        _ = h;
     }
 
     private static HprpDesignerElement WithHeight(HprpDesignerElement e, float h) =>

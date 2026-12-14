@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace Hemo.Pdf.Core.Hprp;
 
@@ -20,6 +21,9 @@ public static class HprpBindFormat
     public const string DateBe = "date:be";
     public const string DefaultDatePattern = "dd/MM/yyyy";
 
+    /// <summary>qe11 Phase 2: <c>time</c> / <c>time:HH:mm</c> — clock time as written (no zone conversion).</summary>
+    public const string TimePrefix = "time";
+
     private static readonly string[] InputPatterns =
     [
         "dd/MM/yyyy", "d/M/yyyy", "dd/MM/yyyy HH:mm", "d/M/yyyy H:mm", "dd/MM/yyyy HH:mm:ss",
@@ -32,6 +36,8 @@ public static class HprpBindFormat
             return value;
 
         var spec = format.Trim();
+        if (IsTimeSpec(spec))
+            return ApplyTime(value.Trim(), spec) ?? value;
         if (!spec.StartsWith("date:", StringComparison.OrdinalIgnoreCase))
             return value;
 
@@ -71,6 +77,36 @@ public static class HprpBindFormat
         {
             return value;
         }
+    }
+
+    private static bool IsTimeSpec(string spec) =>
+        spec.Equals(TimePrefix, StringComparison.OrdinalIgnoreCase)
+        || spec.StartsWith("time:", StringComparison.OrdinalIgnoreCase);
+
+    private static string? ApplyTime(string text, string spec)
+    {
+        var pattern = spec.Length > 5 ? spec[5..].Trim() : "";
+        if (pattern.Length == 0)
+            pattern = "HH:mm";
+
+        int h, m;
+        var iso = Regex.Match(text, @"(?:^|T|\s)(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$", RegexOptions.CultureInvariant);
+        if (iso.Success)
+        {
+            h = int.Parse(iso.Groups[1].Value, CultureInfo.InvariantCulture);
+            m = int.Parse(iso.Groups[2].Value, CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            return null;
+        }
+
+        if (h > 23 || m > 59)
+            return null;
+        return pattern
+            .Replace("HH", h.ToString("00", CultureInfo.InvariantCulture))
+            .Replace("H", h.ToString(CultureInfo.InvariantCulture))
+            .Replace("mm", m.ToString("00", CultureInfo.InvariantCulture));
     }
 
     public static bool TryParseDate(string text, out DateTime date)

@@ -78,6 +78,13 @@ public sealed class HprpPage
     public string? Border { get; init; }
 
     /// <summary>
+    /// qe11: automatic "n / m" page number under designer pages that have no footer band.
+    /// <c>auto</c> (default) prints it; <c>none</c> leaves the bottom empty (ThaiUR C# form prints none).
+    /// </summary>
+    [JsonPropertyName("pageNumber")]
+    public string? PageNumber { get; init; }
+
+    /// <summary>
     /// Rectangle around the content band (below header, above footer) on every page.
     /// Use this for a continuous report frame without per-block horizontal dividers.
     /// <c>none</c> (default) or <c>thin</c>.

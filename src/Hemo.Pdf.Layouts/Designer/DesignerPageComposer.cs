@@ -1,4 +1,5 @@
 using Hemo.Pdf.Core.Context;
+using System.Text.Json;
 using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Hprp.Header;
 using Hemo.Pdf.Core.Hprp.Table;
@@ -94,19 +95,21 @@ public static class DesignerPageComposer
         IContainer container,
         HprpDesignerElement element,
         DesignerCanvasViewModel vm,
-        PdfReportContext context) =>
-        DrawElement(container, element, vm, context);
+        PdfReportContext context,
+        int? freedomRowsOverride = null) =>
+        DrawElement(container, element, vm, context, freedomRowsOverride);
 
     private static void DrawElement(
         IContainer container,
         HprpDesignerElement element,
         DesignerCanvasViewModel vm,
-        PdfReportContext context)
+        PdfReportContext context,
+        int? freedomRowsOverride = null)
     {
         // Phase 4.5: name the element in failures (save-guard dry-render + print problem details).
         try
         {
-            DrawElementCore(container, element, vm, context);
+            DrawElementCore(container, element, vm, context, freedomRowsOverride);
         }
         catch (Exception ex) when (ex is not HprpElementRenderException and not OperationCanceledException)
         {
@@ -118,7 +121,8 @@ public static class DesignerPageComposer
         IContainer container,
         HprpDesignerElement element,
         DesignerCanvasViewModel vm,
-        PdfReportContext context)
+        PdfReportContext context,
+        int? freedomRowsOverride = null)
     {
         var type = element.Type?.Trim().ToLowerInvariant() ?? "";
         if (type != HprpDesignerElementTypes.Header)
@@ -131,7 +135,7 @@ public static class DesignerPageComposer
                 break;
 
             case HprpDesignerElementTypes.ConfigTable:
-                DrawConfigTable(container, element, vm);
+                DrawConfigTable(container, element, vm, freedomRowsOverride);
                 break;
 
             case HprpDesignerElementTypes.DataGrid:
@@ -315,7 +319,8 @@ public static class DesignerPageComposer
     private static void DrawConfigTable(
         IContainer container,
         HprpDesignerElement element,
-        DesignerCanvasViewModel vm)
+        DesignerCanvasViewModel vm,
+        int? freedomRowsOverride = null)
     {
         var preset = ResolveTablePreset(element, vm);
         if (preset is null)
@@ -327,6 +332,45 @@ public static class DesignerPageComposer
         }
 
         var resolved = HprpTablePresetResolver.Resolve(preset, element);
+        if (freedomRowsOverride is > 0
+            && resolved.RowMode.Trim().Equals(HprpTableRowModes.Freedom, StringComparison.OrdinalIgnoreCase)
+            && resolved.StaticRows is not { Count: > 0 })
+        {
+            // qe11 Phase 2: the hemosheet engine budgets the rows of an element-based dialysis table.
+            resolved = new ResolvedTablePreset
+            {
+                Id = resolved.Id,
+                RowMode = resolved.RowMode,
+                GroupCount = resolved.GroupCount,
+                SlotsPerGroup = resolved.SlotsPerGroup,
+                FreedomRowCount = freedomRowsOverride.Value,
+                DateColumns = resolved.DateColumns,
+                Columns = resolved.Columns,
+                StaticRows = resolved.StaticRows,
+                Chrome = resolved.Chrome,
+            };
+        }
+
+        if (freedomRowsOverride is null
+            && RowsFromBindCount(element, vm.Data) is { } dataRows
+            && resolved.RowMode.Trim().Equals(HprpTableRowModes.Freedom, StringComparison.OrdinalIgnoreCase)
+            && resolved.StaticRows is not { Count: > 0 })
+        {
+            // qe11 Phase 2: chrome.rowsFromBind — one row per item of the bound array.
+            resolved = new ResolvedTablePreset
+            {
+                Id = resolved.Id,
+                RowMode = resolved.RowMode,
+                GroupCount = resolved.GroupCount,
+                SlotsPerGroup = resolved.SlotsPerGroup,
+                FreedomRowCount = dataRows,
+                DateColumns = resolved.DateColumns,
+                Columns = resolved.Columns,
+                StaticRows = resolved.StaticRows,
+                Chrome = resolved.Chrome,
+            };
+        }
+
         var layout = HprpTableLayoutEngine.Build(
             resolved,
             element.Bindings,
@@ -365,6 +409,16 @@ public static class DesignerPageComposer
         {
             container.Text($"Unknown dense widget: {element.Widget}").FontSize(8);
         }
+    }
+
+    /// <summary>qe11 Phase 2: row count from <c>chrome.rowsFromBind</c> (array length, min 1); null when not set.</summary>
+    internal static int? RowsFromBindCount(HprpDesignerElement element, JsonElement? data)
+    {
+        var path = element.Chrome?.RowsFromBind?.Trim();
+        if (string.IsNullOrEmpty(path) || data is null)
+            return null;
+        var arr = Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(data, path);
+        return arr is { ValueKind: JsonValueKind.Array } a ? Math.Max(1, a.GetArrayLength()) : null;
     }
 
     private static HprpTablePreset? ResolveTablePreset(
