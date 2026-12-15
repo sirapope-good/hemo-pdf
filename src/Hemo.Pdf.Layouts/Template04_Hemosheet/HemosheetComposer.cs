@@ -81,7 +81,10 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
             DesignerCanvasViewModel CanvasVm() =>
                 DesignerCanvasViewModel.FromPackage(
                     package,
-                    context.Data is System.Text.Json.JsonElement je ? je : null,
+                    // qe11: add the computed `thaiur` bind object (ThaiUR C# form values) for designer elements.
+                    context.Data is System.Text.Json.JsonElement je
+                        ? Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Enrich(je, viewModel)
+                        : null,
                     package.GetLabels(package.Manifest.Language),
                     _presets?.LoadAll(),
                     _headerPresets?.LoadAll(),

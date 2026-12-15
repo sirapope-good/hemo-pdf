@@ -1,0 +1,372 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Hemo.Pdf.Core.Formatting;
+using Hemo.Pdf.Core.Models.Hemosheet;
+using Hemo.Pdf.Sections.Hemosheet;
+
+namespace Hemo.Pdf.Sections.ThaiUr;
+
+/// <summary>
+/// qe11 Phase 1: exposes the ThaiUR C# form's derived values (ThaiUrData) to designer binds as a
+/// <c>thaiur</c> object on the report data, so element-based blocks can print exactly what the
+/// dense C# sections print (e.g. <c>thaiur.weights.weightGain</c>, <c>thaiur.symptoms[name=dyspnea].yesNo</c>).
+/// Pure data enrichment: the C# forms read the typed view model and are not affected.
+/// </summary>
+public static class ThaiUrDesignerFields
+{
+    public const string RootKey = "thaiur";
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: true) },
+    };
+
+    private static readonly (string Key, string Label, string[] Keys)[] SymptomRows =
+    [
+        ("pale", "Pale", ["pale"]),
+        ("edema", "Edema", ["edema"]),
+        ("dyspnea", "Dyspnea", ["dyspnea", "dys"]),
+        ("fever", "Fever", ["fever"]),
+        ("crep", "Crepitatic", ["crep", "crepitatic", "crepitation"]),
+        ("headache", "Headache", ["head", "headache"]),
+        ("vomit", "Nausea/Vomitting", ["vomit", "nausea", "vomitting"]),
+        ("anorexia", "Anorexia", ["ano", "anorexia", "oral"]),
+        ("itching", "Itching", ["itch", "itching"]),
+        ("neck", "Engorged neck vein", ["neck", "engorged", "neckvein"]),
+        ("anxiety", "Anxiety", ["anxiety", "psycho"]),
+        ("sleep", "Sleep disturbance", ["sleep"]),
+        ("constipation", "Constipation", ["cons", "constipation"]),
+        ("pbleed", "Prolong bleeding", ["pbleed", "bleeding", "prolong"]),
+    ];
+
+    private static readonly (string Key, string Label, string[] Pre, string[] Post)[] VascularRows =
+    [
+        ("thrill", "Thrill", ["thrill", "vas:av:thrill"], ["thrill", "vas:av:thrill", "post:thrill"]),
+        ("bruit", "Bruit", ["bruit", "vas:av:bruit"], ["bruit", "vas:av:bruit", "post:bruit"]),
+        ("edema", "Edema", ["edema", "vas:edema"], ["edema", "vas:edema"]),
+        ("inflammation", "Inflamation", ["inf", "inflame", "inflamation", "vas:inflammation"], ["inf", "inflame", "inflamation", "vas:inflammation"]),
+        ("hematoma", "Hematoma", ["hematoma", "hema", "vas:hematoma"], ["hematoma", "hema", "vas:hematoma"]),
+        ("stopBleeding", "Stop bleeding", ["sb", "stop bleeding", "stopbleeding", "vas:sb"], ["sb", "stop bleeding", "stopbleeding", "vas:sb"]),
+    ];
+
+    private static readonly string[] ComplicationItems =
+    [
+        "Hypotension", "Hypertension", "Muscle cramp", "Headache", "Nausea / Vomitting", "Fever",
+        "Chest pain", "Arrhythmia", "Access problem", "Hypoglycemia", "Dizziness", "No complication",
+    ];
+
+    private static readonly string[] TechnicalItems =
+    [
+        "Blood leak", "Clotted dialyzer", "Clotted blood line", "Machine problem", "No complication",
+    ];
+
+    private static readonly string[] NursingItems =
+    [
+        "Phycho support", "Trenderlenburg position", "Monitor V/S", "Pause UF", "Hypertonic solution",
+        "Oxygen therapy", "Decrease Dialysate T.", "Hot compress", "Strength exercise", "Cold compress",
+        "Aware aspirate", "Monitor EKG", "Decrease BFR", "Monitor access flow", "Change dialyzer",
+        "Change blood line", "Notified doctor", "Post HD nursing care",
+    ];
+
+    private static readonly string[] HealthItems =
+    [
+        "Nutrition", "Vascular Access", "Exercise", "Personal hygine", "Medication", "Fluid control", "KT",
+    ];
+
+    /// <summary>Returns <paramref name="data"/> with a <c>thaiur</c> object added (replaced if present).</summary>
+    public static JsonElement Enrich(JsonElement data, HemosheetReportViewModel? vm = null)
+    {
+        if (data.ValueKind != JsonValueKind.Object)
+            return data;
+
+        try
+        {
+            vm ??= JsonSerializer.Deserialize<HemosheetReportViewModel>(data.GetRawText(), JsonOptions)
+                   ?? new HemosheetReportViewModel();
+            var root = JsonNode.Parse(data.GetRawText()) as JsonObject;
+            if (root is null)
+                return data;
+            root[RootKey] = Build(vm);
+            return JsonSerializer.SerializeToElement(root);
+        }
+        catch (JsonException)
+        {
+            return data;
+        }
+    }
+
+    /// <summary>Thai descriptions for the bind picker (full path → text); see field lists below.</summary>
+    public static IReadOnlyDictionary<string, string> Descriptions => _descriptions.Value;
+
+    private static readonly Lazy<IReadOnlyDictionary<string, string>> _descriptions = new(BuildDescriptions);
+
+    public static JsonObject Build(HemosheetReportViewModel vm)
+    {
+        var d = vm.Dehydration;
+        var pr = vm.DialysisPrescription;
+        var pre = vm.PreVital;
+        var post = vm.PostVital;
+
+        var weights = new JsonObject
+        {
+            ["preWeight"] = ThaiUrData.Kg(d.PreWeight),
+            ["lastPostWeight"] = ThaiUrData.Kg(d.LastPostWeight),
+            ["dryWeight"] = ThaiUrData.Kg(pr.DryWeight),
+            ["mealDrink"] = ThaiUrData.Kg(d.FoodIntakeWeight),
+            ["weightGain"] = ThaiUrData.WeightGain(vm),
+            ["targetUf"] = ThaiUrData.Ml(ThaiUrData.TotalUfMl(vm)),
+            ["postWeight"] = ThaiUrData.Kg(d.PostWeight),
+            ["weightLoss"] = ThaiUrData.WeightLoss(vm),
+            ["idwg"] = ThaiUrData.Idwg(vm),
+        };
+
+        var fluidTotalUf = HemosheetDialysisColumns.RecordedTotalUfMl(vm) ?? ThaiUrData.TotalUfMl(vm);
+        float? net = fluidTotalUf is null
+            ? null
+            : fluidTotalUf - (ThaiUrData.NssMl(vm) ?? 0f) - (ThaiUrData.ExtraFluidMl(vm) ?? 0f);
+        var fluid = new JsonObject
+        {
+            ["nss"] = ThaiUrData.Ml(ThaiUrData.NssMl(vm)),
+            ["extraFluid"] = ThaiUrData.Ml(ThaiUrData.ExtraFluidMl(vm)),
+            ["totalUf"] = ThaiUrData.Ml(fluidTotalUf),
+            ["netFluidBalance"] = ThaiUrData.Ml(net),
+        };
+
+        var symptoms = new JsonArray();
+        foreach (var (key, label, keys) in SymptomRows)
+        {
+            var row = YesNoRow(key, label, ThaiUrData.PreState(vm, keys));
+            symptoms.Add(row);
+        }
+
+        var vascular = new JsonArray();
+        foreach (var (key, label, preKeys, postKeys) in VascularRows)
+        {
+            var row = YesNoRow(key, label, ThaiUrData.PreState(vm, preKeys));
+            var postState = ThaiUrData.PostState(vm, postKeys);
+            row["postState"] = StateText(postState);
+            row["postYesNo"] = YesNo(postState);
+            vascular.Add(row);
+        }
+
+        var mode = pr.Mode ?? "";
+        var prescription = new JsonObject
+        {
+            ["machine"] = vm.Bed,
+            ["dialyzer"] = pr.Dialyzer,
+            ["surfaceArea"] = pr.DialyzerSurfaceArea is not null ? $"{ThaiUrData.Num(pr.DialyzerSurfaceArea)} m\u00B2" : "-",
+            ["isHd"] = string.Equals(mode, "HD", StringComparison.OrdinalIgnoreCase),
+            ["isHdf"] = string.Equals(mode, "HDF", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "OHDF", StringComparison.OrdinalIgnoreCase),
+            ["na"] = ThaiUrData.Num(pr.DialysateNa),
+            ["k"] = ThaiUrData.Num(pr.DialysateK),
+            ["ca"] = ThaiUrData.Num(pr.DialysateCa),
+            ["hco3"] = ThaiUrData.Num(pr.DialysateHco3),
+            ["dialysateFlow"] = ThaiUrData.Num(pr.DialysateFlowRate),
+            ["dialysateTemp"] = ThaiUrData.Num(pr.DialysateTemperature),
+            ["discardReason"] = ThaiUrData.OtherText(vm, "reason") ?? "-",
+            ["loading"] = ThaiUrData.Ml(pr.InitialAmountMl),
+            ["maintenance"] = ThaiUrData.Ml(pr.MaintainAmountMl),
+            ["noHeparin"] = vm.IsAcNotUsed,
+            ["duration"] = pr.DurationHours is not null ? $"{ThaiUrData.Num(pr.DurationHours)} Hours" : "-",
+            ["timeStart"] = ThaiUrData.Time(vm.CycleStartTime),
+            ["timeOff"] = ThaiUrData.Time(vm.CycleEndTime),
+        };
+
+        var access = new JsonObject
+        {
+            ["site"] = vm.AvShunt.ShuntSite ?? pr.BloodAccessRoute,
+            ["needleA"] = ThaiUrData.Num(vm.AvShunt.ANeedleSize),
+            ["needleV"] = ThaiUrData.Num(vm.AvShunt.VNeedleSize),
+        };
+
+        var urine = ThaiUrData.PreOrOtherState(vm, "urine");
+        var pain = ThaiUrData.PreOrOtherState(vm, "pain");
+        var nursingPlan = new JsonArray();
+        foreach (var (diagnosis, intervention, outcome) in ThaiUrData.NursingPlanRows(vm))
+        {
+            nursingPlan.Add(new JsonObject
+            {
+                ["diagnosis"] = Seg(diagnosis),
+                ["intervention"] = Seg(intervention),
+                ["outcome"] = Seg(outcome),
+            });
+        }
+
+        var medicines = new JsonArray();
+        foreach (var m in vm.MedicineRecords)
+        {
+            medicines.Add(new JsonObject
+            {
+                ["name"] = $"{m.MedicineName} {ThaiUrData.Num(m.Quantity)} {m.Route}".Trim(),
+                ["time"] = ThaiUrData.Time(m.Timestamp),
+            });
+        }
+
+        return new JsonObject
+        {
+            ["vitals"] = new JsonObject
+            {
+                ["preBp"] = ThaiUrData.Bp(pre?.Bps, pre?.Bpd),
+                ["preMap"] = ThaiUrData.Map(pre?.Bps, pre?.Bpd) ?? "-",
+                ["prePr"] = ThaiUrData.Num(pre?.Hr),
+                ["preRr"] = ThaiUrData.Num(pre?.Rr),
+                ["preBt"] = ThaiUrData.Num(pre?.Temp),
+                ["preSat"] = ThaiUrData.Num(pre?.SpO2),
+                ["postBp"] = ThaiUrData.Bp(post?.Bps, post?.Bpd),
+                ["postPr"] = ThaiUrData.Num(post?.Hr),
+                ["postRr"] = ThaiUrData.Num(post?.Rr),
+                ["postBt"] = $"{ThaiUrData.Num(post?.Temp)} \u00B0C",
+                ["postSat"] = $"{ThaiUrData.Num(post?.SpO2)} %",
+                ["urine"] = YesNoRow("urine", "Urine", urine, ThaiUrData.PreOrOtherText(vm, "urine")),
+                ["pain"] = YesNoRow("pain", "Pain score", pain, ThaiUrData.PreOrOtherText(vm, "pain")),
+            },
+            ["symptoms"] = symptoms,
+            ["weights"] = weights,
+            ["vascular"] = vascular,
+            ["access"] = access,
+            ["prescription"] = prescription,
+            ["fluid"] = fluid,
+            ["postAssessment"] = new JsonObject
+            {
+                ["complication"] = Checks(vm, ComplicationItems),
+                ["technical"] = Checks(vm, TechnicalItems),
+                ["nursing"] = Checks(vm, NursingItems),
+                ["health"] = Checks(vm, HealthItems),
+            },
+            ["nursingPlan"] = nursingPlan,
+            ["medicines"] = medicines,
+            ["allergies"] = Seg(ThaiUrData.Allergies(vm)),
+            ["date"] = ThaiUrData.Date(vm.CycleStartTime),
+        };
+    }
+
+    private static JsonObject YesNoRow(string key, string label, bool? state, string? text = null)
+    {
+        var row = new JsonObject
+        {
+            ["name"] = key,
+            ["label"] = label,
+            ["state"] = StateText(state),
+            ["yesNo"] = YesNo(state),
+            ["yes"] = state == true,
+            ["no"] = state == false,
+        };
+        if (text is not null || key is "urine" or "pain")
+            row["text"] = text ?? "";
+        return row;
+    }
+
+    private static JsonArray Checks(HemosheetReportViewModel vm, string[] labels)
+    {
+        var list = new JsonArray();
+        foreach (var label in labels)
+        {
+            var on = ThaiUrData.Checked(vm, label);
+            list.Add(new JsonObject
+            {
+                ["name"] = Key(label),
+                ["label"] = label,
+                ["checked"] = on,
+                ["yesNo"] = on ? "Yes" : "No",
+            });
+        }
+
+        return list;
+    }
+
+    private static string Key(string label) =>
+        new string(label.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+    private static string StateText(bool? state) => state switch { true => "yes", false => "no", null => "" };
+
+    private static string YesNo(bool? state) => state switch { true => "Yes", false => "No", null => "" };
+
+    private static string Seg(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || !ThaiLineBreaks.IsAvailable)
+            return text ?? "";
+        return ThaiLineBreaks.Segment(text);
+    }
+
+    private static IReadOnlyDictionary<string, string> BuildDescriptions()
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["thaiur"] = "ค่าที่คำนวณสำหรับฟอร์ม Thai UR (เหมือนส่วน C# ของฟอร์ม)",
+            ["thaiur.vitals"] = "สัญญาณชีพก่อน/หลังฟอก (รูปแบบเดียวกับฟอร์ม Thai UR)",
+            ["thaiur.vitals.preBp"] = "ความดันก่อนฟอก BP (sys/dia)",
+            ["thaiur.vitals.preMap"] = "MAP ก่อนฟอก",
+            ["thaiur.vitals.prePr"] = "ชีพจรก่อนฟอก (PR)",
+            ["thaiur.vitals.preRr"] = "อัตราหายใจก่อนฟอก (RR)",
+            ["thaiur.vitals.preBt"] = "อุณหภูมิก่อนฟอก (BT)",
+            ["thaiur.vitals.preSat"] = "ค่าออกซิเจนปลายนิ้วก่อนฟอก (Sat)",
+            ["thaiur.vitals.postBp"] = "ความดันหลังฟอก BP (sys/dia)",
+            ["thaiur.vitals.postPr"] = "ชีพจรหลังฟอก (PR)",
+            ["thaiur.vitals.postRr"] = "อัตราหายใจหลังฟอก (RR)",
+            ["thaiur.vitals.postBt"] = "อุณหภูมิหลังฟอก (BT) พร้อมหน่วย",
+            ["thaiur.vitals.postSat"] = "ค่าออกซิเจนปลายนิ้วหลังฟอก (Sat) พร้อมหน่วย",
+            ["thaiur.vitals.urine"] = "ปัสสาวะ (Urine) ก่อนฟอก",
+            ["thaiur.vitals.pain"] = "คะแนนความปวด (Pain score) ก่อนฟอก",
+            ["thaiur.symptoms"] = "อาการก่อนฟอก 14 รายการ — เลือกด้วย [name=...] เช่น thaiur.symptoms[name=dyspnea].yesNo",
+            ["thaiur.weights"] = "น้ำหนักและสารน้ำ (รูปแบบเดียวกับฟอร์ม Thai UR)",
+            ["thaiur.weights.preWeight"] = "น้ำหนักก่อนฟอก (Pre BW)",
+            ["thaiur.weights.lastPostWeight"] = "น้ำหนักหลังฟอกครั้งก่อน (Last BW)",
+            ["thaiur.weights.dryWeight"] = "น้ำหนักแห้ง (Dry weight)",
+            ["thaiur.weights.mealDrink"] = "อาหาร/น้ำระหว่างฟอก (Meal/Drink)",
+            ["thaiur.weights.weightGain"] = "น้ำหนักที่เพิ่มขึ้นเทียบน้ำหนักแห้ง (Weight gain (DW))",
+            ["thaiur.weights.targetUf"] = "ปริมาณน้ำที่ตั้งเป้าดึงออก (Target UF)",
+            ["thaiur.weights.postWeight"] = "น้ำหนักหลังฟอก (Post BW)",
+            ["thaiur.weights.weightLoss"] = "น้ำหนักที่ลดลง (Weight loss)",
+            ["thaiur.weights.idwg"] = "น้ำหนักที่เพิ่มขึ้นระหว่างการฟอก (IDWG)",
+            ["thaiur.vascular"] = "เส้นเลือดสำหรับฟอก — สภาพก่อน/หลังฟอก (Thrill, Bruit, Edema, Inflamation ...)",
+            ["thaiur.access"] = "ตำแหน่งเส้นเลือดและขนาดเข็ม",
+            ["thaiur.access.site"] = "ตำแหน่งเส้นเลือด (Shunt site)",
+            ["thaiur.access.needleA"] = "ขนาดเข็ม A",
+            ["thaiur.access.needleV"] = "ขนาดเข็ม V",
+            ["thaiur.prescription"] = "คำสั่งการฟอก / ยาต้านการแข็งตัว / เวลาฟอก (รูปแบบเดียวกับฟอร์ม)",
+            ["thaiur.prescription.machine"] = "เครื่องฟอก (เตียง)",
+            ["thaiur.prescription.dialyzer"] = "ตัวกรอง (Dialyzer)",
+            ["thaiur.prescription.surfaceArea"] = "พื้นที่ผิวตัวกรอง (Surface area)",
+            ["thaiur.prescription.isHd"] = "โหมด HD",
+            ["thaiur.prescription.isHdf"] = "โหมด HDF / Online",
+            ["thaiur.prescription.na"] = "โซเดียมในน้ำยาฟอก (Na)",
+            ["thaiur.prescription.k"] = "โพแทสเซียมในน้ำยาฟอก (K+)",
+            ["thaiur.prescription.ca"] = "แคลเซียมในน้ำยาฟอก (Ca2+)",
+            ["thaiur.prescription.hco3"] = "ไบคาร์บอเนตในน้ำยาฟอก (HCO3)",
+            ["thaiur.prescription.dialysateFlow"] = "อัตราการไหลของน้ำยาฟอก",
+            ["thaiur.prescription.dialysateTemp"] = "อุณหภูมิน้ำยาฟอก",
+            ["thaiur.prescription.discardReason"] = "สาเหตุการทิ้งตัวกรอง",
+            ["thaiur.prescription.loading"] = "ยาต้านการแข็งตัว ขนาดเริ่มต้น (Loading)",
+            ["thaiur.prescription.maintenance"] = "ยาต้านการแข็งตัว ขนาดต่อเนื่อง (Maintenance)",
+            ["thaiur.prescription.noHeparin"] = "ไม่ใช้เฮปาริน (No Heparin)",
+            ["thaiur.prescription.duration"] = "ระยะเวลาฟอก (Duration)",
+            ["thaiur.prescription.timeStart"] = "เวลาเริ่มฟอก (Time start)",
+            ["thaiur.prescription.timeOff"] = "เวลาสิ้นสุดฟอก (Time off)",
+            ["thaiur.fluid"] = "สรุปสารน้ำใต้ตารางฟอก",
+            ["thaiur.fluid.nss"] = "NSS",
+            ["thaiur.fluid.extraFluid"] = "สารน้ำเพิ่มเติม (Extra-fluid)",
+            ["thaiur.fluid.totalUf"] = "ปริมาณน้ำที่ดึงออกทั้งหมด (Total UF)",
+            ["thaiur.fluid.netFluidBalance"] = "สมดุลสารน้ำสุทธิ (Net fluid balance)",
+            ["thaiur.postAssessment"] = "การประเมินหลังฟอก (ช่องติ๊กท้ายฟอร์ม)",
+            ["thaiur.postAssessment.complication"] = "ภาวะแทรกซ้อนระหว่างฟอก",
+            ["thaiur.postAssessment.technical"] = "ปัญหาทางเทคนิค",
+            ["thaiur.postAssessment.nursing"] = "การพยาบาลเมื่อมีภาวะแทรกซ้อน",
+            ["thaiur.postAssessment.health"] = "การให้ความรู้สุขภาพ (Health education)",
+            ["thaiur.nursingPlan"] = "แผนการพยาบาล (Nursing Diagnosis / Intervention / Outcomes) แยกบรรทัดตามฟอร์ม",
+            ["thaiur.nursingPlan.diagnosis"] = "ข้อวินิจฉัยการพยาบาล (Focus)",
+            ["thaiur.nursingPlan.intervention"] = "กิจกรรมการพยาบาล (I)",
+            ["thaiur.nursingPlan.outcome"] = "ผลลัพธ์ (E)",
+            ["thaiur.medicines"] = "รายการยาที่ให้ระหว่างฟอก (ชื่อ ขนาด ทางให้) พร้อมเวลา",
+            ["thaiur.medicines.name"] = "ชื่อยา ขนาด ทางให้",
+            ["thaiur.medicines.time"] = "เวลาที่ให้ยา",
+            ["thaiur.allergies"] = "ประวัติแพ้ยา (ไม่มี = \"ไม่มีแพ้ยา\")",
+            ["thaiur.date"] = "วันที่ฟอก (dd/MM/yyyy)",
+            ["state"] = "สถานะ: yes / no / ว่าง (ไม่มีข้อมูล)",
+            ["yesNo"] = "สถานะสำหรับช่องติ๊ก: Yes / No / ว่าง",
+            ["yes"] = "ติ๊ก Yes",
+            ["no"] = "ติ๊ก No",
+        };
+        return map;
+    }
+}

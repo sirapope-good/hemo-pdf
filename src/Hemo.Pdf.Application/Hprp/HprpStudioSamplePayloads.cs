@@ -96,7 +96,8 @@ public static class HprpStudioSamplePayloads
         var profile = ResolveLayoutProfile(overlay?.Manifest, variant);
         layoutContext["layoutProfile"] = profile;
 
-        return JsonSerializer.SerializeToElement(root);
+        // qe11: computed `thaiur` bind fields (ThaiUR C# form values) for Studio preview / schema / canvas.
+        return Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Enrich(JsonSerializer.SerializeToElement(root));
     }
 
     internal static string ResolveLayoutProfile(HprpManifest? manifest, string? variant)

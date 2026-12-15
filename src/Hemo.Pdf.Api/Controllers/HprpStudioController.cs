@@ -1,3 +1,4 @@
+using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Application;
 using Hemo.Pdf.Application.Hprp;
@@ -404,6 +405,10 @@ public sealed class HprpStudioController : ControllerBase
             sample = _layers?.TryGetSample(RequestTenant(), templateId, variant);
         if (sample is null)
             return NotFound();
+
+        // qe11: layered (DB) samples skip TryLoad's hemosheet context; still expose computed `thaiur` fields.
+        if (ClinicalReportCatalog.IsHemodialysisRecord(ClinicalReportCatalog.ResolveEngineTemplateId(templateId)))
+            sample = Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Enrich(sample.Value);
 
         return Ok(sample.Value);
     }

@@ -13,6 +13,8 @@ namespace Hemo.Pdf.Core.Hprp;
 /// <item>Indexes: <c>a[0]</c>, <c>a[0][1]</c>, the <c>.length</c> pseudo-property of an array, and the table wildcard
 /// <c>a[]</c> / <c>a[*]</c>, which takes its index from a <see cref="HprpJsonPathSlots"/> (slot for <c>*entries*</c>
 /// arrays, else the freedom row, else the group); without slots a wildcard resolves to nothing.</item>
+/// <item>Lookup by name (qe11): <c>assessments.pre[name=pale].checked</c>, aliases <c>[name=a|b]</c>; dots inside
+/// <c>[...]</c> are part of the key.</item>
 /// <item>Text: strings as-is, numbers as written in the JSON, booleans <c>Yes</c> / <c>No</c>, null = no value.</item>
 /// </list>
 /// </summary>
@@ -43,7 +45,7 @@ public static class HprpJsonPath
             return null;
 
         var current = root.Value;
-        foreach (var token in rest.Split('.', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var token in SplitTokens(rest))
         {
             if (!TryStep(ref current, token, slots))
                 return null;
@@ -116,6 +118,74 @@ public static class HprpJsonPath
         };
     }
 
+    /// <summary>
+    /// qe11: lookup-by-name for arrays of named items, e.g. <c>assessments.pre[name=pale].checked</c> or
+    /// <c>[name=dyspnea|dys]</c> (keys tried in order). The item's <c>name</c> matches a key exactly or as a
+    /// <c>:key</c> / <c>.key</c> suffix, case-insensitive (same rule as the ThaiUR C# form). No match = no value.
+    /// </summary>
+    private const string NameLookupPrefix = "name=";
+
+    /// <summary>Split on '.' outside <c>[...]</c> (a lookup key may contain dots, e.g. <c>complication.hypo</c>).</summary>
+    private static List<string> SplitTokens(string rest)
+    {
+        var tokens = new List<string>();
+        var depth = 0;
+        var start = 0;
+        for (var i = 0; i < rest.Length; i++)
+        {
+            var ch = rest[i];
+            if (ch == '[') depth++;
+            else if (ch == ']' && depth > 0) depth--;
+            else if (ch == '.' && depth == 0)
+            {
+                tokens.Add(rest[start..i]);
+                start = i + 1;
+            }
+        }
+
+        tokens.Add(rest[start..]);
+        return tokens
+            .Select(t => t.Trim())
+            .Where(t => t.Length > 0)
+            .ToList();
+    }
+
+    private static bool TryNameLookup(JsonElement array, string raw, out JsonElement found)
+    {
+        found = default;
+        var keys = raw[NameLookupPrefix.Length..]
+            .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var key in keys)
+        {
+            foreach (var item in array.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.Object)
+                    continue;
+                if (!item.TryGetProperty("name", out var nameEl)
+                    && !TryGetPropertyIgnoreCase(item, "name", out nameEl))
+                    continue;
+                if (nameEl.ValueKind != JsonValueKind.String)
+                    continue;
+                if (NameMatches(nameEl.GetString(), key))
+                {
+                    found = item;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool NameMatches(string? name, string key)
+    {
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(key))
+            return false;
+        return string.Equals(name, key, StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith(":" + key, StringComparison.OrdinalIgnoreCase)
+            || name.EndsWith("." + key, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static bool TryStep(ref JsonElement current, string token, HprpJsonPathSlots? slots)
     {
         var name = token;
@@ -163,6 +233,14 @@ public static class HprpJsonPath
         {
             if (current.ValueKind != JsonValueKind.Array)
                 return false;
+
+            if (raw.StartsWith(NameLookupPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryNameLookup(current, raw, out var match))
+                    return false;
+                current = match;
+                continue;
+            }
 
             int at;
             if (raw.Length == 0 || raw == "*")

@@ -41,15 +41,61 @@
 
   // Review fix 4: same rules as the unified C# HprpJsonPath — optional "$.", exact then case-insensitive
   // names, [] wildcard (slot for *entries*, else group), booleans print Yes / No.
+  // qe11: split on "." outside [...] so a lookup key may contain dots (assessments.post[name=complication.hypo]).
+  function splitPathTokens(p) {
+    const out = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < p.length; i++) {
+      const ch = p[i];
+      if (ch === "[") depth++;
+      else if (ch === "]" && depth > 0) depth--;
+      else if (ch === "." && depth === 0) { out.push(p.slice(start, i)); start = i + 1; }
+    }
+    out.push(p.slice(start));
+    return out.map((x) => x.trim()).filter(Boolean);
+  }
+  // qe11: [name=a|b] lookup — item.name equals a key or ends with ":key" / ".key" (case-insensitive), keys in order.
+  function findByName(arr, raw) {
+    const keys = raw.slice(5).split("|").map((k) => k.trim()).filter(Boolean);
+    for (const key of keys) {
+      for (const item of arr) {
+        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+        let n = Object.prototype.hasOwnProperty.call(item, "name") ? item.name : undefined;
+        if (n === undefined) {
+          const k = Object.keys(item).find((x) => x.toLowerCase() === "name");
+          n = k === undefined ? undefined : item[k];
+        }
+        if (typeof n !== "string" || !n.trim() || !key) continue;
+        const ln = n.toLowerCase(), lk = key.toLowerCase();
+        if (ln === lk || ln.endsWith(":" + lk) || ln.endsWith("." + lk)) return item;
+      }
+    }
+    return undefined;
+  }
   function readRaw(data, path, groupIndex, slotIndex) {
     if (!data || !path) return null;
     let p = String(path).trim();
     if (p.startsWith("$.")) p = p.slice(2);
     else if (p.startsWith("$")) return null;
-    const parts = p.split(".").map((x) => x.trim()).filter(Boolean);
+    const parts = splitPathTokens(p);
     let cur = data;
     for (let i = 0; i < parts.length; i++) {
       let seg = parts[i];
+      const lk = /^([^\[]*)((?:\[name=[^\]]*\])+)$/i.exec(seg);
+      if (lk) {
+        if (cur == null || typeof cur !== "object" || Array.isArray(cur)) return null;
+        let k0 = lk[1];
+        let key = Object.prototype.hasOwnProperty.call(cur, k0) ? k0 : Object.keys(cur).find((k) => k.toLowerCase() === k0.toLowerCase());
+        if (!lk[1] || key === undefined || key === null) return null;
+        cur = cur[key];
+        for (const br of (lk[2].match(/\[([^\]]*)\]/g) || [])) {
+          if (!Array.isArray(cur)) return null;
+          const hit = findByName(cur, br.slice(1, -1).trim());
+          if (hit === undefined) return null;
+          cur = hit;
+        }
+        continue;
+      }
       const wild = seg.endsWith("[]") || seg.endsWith("[*]");
       if (wild) seg = seg.slice(0, seg.lastIndexOf("["));
       if (cur == null || typeof cur !== "object") return null;
