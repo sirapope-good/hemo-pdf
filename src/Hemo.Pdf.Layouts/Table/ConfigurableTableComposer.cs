@@ -262,6 +262,23 @@ public static class ConfigurableTableComposer
         object? boundModel,
         Geo g)
     {
+        if (IsDialysisUnitsHeader(chrome) && model.FillerHeightMm <= 0.05f)
+        {
+            // qe11: lay the ThaiUR dialysis table out as a QuestPDF table like ThaiUrHemosheetForm.DialysisTable,
+            // so the row offsets accumulate the same way (a Column drifted ~0.00006 pt per row in float).
+            container.Table(t =>
+            {
+                t.ColumnsDefinition(cd => cd.RelativeColumn());
+                t.Cell().Element(c => ComposeFreedomHeader(c, model, bw, chrome, g));
+                foreach (var row in model.Rows)
+                {
+                    t.Cell().Height(model.SlotHeightMm, Mm)
+                        .Element(c => ComposeFreedomRow(c, row, model.Preset, bw, chrome, model.SlotHeightMm, boundModel, g, model.HeaderLabels));
+                }
+            });
+            return;
+        }
+
         container.Column(col =>
         {
             col.Item().Element(c => ComposeFreedomHeader(c, model, bw, chrome, g));
@@ -269,6 +286,23 @@ public static class ConfigurableTableComposer
             {
                 col.Item().Height(model.SlotHeightMm, Mm)
                     .Element(c => ComposeFreedomRow(c, row, model.Preset, bw, chrome, model.SlotHeightMm, boundModel, g, model.HeaderLabels));
+            }
+
+            if (model.FillerHeightMm > 0.05f)
+            {
+                var mm = ResolveMmWidths(chrome, model.Preset.Columns.Count);
+                var vertical = string.Equals(chrome?.RowBorders?.Trim(), "vertical", StringComparison.OrdinalIgnoreCase);
+                col.Item().Height(model.FillerHeightMm, Mm).Row(r =>
+                {
+                    for (var i = 0; i < model.Preset.Columns.Count; i++)
+                    {
+                        var cell = WidthCell(r, model.Preset.Columns[i], mm, i);
+                        if (vertical)
+                            cell.BorderLeft(bw).BorderRight(bw);
+                        else
+                            cell.Border(bw);
+                    }
+                });
             }
         });
     }
@@ -345,6 +379,19 @@ public static class ConfigurableTableComposer
             });
         }
 
+        // ThaiUR HDF group header: "Substitute (L/hr)" prints as a bold title over a unit line, like the C# form.
+        void GroupCell(IContainer c, string group, float height)
+        {
+            var nl = group.IndexOf('\n');
+            var open = group.IndexOf(" (", StringComparison.Ordinal);
+            if (nl > 0)
+                Cell(c, group[..nl].Trim(), group[(nl + 1)..].Trim(), height);
+            else if (open > 0 && group.EndsWith(')'))
+                Cell(c, group[..open], group[(open + 1)..], height);
+            else
+                Cell(c, group, null, height);
+        }
+
         IContainer Sized(IContainer c, int from, int to)
         {
             if (mm is null)
@@ -354,7 +401,7 @@ public static class ConfigurableTableComposer
             return c;
         }
 
-        container.Row(row =>
+        void Pass(IContainer target, bool sub) => target.Row(row =>
         {
             var i = 0;
             while (i < cols.Count)
@@ -376,7 +423,8 @@ public static class ConfigurableTableComposer
                     if (j == i)
                     {
                         var idx = i;
-                        cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
+                        if (!sub)
+                            cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
                     }
                     else
                     {
@@ -384,7 +432,13 @@ public static class ConfigurableTableComposer
                         var to = j;
                         cell.Column(gc =>
                         {
-                            gc.Item().Element(c => Cell(c, group!, null, topH));
+                            if (!sub)
+                            {
+                                gc.Item().Element(c => GroupCell(c, group!, topH));
+                                gc.Item().Height(subH, Mm);
+                                return;
+                            }
+                            gc.Item().Height(topH, Mm);
                             gc.Item().Row(sr =>
                             {
                                 for (var k = from; k <= to; k++)
@@ -404,7 +458,8 @@ public static class ConfigurableTableComposer
                     {
                         var idx = i;
                         var cell = mm[idx] is { } cw ? row.ConstantItem(cw, Mm) : row.RelativeItem();
-                        cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
+                        if (!sub)
+                            cell.Element(c => Cell(c, Label(idx), cols[idx].Unit, h));
                     }
                     else
                     {
@@ -414,7 +469,13 @@ public static class ConfigurableTableComposer
                         var cell = allFixed ? row.ConstantItem(Enumerable.Range(from, to - from + 1).Sum(k => mm[k]!.Value), Mm) : row.RelativeItem();
                         cell.Column(gc =>
                         {
-                            gc.Item().Element(c => Cell(c, group!, null, topH));
+                            if (!sub)
+                            {
+                                gc.Item().Element(c => GroupCell(c, group!, topH));
+                                gc.Item().Height(subH, Mm);
+                                return;
+                            }
+                            gc.Item().Height(topH, Mm);
                             gc.Item().Row(sr =>
                             {
                                 for (var k = from; k <= to; k++)
@@ -431,6 +492,20 @@ public static class ConfigurableTableComposer
 
                 i = j + 1;
             }
+        });
+
+        if (!hasGroups)
+        {
+            Pass(container, false);
+            return;
+        }
+
+        // qe11: the C# table draws the HDF sub-headers (total / rate) after the whole first header row
+        // (Note included), so they go on a layer drawn after it - same positions, same text order.
+        container.Layers(l =>
+        {
+            l.PrimaryLayer().Element(c => Pass(c, false));
+            l.Layer().Element(c => Pass(c, true));
         });
     }
 
@@ -518,9 +593,19 @@ public static class ConfigurableTableComposer
                 cellBox = string.Equals(chrome?.RowBorders?.Trim(), "vertical", StringComparison.OrdinalIgnoreCase)
                     ? cellBox.BorderLeft(bw).BorderRight(bw)
                     : cellBox.Border(bw);
+                // qe11: chrome.padLeftPt — left indent (pt) of left-aligned body text (ThaiUR nursing /
+                // medication cells indent 1 pt like ThaiUrText.ValueBlank). Centred columns keep the
+                // symmetric 1.2 pt so their centre does not move.
+                // With chrome.padLeftPt set (ThaiUR element tables) the C# cells are mirrored exactly:
+                // left-aligned text gets padLeftPt / padRightPt (default 1.2), centred values no padding
+                // (ThaiUrText.ValueCentered and the dialysis value cells), so they wrap / centre the same.
+                var cellPad = chrome?.PadLeftPt is >= 0 and <= 72;
+                var padLeft = cellPad ? (col.Center ? 0f : chrome!.PadLeftPt!.Value) : 1.2f;
+                var padRight = cellPad ? (col.Center ? 0f : chrome!.PadRightPt is >= 0 and <= 72 ? chrome.PadRightPt.Value : 1.2f) : 1.2f;
                 var box = cellBox
                     .ExtendVertical()
-                    .PaddingHorizontal(1.2f);
+                    .PaddingLeft(padLeft)
+                    .PaddingRight(padRight);
                 // qe11: chrome.cellVAlign = "middle" centres body text (ThaiUR dialysis / nursing cells).
                 box = string.Equals(chrome?.CellVAlign?.Trim(), "middle", StringComparison.OrdinalIgnoreCase)
                     ? box.AlignMiddle()

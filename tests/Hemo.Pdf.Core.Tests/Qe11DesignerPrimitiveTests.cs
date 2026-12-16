@@ -46,6 +46,15 @@ public class Qe11DesignerPrimitiveTests
     // ---------- seed uses properties ----------
 
     [Fact]
+    public void ChromeMerge_KeepsVAlign()
+    {
+        // qe11 phase 2/F: freedom paging merges the element chrome over the preset chrome; vAlign was dropped.
+        var merged = HprpChrome.Merge(new HprpChrome { VAlign = "middle" }, new HprpChrome { Border = "thin" });
+        Assert.Equal("middle", merged!.VAlign);
+        Assert.Equal("bottom", HprpChrome.Merge(new HprpChrome { VAlign = "middle" }, new HprpChrome { VAlign = "bottom" })!.VAlign);
+    }
+
+    [Fact]
     public void Seed_ExpressesThaiUrStylingAsProperties()
     {
         var layout = LoadLayout();
@@ -285,7 +294,9 @@ public class Qe11DesignerPrimitiveTests
     public void PageNumberNone_DropsAutomaticPageNumber()
     {
         var layout = LoadLayout();
-        Assert.Equal("none", layout["page"]!["pageNumber"]!.GetValue<string>());
+        // phase 3: the seed prints the page number like the C# ThaiUR form (designer parity), so "none" is set here.
+        Assert.Equal("auto", layout["page"]!["pageNumber"]!.GetValue<string>());
+        layout["page"]!["pageNumber"] = "none";
         var without = Render(layout, "thaiur");
         Assert.DoesNotContain(without.Glyphs, g => g.Text == "/" && g.Bottom < 30);
         layout["page"]!.AsObject().Remove("pageNumber");

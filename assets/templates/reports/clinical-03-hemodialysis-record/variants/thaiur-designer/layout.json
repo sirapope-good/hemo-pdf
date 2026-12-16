@@ -8,12 +8,12 @@
     "spacingBelowMm": 0,
     "spacingBesideMm": 0,
     "border": "none",
-    "pageNumber": "none"
+    "pageNumber": "auto"
   },
   "elements": [
     {
       "id": "el-hdr-logo",
-      "type": "box-text",
+      "type": "field-row",
       "band": "content",
       "place": "below",
       "manualWidth": true,
@@ -23,14 +23,20 @@
         "wMm": 48,
         "hMm": 21.6
       },
-      "bind": "unit.fullName",
-      "align": "center",
       "chrome": {
         "border": "thin",
-        "headerFill": "#FFFFFF",
         "style": "thaiur",
         "fontSize": 7.5
-      }
+      },
+      "segments": [
+        {
+          "kind": "text",
+          "bind": "unit.fullName",
+          "flex": 1,
+          "blankLine": false,
+          "align": "center"
+        }
+      ]
     },
     {
       "id": "el-hdr-title",
@@ -40,7 +46,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 88,
+        "wMm": 87.9028,
         "hMm": 21.6
       },
       "text": "Hemodialysis Record",
@@ -49,7 +55,8 @@
         "border": "thin",
         "headerFill": "#FFFFFF",
         "fontSize": 18
-      }
+      },
+      "manualWidth": true
     },
     {
       "id": "el-hdr-meta",
@@ -243,7 +250,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9,
         "hMm": 5.4
       },
       "segments": [
@@ -258,7 +265,7 @@
         {
           "kind": "text",
           "bind": "patient.diagnosis",
-          "widthMm": 66.66666666666666,
+          "widthMm": 66.6019,
           "blankLine": false,
           "padLeftPt": 1,
           "emptyText": "-"
@@ -274,7 +281,7 @@
         {
           "kind": "text",
           "bind": "thaiur.allergies",
-          "widthMm": 33.333333333333336,
+          "widthMm": 33.3009,
           "blankLine": false,
           "padLeftPt": 1
         },
@@ -2069,7 +2076,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 105.7,
+        "wMm": 105.9028,
         "hMm": 73.4
       },
       "chrome": {
@@ -2084,7 +2091,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 105.7,
+            "wMm": 105.9028,
             "hMm": 5.0
           },
           "text": "Hemodialysis Prescription",
@@ -2105,7 +2112,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 105.7,
+            "wMm": 105.9028,
             "hMm": 46.0
           },
           "chrome": {
@@ -2356,7 +2363,7 @@
                       ],
                       "flex": 1,
                       "checkboxFirst": true,
-                      "optionTrailGapPt": 3.72
+                      "optionTrailGapPt": 4
                     }
                   ],
                   "chrome": {
@@ -2437,7 +2444,7 @@
                       ],
                       "flex": 1,
                       "checkboxFirst": true,
-                      "optionTrailGapPt": 3.72
+                      "optionTrailGapPt": 4
                     }
                   ],
                   "chrome": {
@@ -2486,7 +2493,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 54.7,
+                "wMm": 54.9028,
                 "hMm": 46.0
               },
               "chrome": {
@@ -2501,7 +2508,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2552,7 +2559,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2598,7 +2605,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2644,7 +2651,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2690,7 +2697,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2730,7 +2737,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2770,7 +2777,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2810,7 +2817,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2850,7 +2857,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2890,7 +2897,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -2910,7 +2917,9 @@
                       "kind": "text",
                       "label": "℃",
                       "widthMm": 12,
-                      "blankLine": false
+                      "blankLine": false,
+                      "fontSize": 5.5,
+                      "padLeftPt": 0
                     }
                   ],
                   "chrome": {
@@ -2935,7 +2944,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 105.7,
+            "wMm": 105.9028,
             "hMm": 22.4
           },
           "chrome": {
@@ -3077,7 +3086,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 54.7,
+                "wMm": 54.9028,
                 "hMm": 22.4
               },
               "chrome": {
@@ -3092,7 +3101,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 5.0
                   },
                   "text": "Time Dialysis",
@@ -3112,7 +3121,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 5.8
                   },
                   "segments": [
@@ -3145,7 +3154,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 5.8
                   },
                   "segments": [
@@ -3177,7 +3186,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 54.7,
+                    "wMm": 54.9028,
                     "hMm": 5.8
                   },
                   "segments": [
@@ -3219,7 +3228,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9,
         "hMm": 9.6
       },
       "tablePreset": {
@@ -3272,7 +3281,9 @@
         "rowHeightMm": 4.6,
         "headerHeightMm": 5.0,
         "rowsFromBind": "thaiur.nursingPlan",
-        "cellVAlign": "middle"
+        "cellVAlign": "middle",
+        "padLeftPt": 1,
+        "padRightPt": 0
       }
     },
     {
@@ -3283,7 +3294,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9,
         "hMm": 44.599999999999994
       },
       "tablePreset": {
@@ -3453,7 +3464,9 @@
           "*"
         ],
         "fontSize": 6.5,
-        "cellVAlign": "middle"
+        "cellVAlign": "middle",
+        "padLeftPt": 1,
+        "padRightPt": 1
       }
     },
     {
@@ -3464,7 +3477,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9,
         "hMm": 47.599999999999994
       },
       "tablePreset": {
@@ -3658,7 +3671,9 @@
           "*"
         ],
         "fontSize": 6.5,
-        "cellVAlign": "middle"
+        "cellVAlign": "middle",
+        "padLeftPt": 1,
+        "padRightPt": 1
       }
     },
     {
@@ -3670,7 +3685,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9028,
         "hMm": 6.5
       },
       "chrome": {
@@ -3686,7 +3701,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 206,
+            "wMm": 205.9028,
             "hMm": 6.5
           },
           "chrome": {
@@ -3832,7 +3847,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 82.8,
+                "wMm": 82.7028,
                 "hMm": 6.5
               },
               "items": [
@@ -3864,7 +3879,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
+        "wMm": 205.9028,
         "hMm": 6.5
       },
       "chrome": {
@@ -3880,7 +3895,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 206,
+            "wMm": 205.9028,
             "hMm": 6.5
           },
           "chrome": {
@@ -4052,7 +4067,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 82.5,
+                "wMm": 82.4028,
                 "hMm": 6.5
               },
               "items": [
@@ -5355,8 +5370,7 @@
           "chrome": {
             "border": "thin",
             "style": "thaiur",
-            "fontSize": 7.5,
-            "padLeftPt": 1
+            "fontSize": 7.5
           }
         }
       ],
@@ -5371,7 +5385,7 @@
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 130,
+        "wMm": 129.9028,
         "hMm": 102.7
       },
       "chrome": {
@@ -5388,7 +5402,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 130,
+            "wMm": 129.9028,
             "hMm": 36.5
           },
           "chrome": {
@@ -5667,7 +5681,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 88,
+                "wMm": 87.9028,
                 "hMm": 36.5
               },
               "chrome": {
@@ -5682,7 +5696,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 88,
+                    "wMm": 87.9028,
                     "hMm": 5.0
                   },
                   "text": "Medication duration HD",
@@ -5703,7 +5717,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 88,
+                    "wMm": 87.9,
                     "hMm": 26.9
                   },
                   "tablePreset": {
@@ -5760,7 +5774,9 @@
                       "16",
                       "14"
                     ],
-                    "rowBorders": "vertical"
+                    "rowBorders": "vertical",
+                    "padLeftPt": 1,
+                    "padRightPt": 0
                   }
                 },
                 {
@@ -5771,7 +5787,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 88,
+                    "wMm": 87.9028,
                     "hMm": 4.6
                   },
                   "segments": [
@@ -5810,7 +5826,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 130,
+            "wMm": 129.9028,
             "hMm": 22.0
           },
           "chrome": {
@@ -5826,7 +5842,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.5
               },
               "chrome": {
@@ -5842,7 +5858,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 102,
+                    "wMm": 101.9028,
                     "hMm": 5.5
                   },
                   "segments": [
@@ -5903,7 +5919,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.5
               },
               "chrome": {
@@ -5919,7 +5935,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 102,
+                    "wMm": 101.9028,
                     "hMm": 5.5
                   },
                   "segments": [
@@ -5980,7 +5996,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.5
               },
               "chrome": {
@@ -5996,7 +6012,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 102,
+                    "wMm": 101.9028,
                     "hMm": 5.5
                   },
                   "segments": [
@@ -6058,7 +6074,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.5
               },
               "chrome": {
@@ -6074,7 +6090,7 @@
                   "box": {
                     "xMm": 0,
                     "yMm": 0,
-                    "wMm": 102,
+                    "wMm": 101.9028,
                     "hMm": 5.5
                   },
                   "segments": [
@@ -6138,7 +6154,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 130,
+            "wMm": 129.9028,
             "hMm": 23.4
           },
           "bind": "thaiur.__blank",
@@ -6157,7 +6173,7 @@
           "box": {
             "xMm": 0,
             "yMm": 0,
-            "wMm": 130,
+            "wMm": 129.9028,
             "hMm": 20.8
           },
           "chrome": {
@@ -6172,7 +6188,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.2
               },
               "segments": [
@@ -6244,7 +6260,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.2
               },
               "segments": [
@@ -6335,7 +6351,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.2
               },
               "segments": [
@@ -6368,7 +6384,7 @@
               "box": {
                 "xMm": 0,
                 "yMm": 0,
-                "wMm": 130,
+                "wMm": 129.9028,
                 "hMm": 5.2
               },
               "segments": [

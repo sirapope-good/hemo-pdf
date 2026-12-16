@@ -260,7 +260,50 @@ internal static class HemosheetDesignerEngine
         var enriched = EnrichedData(data, vm);
         var sized = elements.Select(e => SizeElement(e, enriched)).ToList();
         sized = BalanceColumns(sized, enriched);
+        // Spacers follow the C# estimate (above); the note rows themselves then take their real height.
+        sized = sized.Select(e => GrowWrapRows(e, enriched)).ToList();
         return sized;
+    }
+
+    /// <summary>
+    /// qe11: a row with <c>chrome.wrapReserveBind</c> is a C# <c>MinHeight</c> row (ThaiUR nurse notes):
+    /// wrapped text makes it lines × font size (line height 1) + 0.8 pt padding when that is taller than
+    /// the box. The ComposeBand spacers keep using the 3.4 mm/line estimate (see <see cref="BalanceColumns"/>),
+    /// exactly like the C# form, so only the rows and what follows them move.
+    /// </summary>
+    private static HprpDesignerElement GrowWrapRows(HprpDesignerElement e, JsonElement? data)
+    {
+        if (e.Children is not { Count: > 0 } kids)
+            return e;
+
+        if (!string.IsNullOrWhiteSpace(e.Chrome?.WrapReserveBind) && IsRowGroup(e))
+        {
+            var bind = e.Chrome!.WrapReserveBind!;
+            var text = Hemo.Pdf.Core.Hprp.HprpJsonPath.AsString(Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(data, bind)) ?? "";
+            var textKid = kids.FirstOrDefault(k => k.Segments?.Any(s => string.Equals(s.Bind?.Trim(), bind.Trim(), StringComparison.Ordinal)) == true);
+            if (textKid is null || string.IsNullOrWhiteSpace(text))
+                return e;
+            const float ptPerMm = 72f / 25.4f;
+            var fontSize = textKid.Chrome?.FontSize is > 0 and < 48 ? textKid.Chrome.FontSize.Value : HemosheetThaiUrStyle.BaseFontSize;
+            var widthPt = textKid.Box.WMm * ptPerMm - 2f;
+            var lines = Math.Clamp(Hemo.Pdf.Rendering.TextWidthEstimator.EstimateLines(text.Trim(), widthPt, fontSize), 1, HemosheetThaiUrStyle.NurseNoteMaxLines);
+            var needMm = (lines * fontSize + 0.8f) / ptPerMm;
+            var h = ElementHeight(e);
+            if (needMm <= h + 0.01f)
+                return e;
+            var grown = kids.Select(k => WithHeightMm(k, needMm)).ToList();
+            return WithHeightMm(e.WithBoxAndChildren(e.Box, grown), needMm);
+        }
+
+        var sizedKids = kids.Select(k => GrowWrapRows(k, data)).ToList();
+        var result = e.WithBoxAndChildren(e.Box, sizedKids);
+        if (IsGroupElement(result))
+        {
+            var gh = ElementHeight(result);
+            if (Math.Abs(gh - result.Box.HMm) > 0.01f)
+                result = WithHeightMm(result, gh);
+        }
+        return result;
     }
 
     private static bool HasDataDrivenMarker(HprpDesignerElement e) =>

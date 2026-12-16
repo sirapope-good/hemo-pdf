@@ -253,7 +253,9 @@ public static class ThaiUrDesignerFields
             ["nursingPlan"] = nursingPlan,
             ["medicines"] = medicines,
             ["footer"] = BuildFooter(vm),
-            ["allergies"] = Seg(ThaiUrData.Allergies(vm)),
+            // Not Thai-segmented: the C# form prints ThaiUrData.Allergies as one run, and the segment
+            // break characters showed up as extra glyphs in the page text (parity).
+            ["allergies"] = ThaiUrData.Allergies(vm),
             ["date"] = ThaiUrData.Date(vm.CycleStartTime),
         };
     }

@@ -24,6 +24,8 @@ public sealed class HprpTableLayoutModel
     public float HeaderHeightMm { get; init; }
     public float SlotHeightMm { get; init; }
     public float BlockHeightMm { get; init; }
+    /// <summary>qe11: empty space under fixed-height freedom rows (vertical column rules continue through it).</summary>
+    public float FillerHeightMm { get; init; }
     public IReadOnlyList<string> HeaderLabels { get; init; } = [];
     public IReadOnlyList<HprpTableRowModel> Rows { get; init; } = [];
 }
@@ -66,9 +68,30 @@ public static class HprpTableLayoutEngine
         var dialysisHeader = rowMode == HprpTableRowModes.Freedom
             && string.Equals(preset.Chrome?.HeaderStyle?.Trim(), "dialysis-units", StringComparison.OrdinalIgnoreCase)
             && preset.Chrome?.HeaderHeightMm is > 0;
-        var slotHeight = dialysisHeader
+        // qe11: a freedom table with chrome.headerHeightMm draws its header at that height (ThaiUR
+        // medication table: 5.5 mm like the C# MedColHeaderMm) and shares the rest of the box among the rows.
+        var customHeader = rowMode == HprpTableRowModes.Freedom && preset.Chrome?.HeaderHeightMm is > 0;
+        var slotHeight = customHeader
             ? Math.Max((Math.Max(0f, boxHeightMm - preset.Chrome!.HeaderHeightMm!.Value)) / Math.Max(1, freedomRows), MinSlotHeightMm)
             : BudgetSlotHeight(boxHeightMm, rowMode, preset.GroupCount, slots, freedomRows, matrixRows);
+        // qe11: chrome.rowHeightMm on a (non-dialysis) custom-header freedom table keeps rows at that height and
+        // leaves the rest of the box as an empty filler under them (ThaiUR medication rows are Rh = 4.6 mm
+        // with the spacer below, not stretched to share the box).
+        // qe11: a box sized as header + rows x rowHeightMm divides back to rowHeightMm only up to float noise;
+        // snap so the rows sit exactly where the C# Height(Rh) rows do (it accumulated ~0.0007 pt by row 7).
+        if (customHeader && preset.Chrome?.RowHeightMm is > 0 and var exactRow && Math.Abs(slotHeight - exactRow) < 0.01f)
+            slotHeight = exactRow;
+        var fillerHeight = 0f;
+        if (customHeader && !dialysisHeader && preset.Chrome?.RowHeightMm is > 0 and var rowH)
+        {
+            var avail = Math.Max(0f, boxHeightMm - preset.Chrome!.HeaderHeightMm!.Value);
+            var rowCount = Math.Max(1, freedomRows);
+            if (rowH * rowCount < avail - 0.05f)
+            {
+                slotHeight = rowH;
+                fillerHeight = avail - rowH * rowCount;
+            }
+        }
         var blockHeight = slotHeight * (rowMode switch
         {
             HprpTableRowModes.Freedom => freedomRows,
@@ -88,8 +111,9 @@ public static class HprpTableLayoutEngine
         return new HprpTableLayoutModel
         {
             Preset = preset,
-            HeaderHeightMm = dialysisHeader ? preset.Chrome!.HeaderHeightMm!.Value : HeaderBarHeightMm,
+            HeaderHeightMm = customHeader ? preset.Chrome!.HeaderHeightMm!.Value : HeaderBarHeightMm,
             SlotHeightMm = slotHeight,
+            FillerHeightMm = fillerHeight,
             BlockHeightMm = blockHeight,
             HeaderLabels = headerLabels,
             Rows = rows,

@@ -133,9 +133,9 @@ public static class ConfigurableFieldRowComposer
                 if (segment.DividerBefore == true)
                 {
                     var dw = thaiur ? HemosheetThaiUrStyle.BorderWidth : 0.5f;
-                    // BorderLeft takes dw pt of width; the negative left padding gives it back so the text
-                    // keeps its position (the rule is drawn over the segment's left padding area).
-                    cell = cell.ExtendVertical().BorderLeft(dw).PaddingLeft(-dw);
+                    // BorderLeft is drawn over the cell edge and takes no layout width, so the text keeps its
+                    // position (a former PaddingLeft(-dw) "give-back" moved it dw pt left of the C# form).
+                    cell = cell.ExtendVertical().BorderLeft(dw);
                 }
                 if (split > 0 && i < segments.Count - 1)
                     cell = cell.BorderRight(split);
@@ -380,8 +380,22 @@ public static class ConfigurableFieldRowComposer
         var cap = string.IsNullOrWhiteSpace(value)
             ? 0
             : PdfFitText.LineCap((string.IsNullOrWhiteSpace(segment.Label) ? "" : segment.Label!.TrimEnd() + " ") + value, slot, site);
+        if (thaiurStyle && string.IsNullOrWhiteSpace(value))
+        {
+            // qe11: the C# ThaiUR form prints a label-only cell as just the label, and an empty value cell as
+            // nothing — no trailing label space and no NBSP filler glyph (they showed up as extra spaces in the
+            // page text and broke glyph parity).
+            if (!string.IsNullOrWhiteSpace(segment.Label))
+                cell.Text(segment.Label!.TrimEnd()).Style(labelStyle);
+            return;
+        }
+
         cell.Text(t =>
         {
+            // qe11: ThaiUR centres the block (AlignCenter container) but keeps wrapped lines left-aligned
+            // inside it (C# logo cell: a long unit name's 2nd line starts at the cell's left edge).
+            if (thaiurStyle && string.Equals(segment.Align?.Trim(), "center", StringComparison.OrdinalIgnoreCase))
+                t.AlignLeft();
             if (cap > 0)
                 t.ClampLines(cap, "…");
             if (!string.IsNullOrWhiteSpace(segment.Label))
