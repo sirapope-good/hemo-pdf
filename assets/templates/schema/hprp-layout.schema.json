@@ -19,7 +19,8 @@
         "spacingBesideMm": { "type": "number", "minimum": 0, "maximum": 80 },
         "orientation": { "type": "string", "enum": ["portrait", "landscape"] },
         "border": { "type": "string", "enum": ["none", "thin"] },
-        "contentBorder": { "type": "string", "enum": ["none", "thin"] }
+        "contentBorder": { "type": "string", "enum": ["none", "thin"] },
+        "pageNumber": { "type": "string", "enum": ["auto", "none"], "description": "designer: auto (default) prints the renderer page number; none drops it" }
       }
     },
     "header": { "$ref": "#/$defs/node" },

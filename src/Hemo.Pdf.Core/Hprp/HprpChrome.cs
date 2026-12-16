@@ -644,6 +644,7 @@ public sealed class HprpChrome
             ParagraphCount = overlay.ParagraphCount ?? bas.ParagraphCount,
             RowFrom = overlay.RowFrom ?? bas.RowFrom,
             RowCount = overlay.RowCount ?? bas.RowCount,
+            VAlign = overlay.VAlign ?? bas.VAlign,
             FlowParagraphs = overlay.FlowParagraphs ?? bas.FlowParagraphs,
             Style = overlay.Style ?? bas.Style,
             ColumnWidthsMm = overlay.ColumnWidthsMm ?? bas.ColumnWidthsMm,
