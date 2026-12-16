@@ -319,25 +319,7 @@ internal sealed class DefaultHemosheetForm
         });
     }
 
-    // CICM Topic list (hemosheet-default-cicm.pdf) — not ThaiUR Pale/Edema-first list.
-    private static readonly (string Label, string[] Keys)[] TopicRows =
-    [
-        ("Pain", ["pain"]),
-        ("Chest discomfort", ["chest", "chestpain", "chest discomfort"]),
-        ("Dyspnea", ["dyspnea", "dys"]),
-        ("Fever", ["fever"]),
-        ("Headache", ["head", "headache"]),
-        ("Nausea/Vomit", ["vomit", "nausea", "vomitting"]),
-        ("Sleep disturbance", ["sleep"]),
-        ("Bleeding", ["pbleed", "bleeding", "prolong"]),
-        ("Itching", ["itch", "itching"]),
-        ("Engorged neck vein", ["neck", "engorged", "neckvein"]),
-        ("Pale", ["pale"]),
-        ("Edema", ["edema"]),
-        ("Poor oral intake", ["ano", "anorexia", "oral", "intake"]),
-        ("Psychosocial problem", ["anxiety", "psycho", "psychosocial"]),
-        ("Other", ["other"]),
-    ];
+    private static (string Label, string[] Keys)[] TopicRows => DefaultDesignerFields.TopicRows;
 
     private static void VolumeAssessment(IContainer c, HemosheetReportViewModel vm)
     {
@@ -391,8 +373,7 @@ internal sealed class DefaultHemosheetForm
         });
     }
 
-    private static string Liters(float? liters) =>
-        liters is null ? "-" : $"{ThaiUrDataHelper.Num(liters)} L";
+    private static string Liters(float? liters) => DefaultDesignerFields.Liters(liters);
 
     private static void LabelValue(ColumnDescriptor col, string label, string? value, float labelMm = 22f, float? rowHeightMm = null)
     {

@@ -55,7 +55,8 @@ public class Clinical03DesignerVariantTests
     private static readonly List<(string? Id, string? Widget)> ExpectedBlocks =
     [
         ("hd-header", null),
-        ("hd-top-band", HprpWidgetIds.HemosheetDefaultTopBand),
+        ("hd-top-band", null),
+        ("hd-top-band-rx", null),
         ("hd-dialysis-hd", null),
         ("hd-dialysis-hdf", null),
         ("hd-vitals", null),
@@ -80,6 +81,32 @@ public class Clinical03DesignerVariantTests
             Assert.NotEmpty(binds);
             Assert.All(binds, b => Assert.StartsWith("defaultForm.", b));
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void TopBand_EveryBindResolves_ModeAndYesNoFollowTheCSharpForm(string fixture)
+    {
+        var (vm, _) = LoadFixture(fixture);
+        var fields = Hemo.Pdf.Sections.Default.DefaultDesignerFields.Build(vm);
+        var layout = LoadVariant().Layout;
+        var binds = layout.Elements.Where(e => e.Id is "hd-top-band" or "hd-top-band-rx")
+            .SelectMany(Flatten)
+            .SelectMany(e => (e.Segments ?? []).Select(s => s.Bind).Append(e.Bind))
+            .Where(b => !string.IsNullOrWhiteSpace(b)).Distinct().ToList();
+        Assert.True(binds.Count >= 40, $"top band binds: {binds.Count}");
+        foreach (var bind in binds)
+        {
+            System.Text.Json.Nodes.JsonNode? node = fields;
+            foreach (var part in bind!.Split('.').Skip(1))
+                node = node?[part];
+            Assert.True(node is not null, $"{fixture}: {bind} does not resolve");
+        }
+
+        var tb = fields["topBand"]!;
+        var mode = vm.DialysisPrescription.Mode?.Trim().ToUpperInvariant();
+        Assert.Equal(mode == "HD" ? "HD" : mode is "HDF" or "OHDF" ? "Online" : "", tb["mode"]!.GetValue<string>());
+        Assert.All(Enumerable.Range(0, 15), i => Assert.Contains(tb["topics"]![$"t{i}"]!.GetValue<string>(), new[] { "Y", "N", "" }));
     }
 
     [Fact]
@@ -157,7 +184,8 @@ public class Clinical03DesignerVariantTests
         var (vm, data) = LoadFixture(fixture);
         var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
         Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
-        Assert.Equal(6, plan.Content.Count);
+        // header, top band (Topic/Volume | Prescription beside), dialysis, vitals, fluid summary, footer.
+        Assert.Equal(7, plan.Content.Count);
         Assert.Empty(plan.Header);
         Assert.Empty(plan.Footer);
     }
@@ -189,14 +217,20 @@ public class Clinical03DesignerVariantTests
         var package = LoadVariant();
         var (vm, data) = LoadFixture("hd-av");
         var sections = HemosheetDesignerMeasure.Measure(package, vm, data)!;
-        Assert.Equal(6, sections.Count);
+        Assert.Equal(7, sections.Count);
         Assert.All(sections, s => Assert.Equal(1, s.Page));
         var y = 2f; // page margin
+        var rowY = y;
         foreach (var s in sections)
         {
+            var el = package.Layout.Elements.Single(e => e.Id == s.Id);
+            // A "beside" block shares the y of the block it sits next to (top band: Prescription beside Topic/Volume).
+            var beside = string.Equals(el.Place, "beside", StringComparison.OrdinalIgnoreCase);
+            if (beside)
+                y = rowY;
             Assert.Equal(y, s.YMm, 1);
-            var box = package.Layout.Elements.Single(e => e.Id == s.Id).Box.HMm;
-            Assert.True(Math.Abs(box - s.HMm) <= 0.5f, $"{s.Id}: layout {box} vs measured {s.HMm}");
+            Assert.True(Math.Abs(el.Box.HMm - s.HMm) <= 0.5f, $"{s.Id}: layout {el.Box.HMm} vs measured {s.HMm}");
+            rowY = y;
             y += s.HMm;
         }
     }

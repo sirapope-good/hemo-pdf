@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Hemo.Pdf.Core.Models.Hemosheet;
 using Hemo.Pdf.Sections.Hemosheet;
+using Hemo.Pdf.Sections.ThaiUr;
 
 namespace Hemo.Pdf.Sections.Default;
 
@@ -47,12 +48,88 @@ public static class DefaultDesignerFields
                 ["hdfRows"] = DialysisRows(vm, showHdf: true),
             },
             ["fluid"] = Fluid(vm),
+            ["topBand"] = TopBand(vm),
             ["vitals"] = new JsonObject
             {
                 // Printed after the bold "Pre HD  " / "Post HD  " label (field-row segment labelSpaces 2).
                 ["pre"] = VitalsLine(vm.PreVital),
                 ["post"] = VitalsLine(vm.PostVital),
             },
+        };
+    }
+
+    /// <summary>CICM Topic list (hemosheet-default-cicm.pdf) shared by the C# top band and the designer binds.</summary>
+    public static readonly (string Label, string[] Keys)[] TopicRows =
+    [
+        ("Pain", ["pain"]),
+        ("Chest discomfort", ["chest", "chestpain", "chest discomfort"]),
+        ("Dyspnea", ["dyspnea", "dys"]),
+        ("Fever", ["fever"]),
+        ("Headache", ["head", "headache"]),
+        ("Nausea/Vomit", ["vomit", "nausea", "vomitting"]),
+        ("Sleep disturbance", ["sleep"]),
+        ("Bleeding", ["pbleed", "bleeding", "prolong"]),
+        ("Itching", ["itch", "itching"]),
+        ("Engorged neck vein", ["neck", "engorged", "neckvein"]),
+        ("Pale", ["pale"]),
+        ("Edema", ["edema"]),
+        ("Poor oral intake", ["ano", "anorexia", "oral", "intake"]),
+        ("Psychosocial problem", ["anxiety", "psycho", "psychosocial"]),
+        ("Other", ["other"]),
+    ];
+
+    /// <summary>Y / N / empty for a Y-N checkbox pair (option values "Y" and "N").</summary>
+    private static string Yn(bool? yes) => yes switch { true => "Y", false => "N", _ => "" };
+
+    public static string Liters(float? liters) =>
+        liters is null ? "-" : $"{ThaiUrData.Num(liters)} L";
+
+    /// <summary>Top band (Topic / Assessment / Volume Assessment | Prescription / Anticoagulant / Time Dialysis).</summary>
+    private static JsonObject TopBand(HemosheetReportViewModel vm)
+    {
+        var d = vm.Dehydration;
+        var pr = vm.DialysisPrescription;
+        var topics = new JsonObject();
+        for (var i = 0; i < TopicRows.Length; i++)
+            topics[$"t{i}"] = Yn(ThaiUrData.PreState(vm, TopicRows[i].Keys));
+        var bruitCont = ThaiUrData.PreState(vm, "bruit", "vas:av:bruit", "bruit:continue") == true;
+        var bruitSys = ThaiUrData.PreState(vm, "bruit:systolic", "systolic") == true;
+        var hd = string.Equals(pr.Mode, "HD", StringComparison.OrdinalIgnoreCase);
+        var online = string.Equals(pr.Mode, "HDF", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(pr.Mode, "OHDF", StringComparison.OrdinalIgnoreCase);
+        return new JsonObject
+        {
+            ["topics"] = topics,
+            ["preBw"] = ThaiUrData.Kg(d.PreWeight),
+            ["lastBw"] = ThaiUrData.Kg(d.LastPostWeight),
+            ["dryWeight"] = ThaiUrData.Kg(pr.DryWeight),
+            ["weightGain"] = ThaiUrData.WeightGain(vm),
+            ["ufNet"] = Liters(d.UfNet ?? d.TotalUf),
+            ["meal"] = ThaiUrData.Kg(d.FoodIntakeWeight),
+            ["ufGoal"] = Liters(d.UfGoal ?? d.UfEstimate ?? d.UfNet),
+            ["postBw"] = ThaiUrData.Kg(d.PostWeight),
+            ["weightLoss"] = ThaiUrData.WeightLoss(vm),
+            ["inflammation"] = Yn(ThaiUrData.PreState(vm, "inf", "inflame", "inflamation", "vas:inflammation")),
+            ["thrill"] = Yn(ThaiUrData.PreState(vm, "thrill", "vas:av:thrill")),
+            ["bruit"] = bruitCont && bruitSys ? "both" : bruitCont ? "Cont." : bruitSys ? "Sys." : "",
+            ["highRisk"] = ThaiUrData.Checked(vm, "High risk of fall") ? "Yes" : "",
+            ["machine"] = vm.Bed ?? "",
+            ["dialyzer"] = pr.Dialyzer ?? "",
+            ["surfaceArea"] = pr.DialyzerSurfaceArea is not null ? $"{ThaiUrData.Num(pr.DialyzerSurfaceArea)} m²" : "-",
+            ["reason"] = ThaiUrData.OtherText(vm, "reason") ?? "-",
+            ["mode"] = hd ? "HD" : online ? "Online" : "",
+            ["na"] = ThaiUrData.Num(pr.DialysateNa),
+            ["k"] = ThaiUrData.Num(pr.DialysateK),
+            ["ca"] = ThaiUrData.Num(pr.DialysateCa),
+            ["hco3"] = ThaiUrData.Num(pr.DialysateHco3),
+            ["flow"] = ThaiUrData.Num(pr.DialysateFlowRate),
+            ["temp"] = ThaiUrData.Num(pr.DialysateTemperature),
+            ["noHeparin"] = vm.IsAcNotUsed ? "Yes" : "",
+            ["loading"] = $"Loading: {ThaiUrData.Ml(pr.InitialAmountMl)}",
+            ["maintenance"] = $"Maintenance: {ThaiUrData.Ml(pr.MaintainAmountMl)}",
+            ["timeStart"] = ThaiUrData.Time(vm.CycleStartTime),
+            ["duration"] = pr.DurationHours is not null ? $"{ThaiUrData.Num(pr.DurationHours)} Hours" : "-",
+            ["timeOff"] = ThaiUrData.Time(vm.CycleEndTime),
         };
     }
 
@@ -133,5 +210,36 @@ public static class DefaultDesignerFields
         yield return ("defaultForm.vitals.pre", "สัญญาณชีพก่อนฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
         yield return ("defaultForm.vitals.post", "สัญญาณชีพหลังฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
         yield return ("defaultForm.header.age", "อายุ เช่น 58 years (ว่าง = -)");
+        yield return ("defaultForm.topBand.topics.t0", "Topic ก่อนฟอก (t0..t14 ตามลำดับ Pain … Other): Y / N / ว่าง");
+        yield return ("defaultForm.topBand.preBw", "น้ำหนักก่อนฟอก Pre HD BW (เช่น 60 Kg)");
+        yield return ("defaultForm.topBand.lastBw", "น้ำหนักหลังฟอกครั้งก่อน Last BW");
+        yield return ("defaultForm.topBand.dryWeight", "น้ำหนักแห้ง Dry Weight");
+        yield return ("defaultForm.topBand.weightGain", "น้ำหนักที่เพิ่มขึ้น Weight gain");
+        yield return ("defaultForm.topBand.ufNet", "UF Net (ลิตร)");
+        yield return ("defaultForm.topBand.meal", "อาหาร/น้ำดื่มระหว่างฟอก Meal/drink");
+        yield return ("defaultForm.topBand.ufGoal", "เป้าหมาย UF Goal (ลิตร)");
+        yield return ("defaultForm.topBand.postBw", "น้ำหนักหลังฟอก Post HD BW");
+        yield return ("defaultForm.topBand.weightLoss", "น้ำหนักที่ลดลง Weight loss");
+        yield return ("defaultForm.topBand.inflammation", "Inflammation ของเส้นฟอก: Y / N / ว่าง");
+        yield return ("defaultForm.topBand.thrill", "Thrill: Y / N / ว่าง");
+        yield return ("defaultForm.topBand.bruit", "Bruit: Cont. / Sys. / both / ว่าง");
+        yield return ("defaultForm.topBand.highRisk", "เสี่ยงพลัดตกหกล้ม High risk of fall: Yes / ว่าง");
+        yield return ("defaultForm.topBand.machine", "เครื่องฟอก (เตียง)");
+        yield return ("defaultForm.topBand.dialyzer", "ตัวกรอง Dialyzer");
+        yield return ("defaultForm.topBand.surfaceArea", "พื้นที่ผิวตัวกรอง (m²)");
+        yield return ("defaultForm.topBand.reason", "สาเหตุการทิ้งตัวกรอง (ว่าง = -)");
+        yield return ("defaultForm.topBand.mode", "โหมดฟอก: HD / Online (HDF, OHDF) / ว่าง");
+        yield return ("defaultForm.topBand.na", "Dialysate Na (mEq/L)");
+        yield return ("defaultForm.topBand.k", "Dialysate K+ (mEq/L)");
+        yield return ("defaultForm.topBand.ca", "Dialysate Ca2+ (mEq/L)");
+        yield return ("defaultForm.topBand.hco3", "Dialysate HCO3 (mEq/L)");
+        yield return ("defaultForm.topBand.flow", "Dialysis Flow (ml/min)");
+        yield return ("defaultForm.topBand.temp", "Dialysis Temp (℃)");
+        yield return ("defaultForm.topBand.noHeparin", "ไม่ใช้เฮพาริน No Heparin: Yes / ว่าง");
+        yield return ("defaultForm.topBand.loading", "ข้อความ Loading: x ml");
+        yield return ("defaultForm.topBand.maintenance", "ข้อความ Maintenance: x ml");
+        yield return ("defaultForm.topBand.timeStart", "เวลาเริ่มฟอก HH:mm");
+        yield return ("defaultForm.topBand.duration", "ระยะเวลาฟอก (Hours)");
+        yield return ("defaultForm.topBand.timeOff", "เวลาสิ้นสุดฟอก HH:mm");
     }
 }

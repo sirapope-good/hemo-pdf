@@ -358,16 +358,2765 @@
     },
     {
       "id": "hd-top-band",
-      "type": "dense",
+      "type": "group",
+      "direction": "column",
       "band": "content",
-      "widget": "hemosheet-default.top-band",
       "place": "below",
+      "manualWidth": true,
       "box": {
         "xMm": 0,
         "yMm": 33.0,
-        "wMm": 206,
+        "wMm": 115.0,
         "hMm": 67.5
-      }
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "tb-left-head",
+          "type": "group",
+          "direction": "row",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 0,
+            "yMm": 33.0,
+            "wMm": 115.0,
+            "hMm": 4.5
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "tb-topic-bar",
+              "type": "box-text",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 0,
+                "yMm": 33.0,
+                "wMm": 46.5,
+                "hMm": 4.5
+              },
+              "text": "Topic",
+              "align": "center",
+              "chrome": {
+                "border": "thin",
+                "headerFill": "$branding.sectionHeaderBackground",
+                "style": "thaiur",
+                "fontSize": 7.5
+              }
+            },
+            {
+              "id": "tb-assess-bar",
+              "type": "box-text",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 46.5,
+                "yMm": 33.0,
+                "wMm": 28.0,
+                "hMm": 4.5
+              },
+              "text": "Assessment",
+              "align": "center",
+              "chrome": {
+                "border": "thin",
+                "headerFill": "$branding.sectionHeaderBackground",
+                "style": "thaiur",
+                "fontSize": 7.5
+              }
+            },
+            {
+              "id": "tb-vol-bar",
+              "type": "box-text",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 74.5,
+                "yMm": 33.0,
+                "wMm": 40.5,
+                "hMm": 4.5
+              },
+              "text": "Volume Assessment",
+              "align": "center",
+              "chrome": {
+                "border": "thin",
+                "headerFill": "$branding.sectionHeaderBackground",
+                "style": "thaiur",
+                "fontSize": 7.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "tb-left-body",
+          "type": "group",
+          "direction": "row",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 0,
+            "yMm": 37.5,
+            "wMm": 115.0,
+            "hMm": 63.0
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "tb-topics",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 0,
+                "yMm": 37.5,
+                "wMm": 46.5,
+                "hMm": 63.0
+              },
+              "chrome": {
+                "border": "none"
+              },
+              "children": [
+                {
+                  "id": "tb-topic-0",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 37.5,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Pain",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-1",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 41.7,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Chest discomfort",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-2",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 45.9,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Dyspnea",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-3",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 50.1,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Fever",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-4",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 54.3,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Headache",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-5",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 58.5,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Nausea/Vomit",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-6",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 62.7,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Sleep disturbance",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-7",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 66.9,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Bleeding",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-8",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 71.1,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Itching",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-9",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 75.3,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Engorged neck vein",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-10",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 79.5,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Pale",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-11",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 83.7,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Edema",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-12",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 87.9,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Poor oral intake",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-13",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 92.1,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Psychosocial problem",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-topic-14",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 0,
+                    "yMm": 96.3,
+                    "wMm": 46.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Other",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tb-assess",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 46.5,
+                "yMm": 37.5,
+                "wMm": 28.0,
+                "hMm": 63.0
+              },
+              "chrome": {
+                "border": "thin"
+              },
+              "children": [
+                {
+                  "id": "tb-assess-0",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 37.5,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t0",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-1",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 41.7,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t1",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-2",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 45.9,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t2",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-3",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 50.1,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t3",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-4",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 54.3,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t4",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-5",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 58.5,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t5",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-6",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 62.7,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t6",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-7",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 66.9,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t7",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-8",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 71.1,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t8",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-9",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 75.3,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t9",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-10",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 79.5,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t10",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-11",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 83.7,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t11",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-12",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 87.9,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t12",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-13",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 92.1,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t13",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-assess-14",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 46.5,
+                    "yMm": 96.3,
+                    "wMm": 28.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        },
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.topics.t14",
+                      "flex": 1,
+                      "checkboxGapPt": 2,
+                      "optionGapPt": 3
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tb-volume",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 74.5,
+                "yMm": 37.5,
+                "wMm": 40.5,
+                "hMm": 63.0
+              },
+              "chrome": {
+                "border": "thin"
+              },
+              "children": [
+                {
+                  "id": "tb-vol-pre-bw",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 37.5,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Pre HD BW",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.preBw",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-last-bw",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 41.7,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Last BW",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.lastBw",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-dry",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 45.9,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Dry Weight",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.dryWeight",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-gain",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 50.1,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Weight gain",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.weightGain",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-uf-net",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 54.3,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "UF Net",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.ufNet",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-meal",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 58.5,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Meal/drink",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.meal",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-uf-goal",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 62.7,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "UF Goal",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.ufGoal",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-outcome-bar",
+                  "type": "box-text",
+                  "band": "content",
+                  "place": "below",
+                  "manualWidth": true,
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 66.9,
+                    "wMm": 40.5,
+                    "hMm": 4.5
+                  },
+                  "text": "Outcome",
+                  "align": "center",
+                  "chrome": {
+                    "border": "thin",
+                    "headerFill": "$branding.sectionHeaderBackground",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  }
+                },
+                {
+                  "id": "tb-vol-post-bw",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 71.4,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Post HD BW",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.postBw",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-loss",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 75.6,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Weight loss",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.weightLoss",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-inflammation",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 79.8,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Inflammation",
+                      "widthMm": 16,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.inflammation",
+                      "widthMm": 10,
+                      "checkboxGapPt": 3
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.inflammation",
+                      "flex": 1,
+                      "checkboxGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-thrill",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 84.0,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Thrill",
+                      "widthMm": 16,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Y"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.thrill",
+                      "widthMm": 10,
+                      "checkboxGapPt": 3
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "N"
+                        }
+                      ],
+                      "padLeftPt": 2,
+                      "bind": "defaultForm.topBand.thrill",
+                      "flex": 1,
+                      "checkboxGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-bruit",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 88.2,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Bruit",
+                      "widthMm": 12,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Cont.",
+                          "match": [
+                            "both"
+                          ]
+                        },
+                        {
+                          "value": "Sys.",
+                          "match": [
+                            "both"
+                          ]
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "bind": "defaultForm.topBand.bruit",
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 6.5,
+                      "checkboxGapPt": 1,
+                      "optionGapPt": 2
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-vol-high-risk",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 74.5,
+                    "yMm": 92.4,
+                    "wMm": 40.5,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Yes",
+                          "label": "High risk of fall"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "bind": "defaultForm.topBand.highRisk",
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 6.5,
+                      "checkboxGapPt": 2
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hd-top-band-rx",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "beside",
+      "manualWidth": true,
+      "box": {
+        "xMm": 115.0,
+        "yMm": 33.0,
+        "wMm": 90.9,
+        "hMm": 67.5
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "tb-rx-bar",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 115.0,
+            "yMm": 33.0,
+            "wMm": 90.9,
+            "hMm": 4.5
+          },
+          "text": "Hemodialysis Prescription",
+          "align": "center",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "style": "thaiur",
+            "fontSize": 7.5
+          }
+        },
+        {
+          "id": "tb-rx-body",
+          "type": "group",
+          "direction": "row",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 115.0,
+            "yMm": 37.5,
+            "wMm": 90.9,
+            "hMm": 42.0
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "tb-rx-machine-col",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 115.0,
+                "yMm": 37.5,
+                "wMm": 51.0,
+                "hMm": 42.0
+              },
+              "chrome": {
+                "border": "none"
+              },
+              "children": [
+                {
+                  "id": "tb-rx-machine",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 37.5,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Machine",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.machine",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-dialyzer",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 41.7,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Dialyzer",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.dialyzer",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-surface",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 45.9,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Surface area",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.surfaceArea",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-use-no",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 50.1,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Use No.",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "New",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-last-tcv",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 54.3,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Last TCV",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "-",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-grade",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 58.5,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Grade",
+                      "widthMm": 17,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "-",
+                      "flex": 1,
+                      "padLeftPt": 1
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-test-leak",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 62.7,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Test Leak",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Pass"
+                        },
+                        {
+                          "value": "Not Pass"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 1.5,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-disinfectant",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 66.9,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Disinfectant",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Peracitic acid"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 1.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-disinfectant-test",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 71.1,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Disinfectant test",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Pass"
+                        },
+                        {
+                          "value": "Not Pass"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 1.5,
+                      "optionGapPt": 3
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-reason",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 75.3,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "สาเหตุการทิ้งตัวกรอง",
+                      "bind": "defaultForm.topBand.reason",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tb-rx-mode-col",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 166.0,
+                "yMm": 37.5,
+                "wMm": 39.9,
+                "hMm": 42.0
+              },
+              "chrome": {
+                "border": "thin"
+              },
+              "children": [
+                {
+                  "id": "tb-rx-mode",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 37.5,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "HD"
+                        },
+                        {
+                          "value": "Online"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "bind": "defaultForm.topBand.mode",
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 1.5,
+                      "optionGapPt": 0,
+                      "optionLabelWidthMm": 12
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-na-profile",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 41.7,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Na. Profile",
+                      "widthMm": 18,
+                      "padLeftPt": 2
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Yes"
+                        },
+                        {
+                          "value": "No"
+                        }
+                      ],
+                      "padLeftPt": 1,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 2.5,
+                      "optionGapPt": 6
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-uf-profile",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 45.9,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "UF. Profile",
+                      "widthMm": 18,
+                      "padLeftPt": 2
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Yes"
+                        },
+                        {
+                          "value": "No"
+                        }
+                      ],
+                      "padLeftPt": 1,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 2.5,
+                      "optionGapPt": 6
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-isolate",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 50.1,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Isolate",
+                      "widthMm": 18,
+                      "padLeftPt": 2
+                    },
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Yes"
+                        },
+                        {
+                          "value": "No"
+                        }
+                      ],
+                      "padLeftPt": 1,
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 2.5,
+                      "optionGapPt": 6
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-na",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 54.3,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Na",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.na",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "mEq/L",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-k",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 58.5,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "K+",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.k",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "mEq/L",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-ca",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 62.7,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Ca2+",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.ca",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "mEq/L",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-hco3",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 66.9,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "HCO3",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.hco3",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "mEq/L",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-flow",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 71.1,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Dialysis Flow",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.flow",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "ml/min",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-rx-temp",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 75.3,
+                    "wMm": 39.9,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Dialysis Temp",
+                      "widthMm": 20,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.temp",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "℃",
+                      "widthMm": 12,
+                      "padLeftPt": 0,
+                      "fontSize": 5.5
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tb-ac-row",
+          "type": "group",
+          "direction": "row",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 115.0,
+            "yMm": 79.5,
+            "wMm": 90.9,
+            "hMm": 21.0
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "tb-ac-col",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 115.0,
+                "yMm": 79.5,
+                "wMm": 51.0,
+                "hMm": 21.0
+              },
+              "chrome": {
+                "border": "none"
+              },
+              "children": [
+                {
+                  "id": "tb-ac-bar",
+                  "type": "box-text",
+                  "band": "content",
+                  "place": "below",
+                  "manualWidth": true,
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 79.5,
+                    "wMm": 51.0,
+                    "hMm": 4.5
+                  },
+                  "text": "Anticoagulant",
+                  "align": "center",
+                  "chrome": {
+                    "border": "thin",
+                    "headerFill": "$branding.sectionHeaderBackground",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  }
+                },
+                {
+                  "id": "tb-ac-no-heparin",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 84.0,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "options",
+                      "options": [
+                        {
+                          "value": "Yes",
+                          "label": "No Heparin"
+                        }
+                      ],
+                      "padLeftPt": 0,
+                      "bind": "defaultForm.topBand.noHeparin",
+                      "flex": 1,
+                      "checkboxFirst": true,
+                      "checkboxSizePt": 8,
+                      "checkboxGapPt": 1.5
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-ac-loading",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 88.2,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.loading",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-ac-maintenance",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 115.0,
+                    "yMm": 92.4,
+                    "wMm": 51.0,
+                    "hMm": 4.2
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.maintenance",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "tb-td-col",
+              "type": "group",
+              "direction": "column",
+              "band": "content",
+              "place": "below",
+              "manualWidth": true,
+              "box": {
+                "xMm": 166.0,
+                "yMm": 79.5,
+                "wMm": 39.9,
+                "hMm": 21.0
+              },
+              "chrome": {
+                "border": "thin"
+              },
+              "children": [
+                {
+                  "id": "tb-td-bar",
+                  "type": "box-text",
+                  "band": "content",
+                  "place": "below",
+                  "manualWidth": true,
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 79.5,
+                    "wMm": 39.9,
+                    "hMm": 4.5
+                  },
+                  "text": "Time Dialysis",
+                  "align": "center",
+                  "chrome": {
+                    "border": "thin",
+                    "headerFill": "$branding.sectionHeaderBackground",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  }
+                },
+                {
+                  "id": "tb-td-start",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 84.0,
+                    "wMm": 39.9,
+                    "hMm": 4.8
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Time start",
+                      "widthMm": 14,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.timeStart",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-td-duration",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 88.8,
+                    "wMm": 39.9,
+                    "hMm": 4.8
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Duration",
+                      "widthMm": 14,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.duration",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                },
+                {
+                  "id": "tb-td-off",
+                  "type": "field-row",
+                  "band": "content",
+                  "place": "below",
+                  "box": {
+                    "xMm": 166.0,
+                    "yMm": 93.6,
+                    "wMm": 39.9,
+                    "hMm": 4.8
+                  },
+                  "chrome": {
+                    "border": "none",
+                    "style": "thaiur",
+                    "fontSize": 7.5
+                  },
+                  "segments": [
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "label": "Time off",
+                      "widthMm": 14,
+                      "padLeftPt": 1
+                    },
+                    {
+                      "kind": "text",
+                      "blankLine": false,
+                      "bind": "defaultForm.topBand.timeOff",
+                      "flex": 1,
+                      "padLeftPt": 1,
+                      "emptyText": "-"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "hd-dialysis-hd",

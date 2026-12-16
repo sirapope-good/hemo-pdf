@@ -101,8 +101,10 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var json = JsonNode.Parse(await ok.Content.ReadAsStringAsync())!;
         var sections = json["sections"]!.AsArray();
-        Assert.Equal(6, sections.Count);
+        // header, top band + Prescription (beside), dialysis, vitals, fluid summary, footer (HD/HDF pairs omitWhenEmpty).
+        Assert.Equal(7, sections.Count);
         Assert.Equal("hd-header", sections[0]!["id"]!.GetValue<string>());
+        Assert.Equal("hd-top-band-rx", sections[2]!["id"]!.GetValue<string>());
         Assert.Equal("hd-footer", sections[^1]!["id"]!.GetValue<string>());
 
         body["variant"] = "thaiur-designer";

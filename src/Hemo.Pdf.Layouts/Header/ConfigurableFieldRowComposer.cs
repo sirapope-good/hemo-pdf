@@ -276,7 +276,11 @@ public static class ConfigurableFieldRowComposer
                     if (!string.IsNullOrEmpty(text))
                     {
                         r.AutoItem().AlignMiddle().Text(text).Style(labelStyle);
-                        r.ConstantItem(1f, Mm);
+                        // HEM-1074 (G): checkboxGapPt also sets the letter→box gap (Default form Y/N cells); 1 mm by default.
+                        if (segment.CheckboxGapPt is >= 0 and <= 72)
+                            r.ConstantItem(segment.CheckboxGapPt.Value);
+                        else
+                            r.ConstantItem(1f, Mm);
                     }
 
                     Hemo.Pdf.Sections.Helpers.PdfCheckbox.Render(r, on, sizePt: 7f);
