@@ -65,8 +65,9 @@
         "menuGroup": { "type": "string" },
         "sortOrder": { "type": "integer" },
         "visibleInMenu": { "type": "boolean" },
-        "role": { "type": "string", "enum": ["hemosheetLayoutProfile"] },
+        "role": { "type": "string", "enum": ["hemosheetLayoutProfile", "hemosheetDesignerVariant"] },
         "profileLabel": { "type": "string" },
+        "basedOn": { "type": "string", "description": "HEM-1074: template key this designer template was copied from (save as new template)." },
         "reportDataPath": { "type": "string" },
         "parameters": {
           "type": "array",

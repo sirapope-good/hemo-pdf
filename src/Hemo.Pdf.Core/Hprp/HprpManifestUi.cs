@@ -62,6 +62,12 @@ public sealed class HprpManifestUi
     [JsonPropertyName("menuGroup")]
     public string MenuGroup { get; init; } = "clinical";
 
+    /// <summary>
+    /// HEM-1074: template key this designer template was copied from ("save as new template"); informational.
+    /// </summary>
+    [JsonPropertyName("basedOn")]
+    public string? BasedOn { get; init; }
+
     [JsonPropertyName("sortOrder")]
     public int SortOrder { get; init; }
 
