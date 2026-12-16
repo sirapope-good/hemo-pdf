@@ -59,7 +59,7 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
             var pa = a.GetPage(p);
             var pb = b.GetPage(p);
             Assert.Equal(MaskReportCode(pa.Text), MaskReportCode(pb.Text));
-            Assert.Equal(Glyphs(pa), Glyphs(pb));
+            AssertGlyphsWithinTolerance(Glyphs(pa), Glyphs(pb), p);
         }
 
         if (fixture == "long")
@@ -129,7 +129,9 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
     private static string MaskReportCode(string text) =>
         Regex.Replace(text, @"([A-Z0-9]+(?:-[A-Z0-9]+)*)-[0-9a-f]{8}", "$1-########", RegexOptions.CultureInvariant);
 
-    private static List<string> Glyphs(UglyToad.PdfPig.Content.Page page)
+    private sealed record PlacedGlyph(string Value, double Left, double Bottom);
+
+    private static List<PlacedGlyph> Glyphs(UglyToad.PdfPig.Content.Page page)
     {
         var codes = page.GetWords()
             .Where(w => ReportCode.IsMatch(w.Text))
@@ -137,9 +139,32 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
             .ToList();
         return page.Letters
             .Where(l => !codes.Any(b => Inside(b, l.GlyphRectangle.Centroid)))
-            .Select(l => string.Create(CultureInfo.InvariantCulture, $"{l.Value}@{l.GlyphRectangle.Left:F1},{l.GlyphRectangle.Bottom:F1}"))
+            .Select(l => new PlacedGlyph(l.Value, l.GlyphRectangle.Left, l.GlyphRectangle.Bottom))
             .ToList();
     }
+
+    /// <summary>
+    /// Same glyphs in the same order (exact), each at the same position within <see cref="GlyphTolerancePt"/>
+    /// (decided Dec 16: replaces rounding positions to 0.1 pt, where float noise of ~0.00003 pt on a rounding
+    /// boundary showed up as a 0.1 pt difference).
+    /// </summary>
+    private const double GlyphTolerancePt = 0.05;
+
+    private static void AssertGlyphsWithinTolerance(List<PlacedGlyph> expected, List<PlacedGlyph> actual, int page)
+    {
+        Assert.Equal(expected.Count, actual.Count);
+        for (var i = 0; i < expected.Count; i++)
+        {
+            var e = expected[i];
+            var a = actual[i];
+            Assert.True(e.Value == a.Value,
+                $"page {page}, glyph {i}: expected \"{e.Value}\" at {F(e.Left)},{F(e.Bottom)}, got \"{a.Value}\" at {F(a.Left)},{F(a.Bottom)}");
+            Assert.True(Math.Abs(e.Left - a.Left) <= GlyphTolerancePt && Math.Abs(e.Bottom - a.Bottom) <= GlyphTolerancePt,
+                $"page {page}, glyph {i} \"{e.Value}\": expected {F(e.Left)},{F(e.Bottom)}, got {F(a.Left)},{F(a.Bottom)} (tolerance {GlyphTolerancePt} pt)");
+        }
+    }
+
+    private static string F(double v) => v.ToString("F4", CultureInfo.InvariantCulture);
 
     /// <summary>The code and its right-aligned label ("รหัสเอกสาร : ", ~80pt to its left).</summary>
     private static bool Inside(UglyToad.PdfPig.Core.PdfRectangle box, UglyToad.PdfPig.Core.PdfPoint p) =>
