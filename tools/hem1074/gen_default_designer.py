@@ -3,6 +3,8 @@
 Widths in mm from the C# DefaultHemosheetForm (content width = QuestPDF A4 595.4pt - 2 x 2 mm margin)."""
 import json, sys
 OUT = sys.argv[1]
+import os
+THAIUR = os.path.join(os.path.dirname(OUT), "..", "thaiur-designer", "layout.json")
 CW = 205.9                             # content width mm the engine lays the rows out in (C# page content)
 PT = 25.4 / 72                         # 1 pt in mm
 
@@ -67,6 +69,38 @@ def header():
         ],
     }
 
+# ───────── vitals: Pre HD | Post HD (PrePostVitalsRow) ─────────
+def vitals():
+    segs = [
+        seg_text(label="Pre HD", bind="defaultForm.vitals.pre", flex=1, bold=True, pad=2, padRightPt=2, labelSpaces=2),
+        seg_text(label="Post HD", bind="defaultForm.vitals.post", flex=1, bold=True, pad=2, padRightPt=2, labelSpaces=2, dividerBefore=True),
+    ]
+    return field_row("hd-vitals", CW, 6.5, segs, border="thin")
+
+# ───────── fluid summary: the shared FluidBoxes (thaiur.fluid.* = HemosheetDialysisColumns.FluidBoxes) ─────────
+def fluid():
+    import copy
+    src = json.load(open(THAIUR))
+    out = []
+    for w in src["elements"]:
+        if w["id"] in ("el-fluid-hd-wrap", "el-fluid-hdf-wrap"):
+            # The row group itself (MinHeight row, C# table cells grow with wrapped values), omitted by HD/HDF.
+            e = copy.deepcopy(w["children"][0])
+            e["omitWhenEmpty"] = w["omitWhenEmpty"].replace("thaiur.dialysis.", "defaultForm.dialysis.")
+            e["chrome"] = dict(e.get("chrome") or {}, grow=True)
+            for k in e["children"]:
+                k["chrome"] = dict(k["chrome"], grow=True)
+                for it in k.get("items") or []:
+                    it["bind"] = it["bind"].replace("thaiur.fluid.", "defaultForm.fluid.")
+            def ren(x):
+                x["id"] = x["id"].replace("el-fluid", "hd-fluid")
+                for k in x.get("children") or []:
+                    ren(k)
+            ren(e)
+            out.append(e)
+    assert len(out) == 2
+    return out
+
 def dense(id, widget, h, **extra):
     e = {"id": id, "type": "dense", "band": "content", "widget": widget, "place": "below", "box": box(206, h)}
     e.update(extra)
@@ -80,8 +114,8 @@ layout = {
         dense("hd-top-band", "hemosheet-default.top-band", 67.5),
         dense("hd-dialysis", "hemosheet-default.dialysis", 41, chrome={"headerFill": "$branding.sectionHeaderBackground"},
               columnHeaders=["Time", "BP", "MAP", "Pulse", "EBFR", "AP", "VP", "TMP", "Cond.", "UFR", "Total UF", "Note"]),
-        dense("hd-vitals", "hemosheet-default.vitals", 6.5),
-        dense("hd-fluid", "hemosheet-default.fluid-summary", 6.5),
+        vitals(),
+        *fluid(),
         dense("hd-footer", "hemosheet-default.footer", 78.2),
     ],
 }

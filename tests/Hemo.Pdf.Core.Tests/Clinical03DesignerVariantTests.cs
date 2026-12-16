@@ -54,20 +54,39 @@ public class Clinical03DesignerVariantTests
         ("hd-header", null),
         ("hd-top-band", HprpWidgetIds.HemosheetDefaultTopBand),
         ("hd-dialysis", HprpWidgetIds.HemosheetDefaultDialysis),
-        ("hd-vitals", HprpWidgetIds.HemosheetDefaultVitals),
-        ("hd-fluid", HprpWidgetIds.HemosheetDefaultFluidSummary),
+        ("hd-vitals", null),
+        ("hd-fluid-hd", null),
+        ("hd-fluid-hdf", null),
         ("hd-footer", HprpWidgetIds.HemosheetDefaultFooter),
     ];
 
     [Fact]
-    public void ElementHeader_UsesProfileNeutralAndDefaultFormBinds()
+    public void ElementBlocks_UseDefaultFormBinds()
     {
-        var header = LoadVariant().Layout.Elements.Single(e => e.Id == "hd-header");
-        Assert.Null(header.Widget);
-        var binds = Flatten(header).SelectMany(e => (e.Segments ?? []).Select(s => s.Bind).Append(e.Bind))
-            .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
-        Assert.NotEmpty(binds);
-        Assert.All(binds, b => Assert.StartsWith("defaultForm.", b));
+        var blocks = LoadVariant().Layout.Elements.Where(e => e.Widget is null).ToList();
+        Assert.NotEmpty(blocks);
+        foreach (var block in blocks)
+        {
+            var binds = Flatten(block)
+                .SelectMany(e => (e.Segments ?? []).Select(s => s.Bind)
+                    .Concat((e.Items ?? []).Select(i => i.Bind))
+                    .Append(e.Bind)
+                    .Append(e.OmitWhenEmpty))
+                .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
+            Assert.NotEmpty(binds);
+            Assert.All(binds, b => Assert.StartsWith("defaultForm.", b));
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void FluidSummary_ExactlyOneModeRowPrints(string fixture)
+    {
+        var (vm, data) = LoadFixture(fixture);
+        var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
+        var fluid = plan.Content.Where(i => i.Element.Id?.StartsWith("hd-fluid", StringComparison.Ordinal) == true).ToList();
+        Assert.Single(fluid);
+        Assert.Equal(HemosheetDialysisColumns.ShowHdf(vm) ? "hd-fluid-hdf" : "hd-fluid-hd", fluid[0].Element.Id);
     }
 
     private static IEnumerable<HprpDesignerElement> Flatten(HprpDesignerElement e) =>
@@ -79,7 +98,17 @@ public class Clinical03DesignerVariantTests
         var packages = RepoPath("packages");
         var file = Path.Combine(packages, $"{TemplateId}.{Variant}.hprp");
         Assert.True(File.Exists(file), file);
-        using var zip = ZipFile.OpenRead(file);
+        // Read the bytes and release the file at once: HprpPackRepoPackagesTests rewrites packages/ in parallel and
+        // an open zip handle made its write fail (IOException "being used by another process").
+        byte[] bytes;
+        using (var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+        using (var ms = new MemoryStream())
+        {
+            fs.CopyTo(ms);
+            bytes = ms.ToArray();
+        }
+
+        using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         var packedLayout = JsonSerializer.Deserialize<HprpLayout>(Read(zip, "layout.json"), HprpJson.Options)!;
         var packedManifest = JsonSerializer.Deserialize<HprpManifest>(Read(zip, "manifest.json"), HprpJson.Options)!;
         var folder = LoadVariant();

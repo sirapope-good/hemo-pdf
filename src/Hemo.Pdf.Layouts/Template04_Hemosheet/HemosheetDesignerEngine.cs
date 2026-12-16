@@ -318,7 +318,10 @@ internal static class HemosheetDesignerEngine
 
     /// <summary>omitWhenEmpty on a computed thaiur.* path needs the enriched data to evaluate.</summary>
     private static bool HasThaiUrOmit(HprpDesignerElement e) =>
-        (e.OmitWhenEmpty?.Trim().TrimStart('$').TrimStart('.') ?? "").StartsWith("thaiur.", StringComparison.OrdinalIgnoreCase)
+        (e.OmitWhenEmpty?.Trim().TrimStart('$').TrimStart('.') ?? "") is var omit
+            && (omit.StartsWith("thaiur.", StringComparison.OrdinalIgnoreCase)
+                // HEM-1074 (G): the Default form's computed binds (DefaultDesignerFields) need the same enrichment.
+                || omit.StartsWith("defaultForm.", StringComparison.OrdinalIgnoreCase))
         || (e.Children is { Count: > 0 } kids && kids.Any(HasThaiUrOmit));
 
     private static HprpDesignerElement SizeElement(HprpDesignerElement e, JsonElement? data)
@@ -715,11 +718,34 @@ internal static class HemosheetDesignerEngine
     {
         const float minW = 5f;
         var groupW = group.Box.WMm > 0 ? group.Box.WMm : 205.7f;
+        var grows = group.Chrome?.Grow == true;
         var autoCount = kids.Count(k => !k.ManualWidth);
         var fixedW = kids.Where(k => k.ManualWidth).Sum(k => Math.Clamp(k.Box.WMm > 0 ? k.Box.WMm : minW, minW, groupW));
         var remain = Math.Max(minW * autoCount, groupW - fixedW);
         var autoW = autoCount > 0 ? remain / autoCount : 0f;
         var h = Math.Max(Math.Max(1f, heightMm), stretchToMm);
+
+        if (grows)
+        {
+            // HEM-1074 (G): chrome.grow — a C# MinHeight table row: every cell takes the tallest cell's height
+            // (QuestPDF row items share the row height); each child is a chrome.grow (MinHeight) box.
+            c.Layers(layers =>
+            {
+                layers.PrimaryLayer().Row(row =>
+                {
+                    foreach (var kid in kids)
+                    {
+                        var w = kid.ManualWidth
+                            ? Math.Clamp(kid.Box.WMm > 0 ? kid.Box.WMm : minW, minW, groupW)
+                            : Math.Max(minW, autoW);
+                        row.RelativeItem(Math.Max(0.1f, w))
+                            .Element(x => DesignerPageComposer.ComposeFlowElement(x, kid, designerVm.Value, context));
+                    }
+                });
+                layers.Layer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, group, designerVm.Value, context));
+            });
+            return;
+        }
 
         c.Layers(layers =>
         {
@@ -949,8 +975,12 @@ internal static class HemosheetDesignerEngine
             if (item.Element.ManualWidth && item.Element.Box.WMm > 0)
                 target = target.AlignLeft().Width(item.Element.Box.WMm, Unit.Millimetre);
             var h = IsFillTable(spec, item) ? item.EstimateMm : HeightOf(item);
-            target.Height(Math.Max(1f, h), Unit.Millimetre)
-                .Element(x => ComposeElement(spec, x, item, vm, package, dialysisRows, designerVm, context, h));
+            // HEM-1074 (G): a chrome.grow row group is a C# MinHeight table row (Default fluid summary).
+            if (IsRowGroup(item.Element) && item.Element.Chrome?.Grow == true)
+                target = target.MinHeight(Math.Max(1f, h), Unit.Millimetre);
+            else
+                target = target.Height(Math.Max(1f, h), Unit.Millimetre);
+            target.Element(x => ComposeElement(spec, x, item, vm, package, dialysisRows, designerVm, context, h));
         }
         else
         {

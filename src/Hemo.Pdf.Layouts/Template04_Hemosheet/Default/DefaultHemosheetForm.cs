@@ -570,10 +570,7 @@ internal sealed class DefaultHemosheetForm
                 {
                     text.DefaultTextStyle(DefaultText.Base);
                     text.Span("Pre HD  ").Style(DefaultText.Bold);
-                    text.Span(
-                        $"BP {ThaiUrDataHelper.Bp(pre?.Bps, pre?.Bpd)}  " +
-                        $"PR {DashNum(pre?.Hr)}  RR {DashNum(pre?.Rr)}  " +
-                        $"BT {DashNum(pre?.Temp)}\u00B0C");
+                    text.Span(DefaultDesignerFields.VitalsLine(pre));
                 });
 
             t.Cell().Border(Bw).Height(PrePostVitalsHeightMm, Mm).PaddingHorizontal(2).AlignMiddle()
@@ -581,16 +578,10 @@ internal sealed class DefaultHemosheetForm
                 {
                     text.DefaultTextStyle(DefaultText.Base);
                     text.Span("Post HD  ").Style(DefaultText.Bold);
-                    text.Span(
-                        $"BP {ThaiUrDataHelper.Bp(post?.Bps, post?.Bpd)}  " +
-                        $"PR {DashNum(post?.Hr)}  RR {DashNum(post?.Rr)}  " +
-                        $"BT {DashNum(post?.Temp)}\u00B0C");
+                    text.Span(DefaultDesignerFields.VitalsLine(post));
                 });
         });
     }
-
-    private static string DashNum(float? v) =>
-        v is null ? "-" : ThaiUrDataHelper.Num(v);
 
     private static void DialysisTable(
         IContainer c,

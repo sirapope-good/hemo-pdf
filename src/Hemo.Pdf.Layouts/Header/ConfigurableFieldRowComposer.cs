@@ -386,7 +386,7 @@ public static class ConfigurableFieldRowComposer
 
         var cap = string.IsNullOrWhiteSpace(value)
             ? 0
-            : PdfFitText.LineCap((string.IsNullOrWhiteSpace(segment.Label) ? "" : segment.Label!.TrimEnd() + " ") + value, slot, site);
+            : PdfFitText.LineCap((string.IsNullOrWhiteSpace(segment.Label) ? "" : segment.LabelWithGap()) + value, slot, site);
         if (thaiurStyle && string.IsNullOrWhiteSpace(value))
         {
             // qe11: the C# ThaiUR form prints a label-only cell as just the label, and an empty value cell as
@@ -406,7 +406,7 @@ public static class ConfigurableFieldRowComposer
             if (cap > 0)
                 t.ClampLines(cap, "…");
             if (!string.IsNullOrWhiteSpace(segment.Label))
-                t.Span(segment.Label!.TrimEnd() + " ").Style(labelStyle);
+                t.Span(segment.LabelWithGap()).Style(labelStyle);
 
             if (!string.IsNullOrWhiteSpace(value))
             {

@@ -159,6 +159,17 @@ public sealed class HprpFieldRowSegment
     /// <summary>qe11: text printed when the bound value is empty, e.g. "-" (ThaiUR Diagnosis / Drug Allergy).</summary>
     [JsonPropertyName("emptyText")]
     public string? EmptyText { get; init; }
+
+    /// <summary>
+    /// HEM-1074 (G): spaces printed after the label in the label's own style (default 1). The Default form
+    /// prints "Pre HD  " — two bold spaces — before the vitals text.
+    /// </summary>
+    [JsonPropertyName("labelSpaces")]
+    public int? LabelSpaces { get; init; }
+
+    /// <summary>The label followed by its <see cref="LabelSpaces"/> (1 when unset, 0–8).</summary>
+    public string LabelWithGap() =>
+        (Label ?? "").TrimEnd() + new string(' ', Math.Clamp(LabelSpaces ?? 1, 0, 8));
 }
 
 public static class HprpFieldRowSegmentKinds

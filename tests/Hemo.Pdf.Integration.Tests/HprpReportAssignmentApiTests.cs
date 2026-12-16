@@ -31,7 +31,11 @@ public class HprpReportAssignmentApiTests : IClassFixture<TemplateDbPdfApiWebApp
         var source = (await client.GetFromJsonAsync<JsonObject>($"/api/hprp/packages/{Id}?variant=default-designer&scope=file"))!;
         var withoutFluid = JsonNode.Parse(source.ToJsonString())!.AsObject();
         var elements = withoutFluid["layout"]!["elements"]!.AsArray();
-        elements.Remove(elements.Single(e => e!["id"]!.GetValue<string>() == "hd-fluid"));
+        // HEM-1074 (G): the element fluid summary is one row per mode (hd-fluid-hd / hd-fluid-hdf); drop both.
+        var fluidRows = elements.Where(e => e!["id"]!.GetValue<string>().StartsWith("hd-fluid", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, fluidRows.Count);
+        foreach (var f in fluidRows)
+            elements.Remove(f);
 
         var created = await client.PostAsJsonAsync($"/api/hprp/templates/{Id}/save-as-new", new
         {

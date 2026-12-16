@@ -32,8 +32,11 @@ public class HemosheetPdfLayoutVariantApiTests : IClassFixture<TemplateDbPdfApiW
         var package = (await client.GetFromJsonAsync<JsonObject>($"/api/hprp/packages/{Id}?variant=default-designer&scope=file"))!;
         var copy = JsonNode.Parse(package.ToJsonString())!.AsObject();
         var elements = copy["layout"]!["elements"]!.AsArray();
-        var fluid = elements.Single(e => e!["id"]!.GetValue<string>() == "hd-fluid");
-        elements.Remove(fluid);
+        // HEM-1074 (G): the fluid summary is one element row per mode (hd-fluid-hd / hd-fluid-hdf); drop both.
+        var fluid = elements.Where(e => e!["id"]!.GetValue<string>().StartsWith("hd-fluid", StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, fluid.Count);
+        foreach (var f in fluid)
+            elements.Remove(f);
         var put = await client.PutAsync(
             $"/api/hprp/packages/{Id}?variant=default-designer&scope=tenant&tenant={Tenant}",
             new StringContent(copy.ToJsonString(), Encoding.UTF8, "application/json"));

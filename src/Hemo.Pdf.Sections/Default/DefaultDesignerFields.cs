@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Hemo.Pdf.Core.Models.Hemosheet;
+using Hemo.Pdf.Sections.Hemosheet;
 
 namespace Hemo.Pdf.Sections.Default;
 
@@ -37,8 +38,51 @@ public static class DefaultDesignerFields
             // Always empty: bind for layout spacers (a thaiur-style box-text with no text prints nothing).
             ["blank"] = "",
             ["header"] = header,
+            ["dialysis"] = new JsonObject
+            {
+                ["showHdf"] = HemosheetDialysisColumns.ShowHdf(vm),
+                ["showHd"] = !HemosheetDialysisColumns.ShowHdf(vm),
+            },
+            ["fluid"] = Fluid(vm),
+            ["vitals"] = new JsonObject
+            {
+                // Printed after the bold "Pre HD  " / "Post HD  " label (field-row segment labelSpaces 2).
+                ["pre"] = VitalsLine(vm.PreVital),
+                ["post"] = VitalsLine(vm.PostVital),
+            },
         };
     }
+
+    /// <summary>
+    /// Fluid summary boxes ("label\nvalue", stacked by box-text items) from the same
+    /// <see cref="HemosheetDialysisColumns.FluidBoxes"/> the C# row prints.
+    /// </summary>
+    private static JsonObject Fluid(HemosheetReportViewModel vm)
+    {
+        var keys = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["NSS"] = "boxNss",
+            ["50% Glucose"] = "boxGlucose",
+            ["Extra-fluid"] = "boxExtra",
+            ["Total Sub."] = "boxSub",
+            ["Total fluid replacment"] = "boxReplacement",
+            ["Total UF"] = "boxTotalUf",
+            ["Net fluid balance"] = "boxNet",
+        };
+        var o = new JsonObject();
+        foreach (var (_, label, value) in HemosheetDialysisColumns.FluidBoxes(vm, HemosheetDialysisColumns.ShowHdf(vm)))
+            o[keys.TryGetValue(label, out var k) ? k : label] = label + "\n" + value;
+        return o;
+    }
+
+    /// <summary>Pre/Post HD vitals text of the Default form (shared with the C# section).</summary>
+    public static string VitalsLine(HemosheetVitalSignViewModel? v) =>
+        $"BP {Hemo.Pdf.Sections.ThaiUr.ThaiUrData.Bp(v?.Bps, v?.Bpd)}  " +
+        $"PR {DashNum(v?.Hr)}  RR {DashNum(v?.Rr)}  " +
+        $"BT {DashNum(v?.Temp)}°C";
+
+    private static string DashNum(float? v) =>
+        v is null ? "-" : Hemo.Pdf.Sections.ThaiUr.ThaiUrData.Num(v);
 
     /// <summary>Thai descriptions for the bind picker (full path → text).</summary>
     public static IEnumerable<(string Key, string Text)> Descriptions()
@@ -56,6 +100,17 @@ public static class DefaultDesignerFields
         yield return ("defaultForm.header.sex", "เพศ (ว่าง = -)");
         yield return ("defaultForm.header.date", "วันเวลาเริ่มฟอก รูปแบบ ddd, dd MMM yyyy HH:mm (ว่าง = -)");
         yield return ("defaultForm.header.coverage", "สิทธิการรักษา (ว่าง = -)");
+        yield return ("defaultForm.dialysis.showHd", "true เมื่อเป็น HD (ไม่มีคอลัมน์ Substitute)");
+        yield return ("defaultForm.dialysis.showHdf", "true เมื่อเป็น HDF (มีคอลัมน์ Substitute total/rate)");
+        yield return ("defaultForm.fluid.boxNss", "ช่องสรุปน้ำ NSS (หัวข้อ + ค่า)");
+        yield return ("defaultForm.fluid.boxGlucose", "ช่องสรุปน้ำ 50% Glucose");
+        yield return ("defaultForm.fluid.boxExtra", "ช่องสรุปน้ำ Extra-fluid");
+        yield return ("defaultForm.fluid.boxSub", "ช่องสรุปน้ำ Total Sub. (เฉพาะ HDF)");
+        yield return ("defaultForm.fluid.boxReplacement", "ช่องสรุปน้ำ Total fluid replacement");
+        yield return ("defaultForm.fluid.boxTotalUf", "ช่องสรุปน้ำ Total UF");
+        yield return ("defaultForm.fluid.boxNet", "ช่องสรุปน้ำ Net fluid balance");
+        yield return ("defaultForm.vitals.pre", "สัญญาณชีพก่อนฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
+        yield return ("defaultForm.vitals.post", "สัญญาณชีพหลังฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
         yield return ("defaultForm.header.age", "อายุ เช่น 58 years (ว่าง = -)");
     }
 }

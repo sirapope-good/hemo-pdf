@@ -32,17 +32,23 @@ public static class ConfigurableBoxTextComposer
         var fill = HprpChrome.FileHeaderFillOrNull(chrome)
             ?? ReportSectionHeaderChrome.Resolve(HemosheetThaiUrStyle.HeaderBackground);
 
-        var box = container
+        // HEM-1074 (G): chrome.grow — MinHeight box (C# Default fluid summary cells): text wraps, never clamps.
+        var grow = chrome?.Grow == true;
+        var framed = container
             .Border(bw)
-            .Background(fill)
-            .Height(Math.Max(3f, element.Box.HMm), Mm);
+            .Background(fill);
+        var box = grow
+            ? framed.MinHeight(Math.Max(3f, element.Box.HMm), Mm)
+            : framed.Height(Math.Max(3f, element.Box.HMm), Mm);
         // qe11 Phase 2: stacked "label\nvalue" items (ThaiUR fluid summary) use the C# cell padding (1 pt).
         var stackedItems = element.Items is { Count: > 0 } its
             && its.Any(it => (ResolveItemValue(it.Bind, it.Text, data, it.Format) ?? "").IndexOf('\n') >= 0);
         // qe11: centred ThaiUR box-text (section header bars, logo text) has no horizontal padding in C#
         // (HeaderBar is AlignCenter in the bordered cell); asymmetric padding moved the text ~0.85 pt right.
         if (split <= 0)
-            box = stackedItems ? box.PaddingHorizontal(1f)
+            // HEM-1074 (G): a growing stacked cell keeps the C# Padding(1) above/below too (the row height is the
+            // content + 2 pt once a value wraps).
+            box = stackedItems ? (grow ? box.Padding(1f) : box.PaddingHorizontal(1f))
                 : thaiur && !string.Equals((element.Align ?? "center").Trim(), "center", StringComparison.OrdinalIgnoreCase)
                     ? box.PaddingLeft(1f, Mm).PaddingRight(0.5f, Mm)
                 : thaiur ? box
@@ -73,7 +79,9 @@ public static class ConfigurableBoxTextComposer
                 {
                     var item = items[i];
                     var flex = item.Flex is > 0 ? item.Flex.Value : 1f;
-                    var slot = FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
+                    var slot = grow
+                        ? new FitSlot(100_000f, fontSize)
+                        : FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
                     var site = new RenderSite(id, string.IsNullOrWhiteSpace(item.Label) ? $"item{i + 1}" : item.Label!.Trim());
                     IContainer cell = row.RelativeItem(flex);
                     if (split > 0 && i < items.Count - 1)
@@ -82,7 +90,7 @@ public static class ConfigurableBoxTextComposer
                         cell = cell.PaddingHorizontal(1.2f, Mm);
                     cell = cell.AlignMiddle();
                     cell = AlignContainer(cell, item.Align ?? "left");
-                    ComposeItem(cell, item, data, labelStyle, style, slot, site);
+                    ComposeItem(cell, item, data, labelStyle, style, slot, site, grow);
                 }
             });
             return;
@@ -194,7 +202,8 @@ public static class ConfigurableBoxTextComposer
         TextStyle labelStyle,
         TextStyle valueStyle,
         FitSlot slot,
-        RenderSite site)
+        RenderSite site,
+        bool grow = false)
     {
         var primary = ResolveItemValue(item.Bind, item.Text, data, item.Format);
         var stacked = !string.IsNullOrWhiteSpace(primary)
@@ -217,7 +226,8 @@ public static class ConfigurableBoxTextComposer
                     var lineStyle = lineIndex++ == 0 ? valueStyle : labelStyle;
                     col.Item().AlignCenter().Text(t =>
                     {
-                        t.ClampLines(1, "\u2026");
+                        if (!grow)
+                            t.ClampLines(1, "\u2026");
                         t.Span(text).Style(lineStyle);
                     });
                 }
