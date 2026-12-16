@@ -30,6 +30,7 @@
       <button type="button" data-view="matrix" id="tabMatrix">เปิดใช้ตาม tenant</button>
       <button type="button" data-view="log" id="tabLog">ประวัติการแก้ไข</button>
       <button type="button" data-view="library" id="tabLibrary">คลังส่วนประกอบ</button>
+      <button type="button" data-view="assign" id="tabAssign">กำหนดแม่แบบให้ tenant</button>
     </nav>
     <div class="top-right">
       <div class="home-user" id="homeUser"><span class="muted">กำลังตรวจสอบสิทธิ์…</span></div>
@@ -161,7 +162,68 @@
       </div>
       <table class="grid" id="libraryTable"></table>
     </section>
+    <!-- HEM-1074: report assignment (tenant → designer template) -->
+    <section class="home-section hidden" data-view="assign" id="viewAssign">
+      <h2>กำหนดแม่แบบให้ tenant (Report assignment)</h2>
+      <p class="sub">เลือกว่า tenant ไหนพิมพ์ Clinical 03 (Hemodialysis Record) ด้วยแม่แบบ designer ตัวไหน — มีผลทันทีหลังบันทึก ไม่ต้องแก้ HemoAdmin หรือ deploy •
+        ลำดับที่ใช้ตอนพิมพ์: <b>แม่แบบที่กำหนดที่นี่</b> → <code>pdfLayoutVariant</code> ใน HemoAdmin → แบบพื้นฐานตาม layout profile •
+        ถ้าแม่แบบที่กำหนดใช้ไม่ได้ (ถูกลบ/ไม่ใช่ designer) ระบบจะพิมพ์ตามลำดับถัดไปและแสดงปัญหาไว้ด้านล่าง</p>
+      <div class="home-toolbar">
+        <input type="text" id="aTenant" list="aTenantList" placeholder="รหัส tenant (เช่น newclinic)" aria-label="tenant" />
+        <datalist id="aTenantList"></datalist>
+        <label class="small muted">profile ใน HemoAdmin
+          <select id="aProfile" aria-label="layout profile ใน HemoAdmin (ใช้คำนวณ fallback)">
+            <option value="Default">Default</option>
+            <option value="ThaiUr">ThaiUr</option>
+            <option value="Rama">Rama</option>
+          </select>
+        </label>
+        <input type="text" id="aLayoutVariant" placeholder="pdfLayoutVariant ใน HemoAdmin (ถ้ามี)" aria-label="pdfLayoutVariant ใน HemoAdmin" />
+        <button type="button" id="btnAssignCheck" class="primary">ตรวจสอบ</button>
+      </div>
+      <div class="notice info hidden" id="aEffective"></div>
+      <div class="home-toolbar admin-only">
+        <select id="aTemplate" class="grow" aria-label="แม่แบบที่จะกำหนด"></select>
+        <input type="text" id="aNote" maxlength="200" placeholder="หมายเหตุ (ไม่บังคับ)" aria-label="หมายเหตุ" />
+        <button type="button" id="btnAssignSave" class="primary">กำหนดแม่แบบนี้</button>
+        <button type="button" id="btnAssignClear" class="danger">ยกเลิกการกำหนด</button>
+        <button type="button" id="btnAssignPreview" title="เปิด editor ของแม่แบบที่เลือก แล้ว preview ด้วยข้อมูลจริงของ tenant (ใส่ entityId)">เปิดแก้ไข / preview</button>
+      </div>
+      <h3 class="small muted" style="margin-top:18px">การกำหนดทั้งหมด</h3>
+      <table class="grid" id="assignTable"></table>
+      <h3 class="small muted" style="margin-top:18px">บันทึกการกำหนดล่าสุด</h3>
+      <table class="grid" id="assignLog"></table>
+    </section>
   </main>
+
+  <dialog class="home-dialog" id="dlgSaveAsNew">
+    <form method="dialog" id="formSaveAsNew">
+      <h3>บันทึกเป็นแม่แบบใหม่ (Clinical 03)</h3>
+      <p class="hint" id="sanSource"></p>
+      <label>รหัสแม่แบบ (key)
+        <input name="key" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="64" placeholder="เช่น newclinic" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" placeholder="เช่น Clinical 03 – NewClinic" />
+      </label>
+      <label>ขอบเขต
+        <select name="scope">
+          <option value="global">ใช้ได้ทุก tenant (กำหนดให้ tenant ไหนก็ได้)</option>
+          <option value="tenant">เฉพาะ tenant เดียว</option>
+        </select>
+      </label>
+      <label>tenant (สำหรับขอบเขต “เฉพาะ tenant” และ/หรือกำหนดให้ทันที)
+        <input name="tenant" list="aTenantList" placeholder="รหัส tenant" />
+      </label>
+      <label class="check"><input type="checkbox" name="assign" /> กำหนดแม่แบบใหม่นี้ให้ tenant ด้านบนทันที</label>
+      <div class="hint">สำเนาคงรูปแบบข้อมูลเดิม (layoutKind / layoutProfile / dataAdapter) และ role “hemosheetDesignerVariant” จึงพิมพ์ด้วย engine เดียวกันและกำหนดให้ tenant ได้ทันที — ไม่ต้อง deploy •
+        ตาราง Dialysis ต้องคง 12 คอลัมน์ (HD) / 14 คอลัมน์ (HDF) เรียง c0..cN</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">บันทึกและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="home-dialog" id="dlgLibNew">
     <form method="dialog" id="formLibNew">
@@ -364,7 +426,8 @@
   </dialog>
 
   <pre id="homeStatus" class="home-status" role="status"></pre>
-  <script src="/hprp-studio/home.js?v=phase8-1"></script>
+  <script src="/hprp-studio/home.js?v=hem1074-assign1"></script>
   <script src="/hprp-studio/library-home.js?v=phase4-5b"></script>
+  <script src="/hprp-studio/assignment-home.js?v=hem1074-assign1"></script>
 </body>
 </html>

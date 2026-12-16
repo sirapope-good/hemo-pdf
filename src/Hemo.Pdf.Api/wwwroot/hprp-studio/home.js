@@ -247,6 +247,11 @@
             disabled: !row.canDuplicate,
             title: row.canDuplicate ? "ทำสำเนาเป็นแม่แบบใหม่" : "ทำสำเนาได้เฉพาะแม่แบบโหมด designer",
           });
+          // HEM-1074: clinical-03 designer templates → new assignable template (keeps role / data contract).
+          if (window.HprpAssignmentHome && window.HprpAssignmentHome.canSaveAsNew(row))
+            add("บันทึกเป็นแม่แบบใหม่…", () => window.HprpAssignmentHome.openSaveAsNew(row), {
+              title: "คัดลอกเป็นแม่แบบ Clinical 03 ชื่อใหม่ แล้วกำหนดให้ tenant ได้ที่แท็บ “กำหนดแม่แบบให้ tenant”",
+            });
           if (row.layer === "global")
             add(row.origin === "db" ? "ลบ (กู้คืนได้)" : "รีเซ็ตเป็นต้นฉบับ", () => resetLayer(row, "global"), {
               cls: "danger",
@@ -693,7 +698,8 @@
     document.querySelectorAll(".home-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
     document.querySelectorAll(".home-section").forEach((s) => s.classList.toggle("hidden", s.dataset.view !== view));
     const run = view === "matrix" ? loadMatrix : view === "log" ? loadLog
-      : view === "library" && window.HprpLibraryHome ? window.HprpLibraryHome.load : null;
+      : view === "library" && window.HprpLibraryHome ? window.HprpLibraryHome.load
+      : view === "assign" && window.HprpAssignmentHome ? window.HprpAssignmentHome.load : null;
     if (run) run().catch((err) => setStatus(err.message, "err"));
     const url = new URL(window.location.href);
     url.searchParams.set("view", view);
@@ -756,8 +762,8 @@
   document.querySelectorAll(".home-tabs button").forEach((b) => b.addEventListener("click", () => switchView(b.dataset.view)));
 
   const initialView = new URLSearchParams(window.location.search).get("view");
-  if (initialView === "matrix" || initialView === "log" || initialView === "library") state.view = initialView;
+  if (initialView === "matrix" || initialView === "log" || initialView === "library" || initialView === "assign") state.view = initialView;
   // Phase 4: shared helpers for library-home.js (library tab, .hprp import/export, seed export).
-  window.HprpHome = { api, headers, esc, fmtTime, setStatus, confirmDialog, canWrite, editorUrl, state, reloadTemplates: loadTemplates };
+  window.HprpHome = { api, headers, esc, fmtTime, setStatus, confirmDialog, canWrite, editorUrl, state, reloadTemplates: loadTemplates, switchView };
   reloadAll().catch((err) => setStatus(err.message, "err"));
 })();

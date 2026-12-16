@@ -46,6 +46,7 @@ const studioAccess = { isAdmin: true, writeEnabled: true, templateDb: false, loa
 const WRITE_CONTROL_IDS = [
   "btnSave", "btnSaveJson", "btnPackThis", "btnPackThisJson", "btnPackAll", "btnImport",
   "btnLibSaveSelection", "btnLibDelete", "btnAddToLibrary",
+  "btnSaveDraft", "btnPublishDraft", "btnDiscardDraft", "btnSaveAsNew",
 ];
 
 function initAuthInputs() {
@@ -449,6 +450,10 @@ function setButtonsEnabled(on) {
   });
   els.editor.disabled = !on;
   if (studioAccess.loaded) applyAccess();
+  if (typeof updateDraftControls === "function" && draftUi) {
+    if (lib || !on) draftUi.pending = null;
+    updateDraftControls();
+  }
 }
 
 async function enterLibraryEditMode(opened) {
@@ -2293,6 +2298,7 @@ async function openPackage(item) {
     else
       schedulePreview();
     markClean();
+    await refreshDraftState().catch(() => {});
   };
   if (window.StudioUi) await StudioUi.withBusy("Opening " + (item.id || "package") + "…", run);
   else await run();
@@ -2636,6 +2642,154 @@ if (els.previewEntityId) {
     if (ev.key === "Enter") schedulePreview();
   });
 }
+
+// ---------- HEM-1074: draft / publish and "save as new template" ----------
+var HEMOSHEET_ID = "clinical-03-hemodialysis-record";
+var draftUi = { pending: null };
+
+function draftControlsVisible() {
+  const item = state.selected;
+  return !!(studioAccess.templateDb && item && !item.library && !state.libraryEdit);
+}
+
+function updateDraftControls() {
+  const canWrite = studioAccess.isAdmin && studioAccess.writeEnabled;
+  const visible = draftControlsVisible();
+  const pending = visible ? draftUi.pending : null;
+  const show = (id, on, enabled) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle("hidden", !on);
+    el.disabled = !enabled;
+  };
+  show("btnSaveDraft", visible, visible && canWrite);
+  show("btnPublishDraft", !!pending, !!pending && canWrite);
+  show("btnLoadDraft", !!pending, !!pending);
+  show("btnDiscardDraft", !!pending, !!pending && canWrite);
+  const m = (state.draft && state.draft.manifest) || {};
+  const saveAsNew = visible && state.selected.id === HEMOSHEET_ID && String(m.layoutMode || "").toLowerCase() === "designer";
+  show("btnSaveAsNew", saveAsNew, saveAsNew && canWrite);
+  const badge = document.getElementById("draftBadge");
+  if (badge) {
+    badge.classList.toggle("hidden", !pending);
+    badge.textContent = pending ? "มี draft ยังไม่ publish (" + (pending.createdBy || "") + ")" : "";
+    badge.title = pending
+      ? "draft บันทึกเมื่อ " + new Date(pending.createdAt).toLocaleString("th-TH") + (pending.note ? " — " + pending.note : "") + " • การพิมพ์ยังใช้ revision ที่ publish ล่าสุด"
+      : "";
+  }
+}
+
+async function refreshDraftState() {
+  draftUi.pending = null;
+  if (draftControlsVisible()) {
+    const item = state.selected;
+    const res = await fetch("/api/hprp/packages/" + encodeURIComponent(item.id) + "/draft" + packageQuery(item), { headers: headers() });
+    if (res.ok) {
+      const body = await res.json();
+      draftUi.pending = body && body.draft ? Object.assign({}, body.draft, { package: body.package }) : null;
+    }
+  }
+  updateDraftControls();
+}
+
+async function saveDraft() {
+  const item = state.selected;
+  if (!item) throw new Error("Select a package first.");
+  const body = currentBody();
+  const query = packageQuery(item);
+  const note = saveNoteValue();
+  const result = await api("/api/hprp/packages/" + encodeURIComponent(item.id) + query + (query ? "&" : "?") + "mode=draft"
+    + (note ? "&note=" + encodeURIComponent(note) : ""), { method: "PUT", body: JSON.stringify(body) });
+  const issues = (result && result.issues) || [];
+  if (issues.length)
+    showSaveProblem(Object.assign(new Error(issues.map((i) => i.messageTh || i.message).join("\n")), { problem: { title: "บันทึก draft แล้ว — ต้องแก้ก่อน publish", errors: issues } }));
+  else
+    clearSaveProblem();
+  markClean();
+  await refreshDraftState();
+  setStatus(issues.length
+    ? "บันทึก draft แล้ว แต่ยัง publish ไม่ได้จนกว่าจะแก้ " + issues.length + " ปัญหา"
+    : "บันทึก draft แล้ว — ยังไม่มีผลกับการพิมพ์ กด Publish draft เมื่อพร้อม", issues.length ? "err" : "ok");
+}
+
+async function publishDraft() {
+  const item = state.selected;
+  if (!item || !draftUi.pending) return;
+  if (isDirty && isDirty() && !window.confirm("มีการแก้ไขใน editor ที่ยังไม่ได้บันทึกเป็น draft — publish เฉพาะ draft ที่บันทึกไว้?")) return;
+  const query = packageQuery(item);
+  const note = saveNoteValue();
+  const result = await api("/api/hprp/packages/" + encodeURIComponent(item.id) + "/publish" + query
+    + (note ? (query ? "&" : "?") + "note=" + encodeURIComponent(note) : ""), { method: "POST" });
+  clearSaveProblem();
+  if (result && result.scope) showEditLayer(result.scope, result.revision);
+  await refreshDraftState();
+  await loadList();
+  setStatus("Publish แล้ว — พิมพ์ด้วยเวอร์ชันนี้ตั้งแต่ตอนนี้" + (result && result.revision ? " (r" + result.revision + ")" : ""), "ok");
+}
+
+async function loadDraftIntoEditor() {
+  const pending = draftUi.pending;
+  if (!pending || !pending.package) return;
+  if (typeof confirmDiscard === "function" && !confirmDiscard("การโหลด draft")) return;
+  state.draft = {
+    manifest: pending.package.manifest || {},
+    layout: pending.package.layout || {},
+    labels: pending.package.labels || {},
+  };
+  ensureLayout();
+  if (state.mode === "json") showJsonTab();
+  else renderDesigner();
+  if (window.TableDesigner && TableDesigner.isDesignerMode()) await TableDesigner.onPackageOpened();
+  else schedulePreview();
+  markClean();
+  setStatus("โหลด draft แล้ว (preview แสดง draft) — การพิมพ์ยังใช้เวอร์ชันที่ publish", "ok");
+}
+
+async function discardDraft() {
+  const item = state.selected;
+  if (!item || !draftUi.pending) return;
+  if (!window.confirm("ทิ้ง draft นี้? (สิ่งที่พิมพ์อยู่ไม่เปลี่ยน)")) return;
+  await api("/api/hprp/packages/" + encodeURIComponent(item.id) + "/draft" + packageQuery(item), { method: "DELETE" });
+  await refreshDraftState();
+  setStatus("ทิ้ง draft แล้ว", "ok");
+}
+
+async function saveAsNewTemplate() {
+  const item = state.selected;
+  if (!item) return;
+  const key = (window.prompt("รหัสแม่แบบใหม่ (a-z, 0-9, - หรือ _ เช่น newclinic)", "") || "").trim().toLowerCase();
+  if (!key) return;
+  const displayName = (window.prompt("ชื่อที่แสดง", "Clinical 03 – " + key) || "").trim();
+  const tenantOnly = studioAccess.templateDb && editScope() === "tenant";
+  const tenant = (els.tenant.value || "").trim().toLowerCase();
+  const assign = tenant && tenant !== "local" && window.confirm("กำหนดแม่แบบใหม่นี้ให้ tenant “" + tenant + "” ทันทีหรือไม่?");
+  const body = currentBody();
+  const result = await api("/api/hprp/templates/" + HEMOSHEET_ID + "/save-as-new", {
+    method: "POST",
+    body: JSON.stringify({
+      key: key,
+      displayName: displayName || null,
+      package: body,
+      scope: tenantOnly ? "tenant" : "global",
+      tenantCode: tenantOnly ? tenant : null,
+      assignToTenant: assign ? tenant : null,
+      note: saveNoteValue() || null,
+    }),
+  });
+  markClean();
+  const qs = new URLSearchParams({ id: HEMOSHEET_ID, variant: result.variant, scope: result.scope });
+  if (result.tenantCode) qs.set("tenant", result.tenantCode);
+  setStatus("สร้างแม่แบบ " + result.variant + " แล้ว" + (result.assignment ? " และกำหนดให้ " + result.assignment.tenantCode : ""), "ok");
+  window.location.href = "/hprp-studio/editor.html?" + qs.toString();
+}
+
+onClick("btnSaveDraft", () => saveDraft().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
+onClick("btnPublishDraft", () => publishDraft().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
+onClick("btnLoadDraft", () => loadDraftIntoEditor().catch((err) => setStatus(err.message, "err")));
+onClick("btnDiscardDraft", () => discardDraft().catch((err) => setStatus(err.message, "err")));
+onClick("btnSaveAsNew", () => saveAsNewTemplate().catch((err) => { showSaveProblem(err); setStatus(err.message, "err"); }));
+const editScopeEl = document.getElementById("editScope");
+if (editScopeEl) editScopeEl.addEventListener("change", () => refreshDraftState().catch(() => {}));
 
 initAuthInputs();
 const accessReady = loadAccess();

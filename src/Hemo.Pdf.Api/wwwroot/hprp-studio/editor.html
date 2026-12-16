@@ -107,6 +107,13 @@
           <span class="dirty-badge hidden" role="status" title="มีการแก้ไขที่ยังไม่ได้บันทึก">● ยังไม่บันทึก</span>
           <input id="saveNote" class="save-note" type="text" maxlength="200" placeholder="หมายเหตุการบันทึก (ไม่บังคับ)" aria-label="หมายเหตุการบันทึก" title="เก็บไว้ในประวัติ revision" />
           <button id="btnSave" type="button" disabled title="Write the editor JSON to packages/*.hprp">Save and pack</button>
+          <!-- HEM-1074 draft / publish + save as new template (template DB only; shown by studio.js) -->
+          <button id="btnSaveDraft" type="button" class="hidden" disabled title="บันทึกเป็น draft — ยังไม่มีผลกับการพิมพ์จริง (preview ใช้เนื้อหาใน editor)">บันทึก draft</button>
+          <button id="btnPublishDraft" type="button" class="hidden" title="Publish draft ที่บันทึกไว้ — มีผลกับการพิมพ์ทันที (ตรวจ save-guard ก่อน)">Publish draft</button>
+          <button id="btnLoadDraft" type="button" class="hidden" title="โหลด draft ที่บันทึกไว้ขึ้น canvas">โหลด draft</button>
+          <button id="btnDiscardDraft" type="button" class="hidden" title="ทิ้ง draft (สิ่งที่พิมพ์อยู่ไม่เปลี่ยน)">ทิ้ง draft</button>
+          <button id="btnSaveAsNew" type="button" class="hidden" title="คัดลอกเนื้อหาใน editor เป็นแม่แบบ Clinical 03 ชื่อใหม่ (กำหนดให้ tenant ได้ที่หน้าหลัก → กำหนดแม่แบบให้ tenant)">บันทึกเป็นแม่แบบใหม่…</button>
+          <span id="draftBadge" class="dirty-badge hidden" role="status"></span>
         </div>
       </div>
       <div id="saveProblem" class="save-problem hidden" role="alert" aria-live="assertive"></div>
@@ -248,6 +255,6 @@
   <script src="/hprp-studio/designer-inspector-kit.js?v=phase6-3"></script>
   <script src="/hprp-studio/designer-studio.js?v=review-4"></script>
   <script src="/hprp-studio/library-studio.js?v=phase4-1"></script>
-  <script src="/hprp-studio/studio.js?v=review-2"></script>
+  <script src="/hprp-studio/studio.js?v=review-2-hem1074"></script>
 </body>
 </html>
