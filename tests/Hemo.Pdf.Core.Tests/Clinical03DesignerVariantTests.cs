@@ -62,7 +62,8 @@ public class Clinical03DesignerVariantTests
         ("hd-vitals", null),
         ("hd-fluid-hd", null),
         ("hd-fluid-hdf", null),
-        ("hd-footer", HprpWidgetIds.HemosheetDefaultFooter),
+        ("hd-footer", null),
+        ("hd-footer-right", null),
     ];
 
     [Fact]
@@ -107,6 +108,34 @@ public class Clinical03DesignerVariantTests
         var mode = vm.DialysisPrescription.Mode?.Trim().ToUpperInvariant();
         Assert.Equal(mode == "HD" ? "HD" : mode is "HDF" or "OHDF" ? "Online" : "", tb["mode"]!.GetValue<string>());
         Assert.All(Enumerable.Range(0, 15), i => Assert.Contains(tb["topics"]![$"t{i}"]!.GetValue<string>(), new[] { "Y", "N", "" }));
+    }
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void Footer_EveryBindResolves_NoteRowsCapAtTheDefaultTwoLines(string fixture)
+    {
+        var (vm, _) = LoadFixture(fixture);
+        var fields = Hemo.Pdf.Sections.Default.DefaultDesignerFields.Build(vm);
+        var root = new System.Text.Json.Nodes.JsonObject { ["defaultForm"] = fields };
+        using var doc = JsonDocument.Parse(root.ToJsonString());
+        var layout = LoadVariant().Layout;
+        var footer = layout.Elements.Where(e => e.Id is "hd-footer" or "hd-footer-right").SelectMany(Flatten).ToList();
+        // Note rows 3 / 4 are omitted (omitWhenEmpty note3 / note4 = false) when the visit has two slots.
+        IEnumerable<HprpDesignerElement> Printed(HprpDesignerElement e) =>
+            !string.IsNullOrWhiteSpace(e.OmitWhenEmpty)
+                && HprpJsonPath.Select(doc.RootElement, e.OmitWhenEmpty) is { ValueKind: JsonValueKind.False }
+                ? []
+                : new[] { e }.Concat((e.Children ?? []).SelectMany(Printed));
+        var binds = layout.Elements.Where(e => e.Id is "hd-footer" or "hd-footer-right").SelectMany(Printed)
+            .SelectMany(e => (e.Segments ?? []).Select(s => s.Bind).Append(e.Bind).Append(e.BindRows).Append(e.OmitWhenEmpty))
+            .Where(b => !string.IsNullOrWhiteSpace(b)).Distinct().ToList();
+        Assert.True(binds.Count >= 50, $"footer binds: {binds.Count}");
+        foreach (var bind in binds)
+            Assert.True(HprpJsonPath.Select(doc.RootElement, bind!) is not null, $"{fixture}: {bind} does not resolve");
+
+        var noteRows = footer.Where(e => !string.IsNullOrWhiteSpace(e.Chrome?.WrapReserveBind)).ToList();
+        Assert.Equal(4, noteRows.Count);
+        Assert.All(noteRows, r => Assert.Equal(Hemo.Pdf.Sections.Default.HemosheetDefaultStyle.NurseNoteMaxLines, r.Chrome!.CellMaxLines));
     }
 
     [Fact]
@@ -184,8 +213,9 @@ public class Clinical03DesignerVariantTests
         var (vm, data) = LoadFixture(fixture);
         var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
         Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
-        // header, top band (Topic/Volume | Prescription beside), dialysis, vitals, fluid summary, footer.
-        Assert.Equal(7, plan.Content.Count);
+        // header, top band (Topic/Volume | Prescription beside), dialysis, vitals, fluid summary,
+        // footer (checks / Nephrologist | health / medication / notes / strips beside).
+        Assert.Equal(8, plan.Content.Count);
         Assert.Empty(plan.Header);
         Assert.Empty(plan.Footer);
     }
@@ -217,7 +247,7 @@ public class Clinical03DesignerVariantTests
         var package = LoadVariant();
         var (vm, data) = LoadFixture("hd-av");
         var sections = HemosheetDesignerMeasure.Measure(package, vm, data)!;
-        Assert.Equal(7, sections.Count);
+        Assert.Equal(8, sections.Count);
         Assert.All(sections, s => Assert.Equal(1, s.Page));
         var y = 2f; // page margin
         var rowY = y;

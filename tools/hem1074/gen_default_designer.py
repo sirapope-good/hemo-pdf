@@ -284,6 +284,109 @@ def dialysis():
     assert len(out) == 2
     return out
 
+# ───────── footer: checks + Nephrologist | health / medication / nurse notes / post strips (ThaiUR footer shape) ─────────
+# The Default and ThaiUR C# footers share one structure (DefaultHemosheetFooter / ThaiUrHemosheetFooter); only the
+# style sizes differ, so the band is the thaiur-designer footer with Default sizes and defaultForm.* binds.
+D_BAR, D_CHECK, D_STRIP, D_ROW = 4.5, 3.8, 4.6, 4.2     # HeaderBar, PostCheckRow, PostStripRow, Row (mm)
+def footer():
+    import copy
+    src = json.load(open(THAIUR))
+    left = copy.deepcopy(next(e for e in src["elements"] if e["id"] == "el-foot-left"))
+    right = copy.deepcopy(next(e for e in src["elements"] if e["id"] == "el-foot-right"))
+
+    def rebind(v):
+        import re
+        # Check-list rows are keyed by the label's letters and digits only (ThaiUrDesignerFields.Key):
+        # "Muscle cramp" -> "musclecramp" (a hyphenated [name=muscle-cramp] never resolves).
+        v = re.sub(r"\[name=([^\]]+)\]", lambda m: "[name=" + "".join(ch for ch in m.group(1) if ch.isalnum()).lower() + "]", v)
+        return (v.replace("thaiur.postAssessment.", "defaultForm.postAssessment.")
+                 .replace("thaiur.footer.", "defaultForm.footer.")
+                 .replace("thaiur.__blank", "defaultForm.blank"))
+
+    def fix(e):
+        e["id"] = e["id"].replace("el-foot-", "hd-foot-").replace("el-f", "hd-f")
+        for k in ("bind", "bindRows", "omitWhenEmpty"):
+            if e.get(k): e[k] = rebind(e[k])
+        for sg in e.get("segments") or []:
+            if sg.get("bind"): sg["bind"] = rebind(sg["bind"])
+        for b in e.get("bindings") or []:
+            b["path"] = rebind(b["path"])
+        ch = e.get("chrome") or {}
+        for k in ("rowsFromBind", "wrapReserveBind"):
+            if ch.get(k): ch[k] = rebind(ch[k])
+        if ch.get("wrapReserveBind"):
+            ch["cellMaxLines"] = 2                       # HemosheetDefaultStyle.NurseNoteMaxLines
+        h = e["box"]["hMm"]
+        if e["type"] == "box-text" and e.get("text") and abs(h - 5.0) < 1e-6:
+            e["box"]["hMm"] = D_BAR                      # header bars
+        elif e["type"] == "field-row" and abs(h - 4.5) < 1e-6:
+            e["box"]["hMm"] = D_CHECK                    # check lines
+        elif e["type"] == "field-row" and abs(h - 5.2) < 1e-6:
+            e["box"]["hMm"] = D_STRIP                    # Nephrologist, Post Vital, AVF/AVG, Dialysis Nurse / NA
+        elif e["type"] == "field-row" and abs(h - 4.6) < 1e-6:
+            e["box"]["hMm"] = D_ROW                      # Hct / Hb
+        if e["type"] == "config-table":
+            ch["rowHeightMm"] = D_ROW
+        for k in e.get("children") or []:
+            fix(k)
+
+    fix(left); fix(right)
+    left["id"], right["id"] = "hd-footer", "hd-footer-right"
+
+    # Right column = content width - 76 mm (C# RelativeItem); thaiur-designer used 205.9028.
+    def widths(e):
+        w = e["box"]["wMm"]
+        if abs(w - 129.9028) < 1e-3: e["box"]["wMm"] = round(CW - 76, 4)
+        elif abs(w - 87.9028) < 1e-3: e["box"]["wMm"] = round(CW - 76 - 42, 4)
+        if e["type"] == "config-table":
+            e["tablePreset"]["id"] = "hd-med-inline"
+        for k in e.get("children") or []: widths(k)
+    widths(right)
+
+    def height(e):
+        kids = e.get("children")
+        if not kids: return e["box"]["hMm"]
+        hs = [height(k) for k in kids]
+        return max(hs) if e.get("direction") == "row" else sum(hs)
+
+    # Left: Complication / Technical | Nursing management (both MinHeight = the taller panel), a spacer, Nephrologist.
+    panel = next(k for k in left["children"] if k["type"] == "group")
+    panel_h = max(height(k) for k in panel["children"])
+    for k in panel["children"]:
+        k["box"]["hMm"] = round(panel_h, 4)
+    panel["box"]["hMm"] = round(panel_h, 4)
+    if not any((k.get("chrome") or {}).get("spacer") for k in left["children"]):
+        left["children"].insert(len(left["children"]) - 1, {
+            "id": "hd-foot-lspacer", "type": "box-text", "band": "content", "place": "below",
+            "box": box(left["box"]["wMm"], 0.0), "bind": "defaultForm.blank",
+            "chrome": {"border": "none", "headerFill": "#FFFFFF", "spacer": True}})
+    left_h = sum(height(k) for k in left["children"] if not (k.get("chrome") or {}).get("spacer"))
+
+    # Right: health education | medication (+ Hct/Hb) share the taller height; the table box fills the gap.
+    hm = right["children"][0]
+    health, medcol = hm["children"]
+    health_h = height(health)
+    med_lines = 2                                         # FixedLines.Medicine of the sample (2 when unset)
+    med_h = max(health_h, D_BAR + 5.5 + med_lines * D_ROW + D_ROW)
+    for k in hm["children"]:
+        k["box"]["hMm"] = round(med_h, 4)
+    hm["box"]["hMm"] = round(med_h, 4)
+    table = next(k for k in medcol["children"] if k["type"] == "config-table")
+    table["box"]["hMm"] = round(med_h - D_BAR - D_ROW, 4)
+    for k in right["children"]:
+        if k.get("children") and k is not hm:
+            k["box"]["hMm"] = round(height(k), 4)
+    notes = next(k for k in right["children"] if k["id"] == "hd-foot-notes")
+    notes["box"]["hMm"] = round(2 * 5.5, 4)               # two note slots in the sample (rows 3 / 4 omitted)
+    strips = next(k for k in right["children"] if k["id"] == "hd-foot-strips")
+    right_nat = med_h + notes["box"]["hMm"] + height(strips)
+    target = max(left_h, right_nat)
+    for col, nat in ((left, left_h), (right, right_nat)):
+        sp = next(k for k in col["children"] if (k.get("chrome") or {}).get("spacer"))
+        sp["box"]["hMm"] = round(max(0.0, target - nat), 4)
+        col["box"]["hMm"] = round(target, 4)
+    return [left, right]
+
 def dense(id, widget, h, **extra):
     e = {"id": id, "type": "dense", "band": "content", "widget": widget, "place": "below", "box": box(206, h)}
     e.update(extra)
@@ -298,7 +401,7 @@ layout = {
         *dialysis(),
         vitals(),
         *fluid(),
-        dense("hd-footer", "hemosheet-default.footer", 78.2),
+        *footer(),
     ],
 }
 def place(elems, x0, y0, direction="column"):

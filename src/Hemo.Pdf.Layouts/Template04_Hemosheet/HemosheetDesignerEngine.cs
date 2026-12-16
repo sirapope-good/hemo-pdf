@@ -286,7 +286,7 @@ internal static class HemosheetDesignerEngine
             const float ptPerMm = 72f / 25.4f;
             var fontSize = textKid.Chrome?.FontSize is > 0 and < 48 ? textKid.Chrome.FontSize.Value : HemosheetThaiUrStyle.BaseFontSize;
             var widthPt = textKid.Box.WMm * ptPerMm - 2f;
-            var lines = Math.Clamp(Hemo.Pdf.Rendering.TextWidthEstimator.EstimateLines(text.Trim(), widthPt, fontSize), 1, HemosheetThaiUrStyle.NurseNoteMaxLines);
+            var lines = Math.Clamp(Hemo.Pdf.Rendering.TextWidthEstimator.EstimateLines(text.Trim(), widthPt, fontSize), 1, NoteMaxLines(e));
             var needMm = (lines * fontSize + 0.8f) / ptPerMm;
             var h = ElementHeight(e);
             if (needMm <= h + 0.01f)
@@ -355,13 +355,20 @@ internal static class HemosheetDesignerEngine
         return result;
     }
 
-    private static int EstimateNoteLines(string display)
+    private static int EstimateNoteLines(string display, int maxLines)
     {
         if (string.IsNullOrWhiteSpace(display) || display == "-")
             return 1;
         var lines = (int)Math.Ceiling(display.Trim().Length / 56.0);
-        return Math.Clamp(lines, 1, HemosheetThaiUrStyle.NurseNoteMaxLines);
+        return Math.Clamp(lines, 1, maxLines);
     }
+
+    /// <summary>
+    /// HEM-1074 (G): max wrapped lines of a chrome.wrapReserveBind note row — chrome.cellMaxLines
+    /// (Default form: 2), else the ThaiUR nurse-note limit (4).
+    /// </summary>
+    private static int NoteMaxLines(HprpDesignerElement e) =>
+        e.Chrome?.CellMaxLines is >= 1 and <= 20 ? e.Chrome.CellMaxLines.Value : HemosheetThaiUrStyle.NurseNoteMaxLines;
 
     /// <summary>Sum of (lines - 1) × 3.4 mm over descendants with chrome.wrapReserveBind (C# note floor estimate).</summary>
     private static float WrapReserveMm(HprpDesignerElement e, JsonElement? data)
@@ -371,7 +378,7 @@ internal static class HemosheetDesignerEngine
         {
             var text = Hemo.Pdf.Core.Hprp.HprpJsonPath.AsString(
                 Hemo.Pdf.Core.Hprp.HprpJsonPath.Select(data, e.Chrome!.WrapReserveBind)) ?? "";
-            total += (EstimateNoteLines(text) - 1) * 3.4f;
+            total += (EstimateNoteLines(text, NoteMaxLines(e)) - 1) * 3.4f;
         }
 
         foreach (var k in e.Children ?? [])

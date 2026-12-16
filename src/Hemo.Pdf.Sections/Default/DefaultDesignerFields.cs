@@ -17,6 +17,7 @@ public static class DefaultDesignerFields
     public static JsonObject Build(HemosheetReportViewModel vm)
     {
         var p = vm.Patient;
+        var thaiur = ThaiUrDesignerFields.Build(vm);
         var header = new JsonObject
         {
             ["logo"] = vm.LogoBase64 ?? "",
@@ -49,6 +50,10 @@ public static class DefaultDesignerFields
             },
             ["fluid"] = Fluid(vm),
             ["topBand"] = TopBand(vm),
+            // Footer band: the Default and ThaiUR C# footers print the same values (check lists, post vitals,
+            // AVF/AVG, signatures, labs, medicines, nurse-note slots) — reuse that projection.
+            ["postAssessment"] = thaiur["postAssessment"]!.DeepClone(),
+            ["footer"] = thaiur["footer"]!.DeepClone(),
             ["vitals"] = new JsonObject
             {
                 // Printed after the bold "Pre HD  " / "Post HD  " label (field-row segment labelSpaces 2).
@@ -210,6 +215,28 @@ public static class DefaultDesignerFields
         yield return ("defaultForm.vitals.pre", "สัญญาณชีพก่อนฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
         yield return ("defaultForm.vitals.post", "สัญญาณชีพหลังฟอก BP / PR / RR / BT (ข้อความเดียวกับฟอร์ม Default)");
         yield return ("defaultForm.header.age", "อายุ เช่น 58 years (ว่าง = -)");
+        yield return ("defaultForm.postAssessment.complication", "ภาวะแทรกซ้อนระหว่างฟอก ([name=...].yesNo = Yes / No)");
+        yield return ("defaultForm.postAssessment.technical", "ปัญหาทางเทคนิค ([name=...].yesNo)");
+        yield return ("defaultForm.postAssessment.nursing", "การพยาบาลเมื่อมีภาวะแทรกซ้อน ([name=...].yesNo)");
+        yield return ("defaultForm.postAssessment.health", "การให้ความรู้สุขภาพ Health education ([name=...].yesNo)");
+        yield return ("defaultForm.footer.nephrologist", "แพทย์โรคไต Nephrologist (ว่าง = -)");
+        yield return ("defaultForm.footer.medicines", "ยาระหว่างฟอก: name / time (เติมแถวว่างตามจำนวนบรรทัดที่ตั้งค่า)");
+        yield return ("defaultForm.footer.hct", "ข้อความ Hct: x");
+        yield return ("defaultForm.footer.hb", "ข้อความ Hb: x");
+        yield return ("defaultForm.footer.notes", "บันทึกพยาบาล 2–4 ช่อง: text (Pre HD … Post HD) / signer");
+        yield return ("defaultForm.footer.note3", "true เมื่อมีบันทึกพยาบาลช่องที่ 3");
+        yield return ("defaultForm.footer.note4", "true เมื่อมีบันทึกพยาบาลช่องที่ 4");
+        yield return ("defaultForm.footer.postBp", "BP หลังฟอก");
+        yield return ("defaultForm.footer.postPr", "PR หลังฟอก");
+        yield return ("defaultForm.footer.postRr", "RR หลังฟอก");
+        yield return ("defaultForm.footer.postBt", "BT หลังฟอก (°C)");
+        yield return ("defaultForm.footer.postSat", "SpO2 หลังฟอก (%)");
+        yield return ("defaultForm.footer.thrill", "AVF/AVG หลังฟอก Thrill: Yes / No");
+        yield return ("defaultForm.footer.bruit", "AVF/AVG หลังฟอก Bruit: Yes / No");
+        yield return ("defaultForm.footer.hematoma", "AVF/AVG หลังฟอก Hematoma: Yes / No");
+        yield return ("defaultForm.footer.stopBleeding", "AVF/AVG หลังฟอก Stop Bleeding > 20 min: Yes / No");
+        yield return ("defaultForm.footer.dialysisNurse", "พยาบาลไตเทียมในเวร (ว่าง = -)");
+        yield return ("defaultForm.footer.dialysisNa", "ผู้ช่วยพยาบาลในเวร (ว่าง = -)");
         yield return ("defaultForm.topBand.topics.t0", "Topic ก่อนฟอก (t0..t14 ตามลำดับ Pain … Other): Y / N / ว่าง");
         yield return ("defaultForm.topBand.preBw", "น้ำหนักก่อนฟอก Pre HD BW (เช่น 60 Kg)");
         yield return ("defaultForm.topBand.lastBw", "น้ำหนักหลังฟอกครั้งก่อน Last BW");
