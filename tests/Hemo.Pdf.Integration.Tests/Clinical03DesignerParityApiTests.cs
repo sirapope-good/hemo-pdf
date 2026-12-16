@@ -66,6 +66,32 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
             Assert.True(a.NumberOfPages >= 2);
     }
 
+    /// <summary>
+    /// HEM-1074 (G): the element header draws the unit logo (box-text format image:36x28) where the C# header
+    /// does — same image placement within the glyph tolerance — and the same text around it.
+    /// </summary>
+    [Fact]
+    public async Task DefaultDesigner_Logo_SamePlacementAsCSharpForm()
+    {
+        var data = JsonNode.Parse(File.ReadAllText(MockPath("hd-perm")))!;
+        // 2x1 px synthetic PNG (FitArea scales it into the 36 x 28 mm logo box).
+        data["logoBase64"] = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=";
+        var cs = await Preview("default", data);
+        var designer = await Preview("default-designer", data);
+
+        using var a = PdfDocument.Open(new MemoryStream(cs));
+        using var b = PdfDocument.Open(new MemoryStream(designer));
+        var ia = a.GetPage(1).GetImages().Select(i => i.Bounds).ToList();
+        var ib = b.GetPage(1).GetImages().Select(i => i.Bounds).ToList();
+        Assert.Single(ia);
+        Assert.Equal(ia.Count, ib.Count);
+        Assert.True(Math.Abs(ia[0].Left - ib[0].Left) <= GlyphTolerancePt && Math.Abs(ia[0].Bottom - ib[0].Bottom) <= GlyphTolerancePt
+                    && Math.Abs(ia[0].Width - ib[0].Width) <= GlyphTolerancePt && Math.Abs(ia[0].Height - ib[0].Height) <= GlyphTolerancePt,
+            $"logo: expected {F(ia[0].Left)},{F(ia[0].Bottom)} {F(ia[0].Width)}x{F(ia[0].Height)}, got {F(ib[0].Left)},{F(ib[0].Bottom)} {F(ib[0].Width)}x{F(ib[0].Height)}");
+        Assert.Equal(MaskReportCode(a.GetPage(1).Text), MaskReportCode(b.GetPage(1).Text));
+        AssertGlyphsWithinTolerance(Glyphs(a.GetPage(1)), Glyphs(b.GetPage(1)), 1);
+    }
+
     [Fact]
     public async Task DesignerMeasure_ReturnsSectionsForDesignerVariantOnly()
     {

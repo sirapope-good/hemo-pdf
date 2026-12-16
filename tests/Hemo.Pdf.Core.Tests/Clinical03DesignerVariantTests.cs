@@ -37,14 +37,41 @@ public class Clinical03DesignerVariantTests
         var validation = HprpValidator.Validate(package);
         Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
 
-        var widgets = package.Layout.Elements.Select(e => e.Widget ?? "").ToList();
-        Assert.Equal(HprpWidgetIds.HemosheetDefaultFormWidgets, widgets);
+        // HEM-1074 (G): converted blocks are primitive elements (no widget); the rest stay C# section widgets.
+        Assert.Equal(ExpectedBlocks, package.Layout.Elements.Select(e => (e.Id, e.Widget)).ToList());
+        var widgets = package.Layout.Elements.Where(e => e.Widget is not null).Select(e => e.Widget!).ToList();
         Assert.All(widgets, w =>
         {
             Assert.True(HprpWidgetIds.IsHemosheetFormWidget(w));
-            Assert.Contains(w!, HprpWidgetIds.All);
+            Assert.Contains(w, HprpWidgetIds.All);
+            Assert.Contains(w, HprpWidgetIds.HemosheetDefaultFormWidgets);
         });
     }
+
+    /// <summary>HEM-1074 (G): top-level blocks in print order; null widget = element-based block.</summary>
+    private static readonly List<(string? Id, string? Widget)> ExpectedBlocks =
+    [
+        ("hd-header", null),
+        ("hd-top-band", HprpWidgetIds.HemosheetDefaultTopBand),
+        ("hd-dialysis", HprpWidgetIds.HemosheetDefaultDialysis),
+        ("hd-vitals", HprpWidgetIds.HemosheetDefaultVitals),
+        ("hd-fluid", HprpWidgetIds.HemosheetDefaultFluidSummary),
+        ("hd-footer", HprpWidgetIds.HemosheetDefaultFooter),
+    ];
+
+    [Fact]
+    public void ElementHeader_UsesProfileNeutralAndDefaultFormBinds()
+    {
+        var header = LoadVariant().Layout.Elements.Single(e => e.Id == "hd-header");
+        Assert.Null(header.Widget);
+        var binds = Flatten(header).SelectMany(e => (e.Segments ?? []).Select(s => s.Bind).Append(e.Bind))
+            .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
+        Assert.NotEmpty(binds);
+        Assert.All(binds, b => Assert.StartsWith("defaultForm.", b));
+    }
+
+    private static IEnumerable<HprpDesignerElement> Flatten(HprpDesignerElement e) =>
+        new[] { e }.Concat((e.Children ?? []).SelectMany(Flatten));
 
     [Fact]
     public void PackedVariant_MatchesTemplateFolder()

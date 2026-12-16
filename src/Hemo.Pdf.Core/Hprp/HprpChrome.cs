@@ -216,6 +216,22 @@ public sealed class HprpChrome
     [JsonPropertyName("budgetSlackMm")]
     public float? BudgetSlackMm { get; init; }
 
+    /// <summary>
+    /// HEM-1074 (G): top inset (pt) of a column group's children (Default header patient card:
+    /// C# PaddingVertical(1) above its meta lines).
+    /// </summary>
+    [JsonPropertyName("padTopPt")]
+    public float? PadTopPt { get; init; }
+
+    /// <summary>
+    /// HEM-1074 (G): grow with the content like a C# MinHeight item. On a field-row: the box height is a
+    /// minimum and long text wraps instead of being clamped. On a column group: the children flow in a
+    /// column (each at least its own height) inside chrome.padLeftPt / padRightPt / padTopPt
+    /// (Default header patient card: C# PaddingHorizontal(1.5).PaddingVertical(1) column of MinHeight lines).
+    /// </summary>
+    [JsonPropertyName("grow")]
+    public bool? Grow { get; init; }
+
     public HprpChrome()
     {
     }
@@ -257,6 +273,8 @@ public sealed class HprpChrome
         CellVAlign = o.CellVAlign;
         TextVAlign = o.TextVAlign;
         PadRightPt = o.PadRightPt;
+        PadTopPt = o.PadTopPt;
+        Grow = o.Grow;
     }
 
     public static bool IsThaiUrStyle(HprpChrome? chrome) =>
@@ -661,6 +679,8 @@ public sealed class HprpChrome
             CellVAlign = overlay.CellVAlign ?? bas.CellVAlign,
             TextVAlign = overlay.TextVAlign ?? bas.TextVAlign,
             PadRightPt = overlay.PadRightPt ?? bas.PadRightPt,
+            PadTopPt = overlay.PadTopPt ?? bas.PadTopPt,
+            Grow = overlay.Grow ?? bas.Grow,
         };
     }
 

@@ -12,16 +12,349 @@
   "elements": [
     {
       "id": "hd-header",
-      "type": "dense",
+      "type": "group",
+      "direction": "row",
       "band": "content",
-      "widget": "hemosheet-default.header",
       "place": "below",
       "box": {
         "xMm": 0,
         "yMm": 0,
-        "wMm": 206,
-        "hMm": 33
-      }
+        "wMm": 205.9,
+        "hMm": 33.0
+      },
+      "chrome": {
+        "border": "none"
+      },
+      "children": [
+        {
+          "id": "hd-logo",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 42.0,
+            "hMm": 33.0
+          },
+          "bind": "defaultForm.header.logo",
+          "format": "image:36x28",
+          "align": "center",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "#FFFFFF",
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "hd-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 42.0,
+            "yMm": 0,
+            "wMm": 57.8471,
+            "hMm": 33.0
+          },
+          "bind": "defaultForm.header.title",
+          "text": "Hemodialysis Record",
+          "align": "center",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "#FFFFFF",
+            "fontSize": 11
+          }
+        },
+        {
+          "id": "hd-meta",
+          "type": "group",
+          "direction": "column",
+          "band": "content",
+          "place": "below",
+          "manualWidth": true,
+          "box": {
+            "xMm": 99.8471,
+            "yMm": 0,
+            "wMm": 106.0529,
+            "hMm": 33.0
+          },
+          "chrome": {
+            "border": "thin",
+            "grow": true,
+            "padLeftPt": 1.5,
+            "padRightPt": 1.5,
+            "padTopPt": 1
+          },
+          "children": [
+            {
+              "id": "hd-meta-name",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 0,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Name",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.name",
+                  "flex": 1
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "ID No",
+                  "widthMm": 24,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.idNo",
+                  "flex": 1
+                }
+              ]
+            },
+            {
+              "id": "hd-meta-hn",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 5.2,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "HN",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.hn",
+                  "flex": 1
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Physician",
+                  "widthMm": 24,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.physician",
+                  "flex": 1
+                }
+              ]
+            },
+            {
+              "id": "hd-meta-birth",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 10.4,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Birth Date",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.birthDate",
+                  "flex": 1
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Treatment No.",
+                  "widthMm": 24,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.treatmentNo",
+                  "flex": 1
+                }
+              ]
+            },
+            {
+              "id": "hd-meta-allergies",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 15.6,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Allergies",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.allergies",
+                  "flex": 1
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Sex",
+                  "widthMm": 24,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.sex",
+                  "flex": 1
+                }
+              ]
+            },
+            {
+              "id": "hd-meta-date",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 20.8,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Date",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.date",
+                  "flex": 1
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Coverage",
+                  "widthMm": 24,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.coverage",
+                  "flex": 1
+                }
+              ]
+            },
+            {
+              "id": "hd-meta-age",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 99.8471,
+                "yMm": 26.0,
+                "wMm": 104.9946,
+                "hMm": 5.2
+              },
+              "chrome": {
+                "border": "none",
+                "style": "thaiur",
+                "fontSize": 7.5,
+                "grow": true
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "label": "Age",
+                  "widthMm": 22,
+                  "bold": true
+                },
+                {
+                  "kind": "text",
+                  "blankLine": false,
+                  "bind": "defaultForm.header.age",
+                  "flex": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "hd-top-band",
@@ -31,7 +364,7 @@
       "place": "below",
       "box": {
         "xMm": 0,
-        "yMm": 33,
+        "yMm": 33.0,
         "wMm": 206,
         "hMm": 67.5
       }

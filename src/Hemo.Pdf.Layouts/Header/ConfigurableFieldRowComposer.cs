@@ -68,10 +68,14 @@ public static class ConfigurableFieldRowComposer
         var split = HprpChrome.ResolveSegmentBorderWidth(chrome);
         var fill = HprpChrome.FileHeaderFillOrNull(chrome) ?? Colors.White;
 
-        var box = container
+        var grow = chrome?.Grow == true;
+        var framed = container
             .Border(bw)
-            .Background(fill)
-            .Height(Math.Max(3f, element.Box.HMm), Mm);
+            .Background(fill);
+        // HEM-1074 (G): chrome.grow — MinHeight row (C# Default header meta lines): long text wraps and grows the row.
+        var box = grow
+            ? framed.MinHeight(Math.Max(3f, element.Box.HMm), Mm)
+            : framed.Height(Math.Max(3f, element.Box.HMm), Mm);
         if (split <= 0)
             // qe11: the C# ThaiUR form indents field text by 1 pt (PaddingLeft(1f)) or not at all (header
             // meta lines); 1 mm pushed labels ~1.8 pt right. Checkbox rows add the C# 1 pt indent below.
@@ -123,7 +127,10 @@ public static class ConfigurableFieldRowComposer
                 var segment = segments[i];
                 var flex = segment.Flex is > 0 ? segment.Flex.Value : 1f;
                 var fixedW = segment.WidthMm is > 0 ? segment.WidthMm!.Value : 0f;
-                var slot = FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
+                // HEM-1074 (G): a growing row never clamps (unbounded height, no width estimate: nothing to report).
+                var slot = grow
+                    ? new FitSlot(100_000f, fontSize)
+                    : FitSlot.FromMm(innerHMm, fontSize, innerWMm * flex / flexSum - (split > 0 ? 2.4f : 0f), lineHeight: 1f, bold: true);
                 var site = new RenderSite(id, string.IsNullOrWhiteSpace(segment.Label) ? $"segment{i + 1}" : segment.Label!.Trim());
                 IContainer cell = fixedW > 0 ? row.ConstantItem(fixedW * fixedScale, Mm) : row.RelativeItem(flex);
                 if (fixedW <= 0 && flexSum <= 0)

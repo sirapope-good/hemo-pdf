@@ -90,14 +90,68 @@ public static class ConfigurableBoxTextComposer
 
         var align = (element.Align ?? "center").Trim().ToLowerInvariant();
         box = AlignContainer(box, align);
+        // HEM-1074 (G): format "image:WxH" — the bound value is a base64 image (data URL allowed) drawn at W x H mm
+        // (FitArea) like the C# Default header logo; no image prints nothing.
+        if (TryImageSize(element.Format, out var imageWMm, out var imageHMm))
+        {
+            var bytes = DecodeImage(data is JsonElement imgRoot && imgRoot.ValueKind == JsonValueKind.Object && !string.IsNullOrWhiteSpace(element.Bind)
+                ? ReadBind(imgRoot, element.Bind)
+                : null);
+            if (bytes is null)
+                return;
+            try
+            {
+                box.Width(imageWMm, Mm).Height(imageHMm, Mm).Image(bytes).FitArea();
+            }
+            catch (Exception)
+            {
+                // Not a decodable image: print nothing, like the C# header logo.
+            }
+
+            return;
+        }
+
         var text = ResolveText(element, data);
         if (string.IsNullOrWhiteSpace(text))
         {
+            // HEM-1074 (G): a C#-form (thaiur style) cell without text prints nothing — no NBSP filler glyph.
+            if (thaiur)
+                return;
             box.Text("\u00A0").Style(style);
             return;
         }
 
         box.FitText(text, style, FitSlot.FromMm(innerHMm, fontSize, innerWMm, lineHeight: 1f, bold: true), new RenderSite(id, "text"));
+    }
+
+    private static bool TryImageSize(string? format, out float wMm, out float hMm)
+    {
+        wMm = hMm = 0f;
+        var f = (format ?? "").Trim();
+        if (!f.StartsWith("image:", StringComparison.OrdinalIgnoreCase))
+            return false;
+        var parts = f[6..].Split('x', 'X');
+        return parts.Length == 2
+            && float.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out wMm)
+            && float.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out hMm)
+            && wMm is > 0 and < 300 && hMm is > 0 and < 300;
+    }
+
+    private static byte[]? DecodeImage(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        var comma = raw.IndexOf(',');
+        if (raw.StartsWith("data:", StringComparison.OrdinalIgnoreCase) && comma >= 0)
+            raw = raw[(comma + 1)..];
+        try
+        {
+            return Convert.FromBase64String(raw.Trim());
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
     }
 
     public static string ResolveText(HprpDesignerElement element, JsonElement? data)

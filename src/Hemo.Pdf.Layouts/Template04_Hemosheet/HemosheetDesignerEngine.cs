@@ -467,9 +467,13 @@ internal static class HemosheetDesignerEngine
         if (IsRowGroup(e) && e.Children is { Count: > 0 } rowKids)
             return Math.Max(1f, rowKids.Max(ElementHeight));
         if (IsGroupElement(e) && e.Children is { Count: > 0 } kids)
-            return Math.Max(1f, kids.Sum(ElementHeight));
+            return Math.Max(1f, PadTopMm(e) + kids.Sum(ElementHeight));
         return Math.Max(1f, e.Box.HMm);
     }
+
+    /// <summary>HEM-1074 (G): chrome.padTopPt of a column group, in mm (0 when unset / out of range).</summary>
+    private static float PadTopMm(HprpDesignerElement e) =>
+        e.Chrome?.PadTopPt is > 0 and <= 72 ? e.Chrome.PadTopPt.Value * 25.4f / 72f : 0f;
 
     /// <summary>Height of a content range as stacked units (beside rows take the tallest item).</summary>
     private static float UnitsHeight(HemosheetDesignerFormSpec spec, IEnumerable<DesignerItem> items) =>
@@ -598,6 +602,14 @@ internal static class HemosheetDesignerEngine
                 return;
             }
 
+            // HEM-1074 (G): chrome.grow column group — children flow in a QuestPDF column (MinHeight items) inside
+            // the chrome paddings, like the C# Default header patient card.
+            if (e.Chrome?.Grow == true)
+            {
+                ComposeGrowColumn(spec, c, e, kids, vm, package, dialysisRows, designerVm, context);
+                return;
+            }
+
             // qe11 Phase 2: column group stretched by a beside row / row group — the frame spans the
             // stretched height and a trailing row group absorbs the extra height (ThaiUR right column).
             var extra = stretchToMm > ElementHeight(e) + 0.01f ? stretchToMm - ElementHeight(e) : 0f;
@@ -613,7 +625,7 @@ internal static class HemosheetDesignerEngine
                 // children to the bottom of the stretched frame (ThaiUR footer left column).
                 var natural = kids.Sum(ElementHeight) + (extra > 0 && lastKid is not null && IsRowGroup(lastKid) ? extra : 0f);
                 var frameAvail = Math.Max(ElementHeight(e), Math.Max(stretchToMm, heightMm));
-                var offset = HprpChrome.IsSnapBottom(e.Chrome) && frameAvail > natural + 0.01f ? frameAvail - natural : 0f;
+                var offset = HprpChrome.IsSnapBottom(e.Chrome) && frameAvail > natural + PadTopMm(e) + 0.01f ? frameAvail - natural : PadTopMm(e);
                 foreach (var kid in kids)
                 {
                     var h = ElementHeight(kid);
@@ -643,6 +655,45 @@ internal static class HemosheetDesignerEngine
             frameH = stretchToMm; // qe11 Phase 2: stretched column frame (inner column borders reach the bottom)
         IContainer box = c.Height(frameH, Unit.Millimetre);
         box.Element(x => DesignerPageComposer.ComposeFlowElement(x, e, designerVm.Value, context));
+    }
+
+    private static void ComposeGrowColumn(
+        HemosheetDesignerFormSpec spec,
+        IContainer c,
+        HprpDesignerElement group,
+        IReadOnlyList<HprpDesignerElement> kids,
+        HemosheetReportViewModel vm,
+        HprpPackage package,
+        int dialysisRows,
+        Lazy<DesignerCanvasViewModel> designerVm,
+        PdfReportContext context)
+    {
+        static float Pt(float? v) => v is > 0 and <= 72 ? v.Value : 0f;
+        c.Layers(layers =>
+        {
+            layers.PrimaryLayer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, group, designerVm.Value, context));
+            layers.Layer()
+                .PaddingLeft(Pt(group.Chrome?.PadLeftPt))
+                .PaddingRight(Pt(group.Chrome?.PadRightPt))
+                .PaddingTop(Pt(group.Chrome?.PadTopPt))
+                .AlignTop()
+                .Column(col =>
+                {
+                    foreach (var kid in kids)
+                    {
+                        if (IsGroupElement(kid))
+                        {
+                            var h = ElementHeight(kid);
+                            col.Item().Element(x => ComposeElement(spec, x, new DesignerItem(kid, null, h), vm, package, dialysisRows, designerVm, context, h));
+                        }
+                        else
+                        {
+                            // The child sizes itself (a chrome.grow field-row is a MinHeight row).
+                            col.Item().Element(x => DesignerPageComposer.ComposeFlowElement(x, kid, designerVm.Value, context));
+                        }
+                    }
+                });
+        });
     }
 
     /// <summary>

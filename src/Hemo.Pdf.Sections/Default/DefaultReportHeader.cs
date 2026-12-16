@@ -78,7 +78,7 @@ public static class DefaultReportHeader
         });
     }
 
-    private static string UnitTitle(HemosheetReportViewModel vm) =>
+    internal static string UnitTitle(HemosheetReportViewModel vm) =>
         string.IsNullOrWhiteSpace(vm.Unit.FullName) ? "Hemodialysis Record" : vm.Unit.FullName!;
 
     private static void Logo(IContainer c, HemosheetReportViewModel vm)
@@ -103,23 +103,23 @@ public static class DefaultReportHeader
         c.Text("").FontSize(1);
     }
 
-    private static string Allergies(HemosheetReportViewModel vm) =>
+    internal static string Allergies(HemosheetReportViewModel vm) =>
         vm.Patient.Allergies.Count == 0 ? "No Allergy" : string.Join(", ", vm.Patient.Allergies);
 
-    private static string FormatBirth(DateTime? dt) =>
+    internal static string FormatBirth(DateTime? dt) =>
         dt is null ? "-" : dt.Value.ToString("dd MMM yyyy", EnGb);
 
-    private static string FormatSessionDate(DateTime? dt)
+    internal static string FormatSessionDate(DateTime? dt)
     {
         if (dt is null) return "-";
         return dt.Value.ToString("ddd, dd MMM yyyy HH:mm", EnGb);
     }
 
-    private static string AgeYears(int? age) =>
+    internal static string AgeYears(int? age) =>
         age is null ? "-" : $"{age.Value} years";
 
-    private static string Num(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "-";
+    internal static string Num(int? v) => v?.ToString(CultureInfo.InvariantCulture) ?? "-";
 
-    private static string Dash(string? value) =>
+    internal static string Dash(string? value) =>
         string.IsNullOrWhiteSpace(value) ? "-" : value;
 }

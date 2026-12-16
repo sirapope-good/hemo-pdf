@@ -88,6 +88,8 @@ public static class ThaiUrDesignerFields
             if (root is null)
                 return data;
             root[RootKey] = Build(vm);
+            // HEM-1074 (G): Default (CICM) form values for the element-based default-designer.
+            root[Hemo.Pdf.Sections.Default.DefaultDesignerFields.RootKey] = Hemo.Pdf.Sections.Default.DefaultDesignerFields.Build(vm);
             return JsonSerializer.SerializeToElement(root);
         }
         catch (JsonException)
@@ -525,6 +527,8 @@ public static class ThaiUrDesignerFields
             ["yes"] = "ติ๊ก Yes",
             ["no"] = "ติ๊ก No",
         };
+        foreach (var (key, text) in Hemo.Pdf.Sections.Default.DefaultDesignerFields.Descriptions())
+            map[key] = text;
         return map;
     }
 }
