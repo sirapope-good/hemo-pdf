@@ -101,6 +101,36 @@ def fluid():
     assert len(out) == 2
     return out
 
+# ───────── dialysis: config-table per mode (positional c0..cN, HD 12 / HDF 14 columns) ─────────
+DEFAULT_ROW_MM = 4.2                    # HemosheetDefaultStyle.RowHeightMm
+def dialysis():
+    import copy
+    src = json.load(open(THAIUR))
+    out = []
+    for e in src["elements"]:
+        if e["id"] not in ("el-dialysis-hd", "el-dialysis-hdf"):
+            continue
+        e = copy.deepcopy(e)
+        hdf = e["id"].endswith("hdf")
+        e["id"] = "hd-dialysis-hdf" if hdf else "hd-dialysis-hd"
+        e["tablePreset"]["id"] = e["id"] + "-inline"
+        cols = e["tablePreset"]["columns"]
+        cols[0]["title"] = "Time"
+        cols[-1]["title"] = "Note"
+        e["bindRows"] = e["bindRows"].replace("thaiur.dialysis.", "defaultForm.dialysis.")
+        for b in e["bindings"]:
+            b["path"] = b["path"].replace("thaiur.dialysis.", "defaultForm.dialysis.")
+        e["omitWhenEmpty"] = e["omitWhenEmpty"].replace("thaiur.dialysis.", "defaultForm.dialysis.")
+        e["chrome"]["rowHeightMm"] = DEFAULT_ROW_MM
+        # C# Default clamps the Note to one line ("…") without a notice (HemosheetDefaultStyle.DialysisNoteMaxLines).
+        e["chrome"]["ellipsisByDesign"] = True
+        # HemosheetDialysisColumns.HeaderHeightMm(showHdf, Rh)
+        e["chrome"]["headerHeightMm"] = round(DEFAULT_ROW_MM + (6.2 if hdf else 3.2), 4)
+        e["box"]["hMm"] = round(e["chrome"]["headerHeightMm"] + 8 * DEFAULT_ROW_MM, 4)
+        out.append(e)
+    assert len(out) == 2
+    return out
+
 def dense(id, widget, h, **extra):
     e = {"id": id, "type": "dense", "band": "content", "widget": widget, "place": "below", "box": box(206, h)}
     e.update(extra)
@@ -112,8 +142,7 @@ layout = {
     "elements": [
         header(),
         dense("hd-top-band", "hemosheet-default.top-band", 67.5),
-        dense("hd-dialysis", "hemosheet-default.dialysis", 41, chrome={"headerFill": "$branding.sectionHeaderBackground"},
-              columnHeaders=["Time", "BP", "MAP", "Pulse", "EBFR", "AP", "VP", "TMP", "Cond.", "UFR", "Total UF", "Note"]),
+        *dialysis(),
         vitals(),
         *fluid(),
         dense("hd-footer", "hemosheet-default.footer", 78.2),

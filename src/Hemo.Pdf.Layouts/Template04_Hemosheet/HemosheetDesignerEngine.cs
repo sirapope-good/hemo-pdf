@@ -453,12 +453,14 @@ internal static class HemosheetDesignerEngine
         && string.Equals(item.Element.Type, HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase)
         && IsDialysisRowsPath(item.Element.BindRows);
 
-    /// <summary>Rows paths of an element dialysis table: <c>dialysisRecords</c> or the computed <c>thaiur.dialysis.*Rows</c>.</summary>
+    /// <summary>Rows paths of an element dialysis table: <c>dialysisRecords</c> or the computed <c>thaiur.dialysis.*Rows</c> / <c>defaultForm.dialysis.*Rows</c>.</summary>
     private static bool IsDialysisRowsPath(string? bindRows)
     {
         var p = (bindRows ?? "").Trim().TrimStart('$').TrimStart('.');
         return p.Equals("dialysisRecords", StringComparison.OrdinalIgnoreCase)
-            || p.StartsWith("thaiur.dialysis.", StringComparison.OrdinalIgnoreCase);
+            || p.StartsWith("thaiur.dialysis.", StringComparison.OrdinalIgnoreCase)
+            // HEM-1074 (G): Default form computed rows (DefaultDesignerFields).
+            || p.StartsWith("defaultForm.dialysis.", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>qe11 Phase 2: <c>direction: "row"</c> group — children side by side (ThaiUR inner columns).</summary>

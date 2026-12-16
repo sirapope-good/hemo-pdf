@@ -370,34 +370,396 @@
       }
     },
     {
-      "id": "hd-dialysis",
-      "type": "dense",
+      "id": "hd-dialysis-hd",
+      "type": "config-table",
       "band": "content",
-      "widget": "hemosheet-default.dialysis",
       "place": "below",
       "box": {
         "xMm": 0,
         "yMm": 100.5,
-        "wMm": 206,
-        "hMm": 41
+        "wMm": 205.9,
+        "hMm": 41.0
       },
+      "tablePreset": {
+        "id": "hd-dialysis-hd-inline",
+        "rowMode": "freedom",
+        "freedomRowCount": 8,
+        "columns": [
+          {
+            "id": "c0",
+            "title": "Time",
+            "center": true
+          },
+          {
+            "id": "c1",
+            "title": "BP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c2",
+            "title": "MAP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c3",
+            "title": "Pulse",
+            "center": true,
+            "unit": "/min"
+          },
+          {
+            "id": "c4",
+            "title": "EBFR",
+            "center": true,
+            "unit": "ml/min"
+          },
+          {
+            "id": "c5",
+            "title": "AP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c6",
+            "title": "VP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c7",
+            "title": "TMP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c8",
+            "title": "Cond.",
+            "center": true,
+            "unit": "mS/cm"
+          },
+          {
+            "id": "c9",
+            "title": "UFR",
+            "center": true,
+            "unit": "ml/hr"
+          },
+          {
+            "id": "c10",
+            "title": "Total UF",
+            "center": true,
+            "unit": "ml"
+          },
+          {
+            "id": "c11",
+            "title": "Note",
+            "weight": 1
+          }
+        ],
+        "chrome": {
+          "headerFill": "$branding.sectionHeaderBackground",
+          "border": "thin",
+          "fontSize": 6.5
+        }
+      },
+      "bindRows": "defaultForm.dialysis.hdRows",
+      "bindings": [
+        {
+          "path": "defaultForm.dialysis.hdRows[].c0",
+          "column": "c0",
+          "context": "freedom-row",
+          "format": "time:HH:mm"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c1",
+          "column": "c1",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c2",
+          "column": "c2",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c3",
+          "column": "c3",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c4",
+          "column": "c4",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c5",
+          "column": "c5",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c6",
+          "column": "c6",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c7",
+          "column": "c7",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c8",
+          "column": "c8",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c9",
+          "column": "c9",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c10",
+          "column": "c10",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdRows[].c11",
+          "column": "c11",
+          "context": "freedom-row"
+        }
+      ],
+      "omitWhenEmpty": "defaultForm.dialysis.showHd",
       "chrome": {
-        "headerFill": "$branding.sectionHeaderBackground"
+        "border": "thin",
+        "rowHeightMm": 4.2,
+        "headerHeightMm": 7.4,
+        "headerStyle": "dialysis-units",
+        "columnWidthsMm": [
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "11.2",
+          "*"
+        ],
+        "fontSize": 6.5,
+        "cellVAlign": "middle",
+        "padLeftPt": 1,
+        "padRightPt": 1,
+        "ellipsisByDesign": true
+      }
+    },
+    {
+      "id": "hd-dialysis-hdf",
+      "type": "config-table",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 141.5,
+        "wMm": 205.9,
+        "hMm": 44.0
       },
-      "columnHeaders": [
-        "Time",
-        "BP",
-        "MAP",
-        "Pulse",
-        "EBFR",
-        "AP",
-        "VP",
-        "TMP",
-        "Cond.",
-        "UFR",
-        "Total UF",
-        "Note"
-      ]
+      "tablePreset": {
+        "id": "hd-dialysis-hdf-inline",
+        "rowMode": "freedom",
+        "freedomRowCount": 8,
+        "columns": [
+          {
+            "id": "c0",
+            "title": "Time",
+            "center": true
+          },
+          {
+            "id": "c1",
+            "title": "BP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c2",
+            "title": "MAP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c3",
+            "title": "Pulse",
+            "center": true,
+            "unit": "/min"
+          },
+          {
+            "id": "c4",
+            "title": "EBFR",
+            "center": true,
+            "unit": "ml/min"
+          },
+          {
+            "id": "c5",
+            "title": "AP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c6",
+            "title": "VP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c7",
+            "title": "total",
+            "center": true,
+            "headerGroup": "Substitute\n(L/hr)"
+          },
+          {
+            "id": "c8",
+            "title": "rate",
+            "center": true,
+            "headerGroup": "Substitute\n(L/hr)"
+          },
+          {
+            "id": "c9",
+            "title": "TMP",
+            "center": true,
+            "unit": "mmHg"
+          },
+          {
+            "id": "c10",
+            "title": "Cond.",
+            "center": true,
+            "unit": "mS/cm"
+          },
+          {
+            "id": "c11",
+            "title": "UFR",
+            "center": true,
+            "unit": "ml/hr"
+          },
+          {
+            "id": "c12",
+            "title": "Total UF",
+            "center": true,
+            "unit": "ml"
+          },
+          {
+            "id": "c13",
+            "title": "Note",
+            "weight": 1
+          }
+        ],
+        "chrome": {
+          "headerFill": "$branding.sectionHeaderBackground",
+          "border": "thin",
+          "fontSize": 6.5
+        }
+      },
+      "bindRows": "defaultForm.dialysis.hdfRows",
+      "bindings": [
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c0",
+          "column": "c0",
+          "context": "freedom-row",
+          "format": "time:HH:mm"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c1",
+          "column": "c1",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c2",
+          "column": "c2",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c3",
+          "column": "c3",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c4",
+          "column": "c4",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c5",
+          "column": "c5",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c6",
+          "column": "c6",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c7",
+          "column": "c7",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c8",
+          "column": "c8",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c9",
+          "column": "c9",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c10",
+          "column": "c10",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c11",
+          "column": "c11",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c12",
+          "column": "c12",
+          "context": "freedom-row"
+        },
+        {
+          "path": "defaultForm.dialysis.hdfRows[].c13",
+          "column": "c13",
+          "context": "freedom-row"
+        }
+      ],
+      "omitWhenEmpty": "defaultForm.dialysis.showHdf",
+      "chrome": {
+        "border": "thin",
+        "rowHeightMm": 4.2,
+        "headerHeightMm": 10.4,
+        "headerStyle": "dialysis-units",
+        "columnWidthsMm": [
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "9.5",
+          "*"
+        ],
+        "fontSize": 6.5,
+        "cellVAlign": "middle",
+        "padLeftPt": 1,
+        "padRightPt": 1,
+        "ellipsisByDesign": true
+      }
     },
     {
       "id": "hd-vitals",
@@ -406,7 +768,7 @@
       "place": "below",
       "box": {
         "xMm": 0,
-        "yMm": 141.5,
+        "yMm": 185.5,
         "wMm": 205.9,
         "hMm": 6.5
       },
@@ -449,7 +811,7 @@
       "place": "below",
       "box": {
         "xMm": 0,
-        "yMm": 148.0,
+        "yMm": 192.0,
         "wMm": 205.9028,
         "hMm": 6.5
       },
@@ -466,7 +828,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 0,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 22.4,
             "hMm": 6.5
           },
@@ -493,7 +855,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 22.4,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 22.4,
             "hMm": 6.5
           },
@@ -520,7 +882,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 44.8,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 33.6,
             "hMm": 6.5
           },
@@ -547,7 +909,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 78.4,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 33.6,
             "hMm": 6.5
           },
@@ -574,7 +936,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 112.0,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 11.2,
             "hMm": 6.5
           },
@@ -601,7 +963,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 123.2,
-            "yMm": 148.0,
+            "yMm": 192.0,
             "wMm": 82.7028,
             "hMm": 6.5
           },
@@ -632,7 +994,7 @@
       "place": "below",
       "box": {
         "xMm": 0,
-        "yMm": 154.5,
+        "yMm": 198.5,
         "wMm": 205.9028,
         "hMm": 6.5
       },
@@ -649,7 +1011,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 0,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 19.0,
             "hMm": 6.5
           },
@@ -676,7 +1038,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 19.0,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 19.0,
             "hMm": 6.5
           },
@@ -703,7 +1065,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 38.0,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 28.5,
             "hMm": 6.5
           },
@@ -730,7 +1092,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 66.5,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 19.0,
             "hMm": 6.5
           },
@@ -757,7 +1119,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 85.5,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 28.5,
             "hMm": 6.5
           },
@@ -784,7 +1146,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 114.0,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 9.5,
             "hMm": 6.5
           },
@@ -811,7 +1173,7 @@
           "manualWidth": true,
           "box": {
             "xMm": 123.5,
-            "yMm": 154.5,
+            "yMm": 198.5,
             "wMm": 82.4028,
             "hMm": 6.5
           },
@@ -842,7 +1204,7 @@
       "place": "below",
       "box": {
         "xMm": 0,
-        "yMm": 161.0,
+        "yMm": 205.0,
         "wMm": 206,
         "hMm": 78.2
       }

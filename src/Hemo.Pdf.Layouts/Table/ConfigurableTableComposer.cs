@@ -233,7 +233,8 @@ public static class ConfigurableTableComposer
         RenderSite site)
     {
         var maxLines = HprpChrome.IsClipOverflow(chrome) ? HprpChrome.ResolveCellMaxLines(chrome) : 0;
-        container.FitText(text, style, slot, site, maxLines);
+        // HEM-1074 (G): chrome.ellipsisByDesign — the clamp is the form's intended output, not an overflow to report.
+        container.FitText(text, style, slot, chrome?.EllipsisByDesign == true ? null : site, maxLines);
     }
 
     /// <summary>Element id, mm per column-weight unit (null = box width unknown) and body font size.</summary>
@@ -616,7 +617,8 @@ public static class ConfigurableTableComposer
                     cell.Text,
                     BodyTextStyle(chrome, cell.Historical),
                     g.Slot(slotHeightMm, col.Weight, 2.4f),
-                    new RenderSite(g.Element, ColumnLabel(headerLabels, i, col.Id), RowLabel(row)));
+                    // HEM-1074 (G): chrome.ellipsisByDesign — a clamp the form intends is not reported.
+                    chrome?.EllipsisByDesign == true ? null : new RenderSite(g.Element, ColumnLabel(headerLabels, i, col.Id), RowLabel(row)));
             }
         });
     }

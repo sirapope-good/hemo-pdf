@@ -15,6 +15,9 @@ namespace Hemo.Pdf.Core.Tests;
 /// Phase 5 (option A): clinical-03 <c>default-designer</c> variant — designer element order around the
 /// C# hemosheet sections. Render parity (PDF text / pixels) lives in the integration tests.
 /// </summary>
+// HEM-1074: these classes write or read repo packages/*.hprp; run them one at a time (parallel runs hit
+// "file is being used by another process" while PackAllFromTemplatesAsync rewrites the files).
+[Collection(RepoPackagesCollection.Name)]
 public class Clinical03DesignerVariantTests
 {
     private const string TemplateId = "clinical-03-hemodialysis-record";
@@ -53,7 +56,8 @@ public class Clinical03DesignerVariantTests
     [
         ("hd-header", null),
         ("hd-top-band", HprpWidgetIds.HemosheetDefaultTopBand),
-        ("hd-dialysis", HprpWidgetIds.HemosheetDefaultDialysis),
+        ("hd-dialysis-hd", null),
+        ("hd-dialysis-hdf", null),
         ("hd-vitals", null),
         ("hd-fluid-hd", null),
         ("hd-fluid-hdf", null),
@@ -76,6 +80,34 @@ public class Clinical03DesignerVariantTests
             Assert.NotEmpty(binds);
             Assert.All(binds, b => Assert.StartsWith("defaultForm.", b));
         }
+    }
+
+    [Fact]
+    public void ElementDialysisTables_PassColumnGuard_HdTwelveHdfFourteen()
+    {
+        var layout = LoadVariant().Layout;
+        var hd = layout.Elements.Single(e => e.Id == "hd-dialysis-hd");
+        var hdf = layout.Elements.Single(e => e.Id == "hd-dialysis-hdf");
+        Assert.Equal("defaultForm.dialysis.hdRows", hd.BindRows);
+        Assert.Equal("defaultForm.dialysis.hdfRows", hdf.BindRows);
+        Assert.Equal(12, hd.TablePreset!.Columns.Count);
+        Assert.Equal(14, hdf.TablePreset!.Columns.Count);
+        Assert.Equal(DefaultStyleRowMm, hd.Chrome!.RowHeightMm);
+        Assert.DoesNotContain(HprpLayoutRules.Check(layout), i => i.Code.StartsWith("dialysis-", StringComparison.Ordinal));
+    }
+
+    private const float DefaultStyleRowMm = 4.2f;
+
+    [Theory]
+    [MemberData(nameof(Fixtures))]
+    public void ElementDialysis_RowBudgetAndMode_EqualCSharpForm(string fixture)
+    {
+        var (vm, data) = LoadFixture(fixture);
+        var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
+        var tables = plan.Content.Where(i => i.Element.Id?.StartsWith("hd-dialysis", StringComparison.Ordinal) == true).ToList();
+        Assert.Single(tables);
+        Assert.Equal(HemosheetDialysisColumns.ShowHdf(vm) ? "hd-dialysis-hdf" : "hd-dialysis-hd", tables[0].Element.Id);
+        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
     }
 
     [Theory]
@@ -133,8 +165,11 @@ public class Clinical03DesignerVariantTests
     [Fact]
     public void DesignerDialysisHeaders_HdfInsertsSubstituteColumns()
     {
+        // HEM-1074 (G): the seed's dialysis is element tables now; the dense widget stays available in Studio.
         var package = LoadVariant();
-        var dialysis = package.Layout.Elements.Single(e => e.Widget == HprpWidgetIds.HemosheetDefaultDialysis);
+        var dialysis = JsonSerializer.Deserialize<HprpDesignerElement>(
+            """{"id":"hd-dialysis","type":"dense","band":"content","widget":"hemosheet-default.dialysis","box":{"xMm":0,"yMm":0,"wMm":206,"hMm":41},"columnHeaders":["Time","BP","MAP","Pulse","EBFR","AP","VP","TMP","Cond.","UFR","Total UF","Note"]}""",
+            HprpJson.Options)!;
 
         var (hdf, _) = LoadFixture("hdf-av");
         Assert.True(HemosheetDialysisColumns.ShowHdf(hdf));
@@ -171,7 +206,7 @@ public class Clinical03DesignerVariantTests
     {
         var (vm, data) = LoadFixture("long");
         var sections = HemosheetDesignerMeasure.Measure(LoadVariant(), vm, data)!;
-        Assert.Equal(1, sections.Single(s => s.Id == "hd-dialysis").Page);
+        Assert.Equal(1, sections.Single(s => s.Id == "hd-dialysis-hd").Page);
         Assert.Equal(2, sections.Single(s => s.Id == "hd-footer").Page);
         Assert.All(sections, s => Assert.True(s.YMm + s.HMm <= 297f - 2f + 0.01f, s.Id));
     }

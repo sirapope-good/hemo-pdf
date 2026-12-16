@@ -232,6 +232,14 @@ public sealed class HprpChrome
     [JsonPropertyName("grow")]
     public bool? Grow { get; init; }
 
+    /// <summary>
+    /// HEM-1074 (G): config-table — the form truncates long cell text with "…" by design (C# Default dialysis Note:
+    /// DialysisNoteMaxLines = 1, clamped without a notice), so a clamped cell is not reported as a render warning.
+    /// Unset keeps reporting every clamp.
+    /// </summary>
+    [JsonPropertyName("ellipsisByDesign")]
+    public bool? EllipsisByDesign { get; init; }
+
     public HprpChrome()
     {
     }
@@ -275,6 +283,7 @@ public sealed class HprpChrome
         PadRightPt = o.PadRightPt;
         PadTopPt = o.PadTopPt;
         Grow = o.Grow;
+        EllipsisByDesign = o.EllipsisByDesign;
     }
 
     public static bool IsThaiUrStyle(HprpChrome? chrome) =>
@@ -681,6 +690,7 @@ public sealed class HprpChrome
             PadRightPt = overlay.PadRightPt ?? bas.PadRightPt,
             PadTopPt = overlay.PadTopPt ?? bas.PadTopPt,
             Grow = overlay.Grow ?? bas.Grow,
+            EllipsisByDesign = overlay.EllipsisByDesign ?? bas.EllipsisByDesign,
         };
     }
 
