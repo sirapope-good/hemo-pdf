@@ -34,6 +34,7 @@ public sealed class HprpStudioController : ControllerBase
     private readonly HprpTemplateEditService? _edits;
     private readonly HprpLibraryService? _library;
     private readonly HprpSaveGuard _guard;
+    private readonly HprpTemplateDraftService? _drafts;
 
     public HprpStudioController(
         HprpPackService pack,
@@ -48,8 +49,10 @@ public sealed class HprpStudioController : ControllerBase
         HprpSaveGuard guard,
         LayeredHprpTemplateStore? layers = null,
         HprpTemplateEditService? edits = null,
-        HprpLibraryService? library = null)
+        HprpLibraryService? library = null,
+        HprpTemplateDraftService? drafts = null)
     {
+        _drafts = drafts;
         _library = library;
         _guard = guard;
         _layers = layers;
@@ -323,7 +326,8 @@ public sealed class HprpStudioController : ControllerBase
         CancellationToken cancellationToken,
         [FromQuery] string? scope = null,
         [FromQuery] string? tenant = null,
-        [FromQuery] string? note = null)
+        [FromQuery] string? note = null,
+        [FromQuery] string? mode = null)
     {
         EnsureWritesEnabled();
         if (body.Manifest is null || string.IsNullOrWhiteSpace(body.Manifest.Id))
@@ -338,6 +342,24 @@ public sealed class HprpStudioController : ControllerBase
         var validation = _pack.Validate(package);
         if (!validation.IsValid)
             return BadRequest(new { errors = validation.Errors });
+
+        // HEM-1074 draft / publish: mode=draft stores the editor content without printing it. Layout rules are
+        // reported (not enforced) so work in progress can be kept; publish runs the full save-guard.
+        if (string.Equals(mode, "draft", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_drafts is null)
+                throw new PdfGenerationBadRequestException("Drafts require the template DB (HemoPdf:TemplateDb:Provider).");
+            var draftKey = HprpTemplateEditService.CreateKey(
+                templateId,
+                resolvedVariant,
+                scope,
+                string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
+            var draft = _drafts.SaveDraft(draftKey, package, body.Sample, HprpStudioAuthorization.UserName(User), note);
+            return Ok(new { draft = HprpDraftDto.From(draft), issues = _guard.CheckRules(package) });
+        }
+
+        if (!string.IsNullOrWhiteSpace(mode) && !string.Equals(mode, "publish", StringComparison.OrdinalIgnoreCase))
+            throw new PdfGenerationBadRequestException($"Invalid mode: '{mode}' (publish | draft).");
 
         // Phase 4.5 save-guard: reject layouts that would fail (or silently drop columns) at print time.
         var issues = await _guard.CheckAsync(body, templateId, resolvedVariant, cancellationToken);
@@ -363,6 +385,72 @@ public sealed class HprpStudioController : ControllerBase
         // packages/*.hprp), then regenerate the packed copy from the same package.
         var result = await _pack.SaveToSourceAsync(package, resolvedVariant, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>HEM-1074: pending draft of a layer (not printed). 404 when there is none.</summary>
+    [HttpGet("packages/{templateId}/draft")]
+    public IActionResult GetDraft(
+        string templateId,
+        [FromQuery] string? variant,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? tenant = null)
+    {
+        if (_drafts is null)
+            return NotFound();
+        var key = HprpTemplateEditService.CreateKey(templateId, variant, scope, string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
+        if (_drafts.GetPending(key) is null)
+            return NotFound();
+        var (draft, body) = _drafts.ReadPending(key);
+        return Ok(new { draft = HprpDraftDto.From(draft), package = body });
+    }
+
+    /// <summary>HEM-1074: every layer with a pending draft (Studio home / editor badge).</summary>
+    [HttpGet("drafts")]
+    public IActionResult ListDrafts() =>
+        Ok(_drafts is null ? [] : _drafts.ListPending().Select(HprpDraftDto.From).ToList());
+
+    /// <summary>HEM-1074: publish the pending draft (full save-guard), it prints from now on.</summary>
+    [HttpPost("packages/{templateId}/publish")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
+    [EnableRateLimiting("PdfGeneration")]
+    public async Task<IActionResult> PublishDraft(
+        string templateId,
+        CancellationToken cancellationToken,
+        [FromQuery] string? variant = null,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? tenant = null,
+        [FromQuery] string? note = null)
+    {
+        EnsureWritesEnabled();
+        if (_drafts is null)
+            throw new PdfGenerationBadRequestException("Drafts require the template DB (HemoPdf:TemplateDb:Provider).");
+        var key = HprpTemplateEditService.CreateKey(templateId, variant, scope, string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
+        if (_drafts.GetPending(key) is null)
+            return NotFound(new { error = $"No draft for {key}." });
+        var (_, body) = _drafts.ReadPending(key);
+        var issues = await _guard.CheckAsync(body, key.TemplateId, key.Variant, cancellationToken);
+        if (issues.Count > 0)
+            return LayoutProblem(issues);
+        var revision = _drafts.Publish(key, HprpStudioAuthorization.UserName(User), note);
+        return Ok(HprpRevisionDto.SaveResult(revision));
+    }
+
+    /// <summary>HEM-1074: throw away the pending draft (what prints does not change).</summary>
+    [HttpDelete("packages/{templateId}/draft")]
+    [Authorize(Policy = HprpStudioAuthorization.AdminPolicy)]
+    public IActionResult DiscardDraft(
+        string templateId,
+        [FromQuery] string? variant = null,
+        [FromQuery] string? scope = null,
+        [FromQuery] string? tenant = null)
+    {
+        EnsureWritesEnabled();
+        if (_drafts is null)
+            return NotFound();
+        var key = HprpTemplateEditService.CreateKey(templateId, variant, scope, string.IsNullOrWhiteSpace(tenant) ? RequestTenant() : tenant);
+        if (_drafts.GetPending(key) is null)
+            return NotFound(new { error = $"No draft for {key}." });
+        return Ok(HprpDraftDto.From(_drafts.Discard(key, HprpStudioAuthorization.UserName(User), null)));
     }
 
     /// <summary>Tenant resolved by TenantMiddleware (claim or dev header); null when the request has none.</summary>
@@ -626,4 +714,31 @@ public sealed class HprpStudioController : ControllerBase
                 "HPRP Studio writes are disabled. Set HemoPdf:EnableHprpStudioWrite=true (Development).");
         }
     }
+}
+
+/// <summary>HEM-1074: draft metadata (content is returned separately as <c>package</c>).</summary>
+public sealed class HprpDraftDto
+{
+    public long Id { get; init; }
+    public required string TemplateId { get; init; }
+    public required string Variant { get; init; }
+    public string? TenantCode { get; init; }
+    public required string Scope { get; init; }
+    public required string Action { get; init; }
+    public string? Note { get; init; }
+    public required string CreatedBy { get; init; }
+    public DateTimeOffset CreatedAt { get; init; }
+
+    public static HprpDraftDto From(HprpTemplateDraft draft) => new()
+    {
+        Id = draft.Id,
+        TemplateId = draft.TemplateId,
+        Variant = draft.Variant,
+        TenantCode = draft.TenantCode.Length == 0 ? null : draft.TenantCode,
+        Scope = draft.Key.Scope,
+        Action = draft.Action,
+        Note = draft.Note,
+        CreatedBy = draft.CreatedBy,
+        CreatedAt = draft.CreatedAt,
+    };
 }

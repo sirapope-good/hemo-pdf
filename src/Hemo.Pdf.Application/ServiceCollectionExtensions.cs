@@ -59,9 +59,15 @@ public static class ServiceCollectionExtensions
             // tenant override (DB) > edited default/variant (DB) > file seed (assets/templates, packages/)
             services.AddSingleton<Hprp.FileHprpTemplateStore>();
             services.AddSingleton<Hprp.Store.IHprpTemplateRevisionStore, Hprp.Store.SqlHprpTemplateRevisionStore>();
+            // HEM-1074: report assignment (tenant → designer template) read by the layered store's resolver hook.
+            services.AddSingleton<Hprp.Store.IHprpReportBindingStore, Hprp.Store.SqlHprpReportBindingStore>();
             services.AddSingleton<Hprp.Store.LayeredHprpTemplateStore>();
             services.AddSingleton<IHprpTemplateStore>(sp => sp.GetRequiredService<Hprp.Store.LayeredHprpTemplateStore>());
             services.AddSingleton<Hprp.Store.HprpTemplateEditService>();
+            // HEM-1074: draft / publish (drafts never print) and Studio report assignment / save-as-new.
+            services.AddSingleton<Hprp.Store.IHprpTemplateDraftStore, Hprp.Store.SqlHprpTemplateDraftStore>();
+            services.AddSingleton<Hprp.Store.HprpTemplateDraftService>();
+            services.AddSingleton<Hprp.Studio.HprpReportAssignmentService>();
             // Phase 3: Studio home (enablement matrix, tenant registry, blank/duplicate templates).
             services.AddSingleton<Hprp.Store.IHprpStudioDirectoryStore, Hprp.Store.SqlHprpStudioDirectoryStore>();
             services.AddSingleton<Hprp.Studio.HprpTemplateEnablementService>();
