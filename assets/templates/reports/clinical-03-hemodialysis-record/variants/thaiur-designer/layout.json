@@ -4238,7 +4238,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.complication[name=muscle-cramp].yesNo",
+                      "bind": "thaiur.postAssessment.complication[name=musclecramp].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4302,7 +4302,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.complication[name=nausea-vomitting].yesNo",
+                      "bind": "thaiur.postAssessment.complication[name=nauseavomitting].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4366,7 +4366,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.complication[name=chest-pain].yesNo",
+                      "bind": "thaiur.postAssessment.complication[name=chestpain].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4430,7 +4430,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.complication[name=access-problem].yesNo",
+                      "bind": "thaiur.postAssessment.complication[name=accessproblem].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4526,7 +4526,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.complication[name=no-complication].yesNo",
+                      "bind": "thaiur.postAssessment.complication[name=nocomplication].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4578,7 +4578,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.technical[name=blood-leak].yesNo",
+                      "bind": "thaiur.postAssessment.technical[name=bloodleak].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4610,7 +4610,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.technical[name=clotted-dialyzer].yesNo",
+                      "bind": "thaiur.postAssessment.technical[name=clotteddialyzer].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4642,7 +4642,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.technical[name=clotted-blood-line].yesNo",
+                      "bind": "thaiur.postAssessment.technical[name=clottedbloodline].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4674,7 +4674,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.technical[name=machine-problem].yesNo",
+                      "bind": "thaiur.postAssessment.technical[name=machineproblem].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4706,7 +4706,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.technical[name=no-complication].yesNo",
+                      "bind": "thaiur.postAssessment.technical[name=nocomplication].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4777,7 +4777,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=phycho-support].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=phychosupport].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4809,7 +4809,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=trenderlenburg-position].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=trenderlenburgposition].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4841,7 +4841,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=monitor-v-s].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=monitorvs].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4873,7 +4873,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=pause-uf].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=pauseuf].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4905,7 +4905,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=hypertonic-solution].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=hypertonicsolution].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4937,7 +4937,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=oxygen-therapy].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=oxygentherapy].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -4969,7 +4969,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=decrease-dialysate-t].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=decreasedialysatet].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5001,7 +5001,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=hot-compress].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=hotcompress].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5033,7 +5033,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=strength-exercise].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=strengthexercise].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5065,7 +5065,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=cold-compress].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=coldcompress].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5097,7 +5097,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=aware-aspirate].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=awareaspirate].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5129,7 +5129,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=monitor-ekg].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=monitorekg].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5161,7 +5161,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=decrease-bfr].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=decreasebfr].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5193,7 +5193,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=monitor-access-flow].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=monitoraccessflow].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5225,7 +5225,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=change-dialyzer].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=changedialyzer].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5257,7 +5257,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=change-blood-line].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=changebloodline].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5289,7 +5289,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=notified-doctor].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=notifieddoctor].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5321,7 +5321,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.nursing[name=post-hd-nursing-care].yesNo",
+                      "bind": "thaiur.postAssessment.nursing[name=posthdnursingcare].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5491,7 +5491,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.health[name=vascular-access].yesNo",
+                      "bind": "thaiur.postAssessment.health[name=vascularaccess].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5555,7 +5555,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.health[name=personal-hygine].yesNo",
+                      "bind": "thaiur.postAssessment.health[name=personalhygine].yesNo",
                       "options": [
                         {
                           "value": "Yes",
@@ -5619,7 +5619,7 @@
                   "segments": [
                     {
                       "kind": "options",
-                      "bind": "thaiur.postAssessment.health[name=fluid-control].yesNo",
+                      "bind": "thaiur.postAssessment.health[name=fluidcontrol].yesNo",
                       "options": [
                         {
                           "value": "Yes",
