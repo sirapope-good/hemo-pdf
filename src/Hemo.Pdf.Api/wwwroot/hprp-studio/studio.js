@@ -1927,7 +1927,10 @@ async function fetchPreviewBlob() {
   const payload = {
     templateId: item.id,
     variant: item.variant || undefined,
-    package: currentBody(),
+    // HEM-1074: preview prep runs on a detached copy so previewing never changes what Save draft stores.
+    package: window.TableDesigner && typeof TableDesigner.previewBody === "function" && state.mode !== "json"
+      ? TableDesigner.previewBody()
+      : currentBody(),
   };
   if (entityId)
     payload.entityId = entityId;

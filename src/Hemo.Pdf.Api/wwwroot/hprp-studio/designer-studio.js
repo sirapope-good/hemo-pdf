@@ -438,12 +438,34 @@
     return out;
   }
 
+  /**
+   * HEM-1074: canvas reflow is preview-only. packRows / measurePacked / packColumnGroup write the
+   * computed flow boxes (and stripGroupChildSegmentBorders drops child segmentBorder), so they run on a
+   * deep clone of the draft elements — never on the draft itself, which is what Save / Save draft sends.
+   * Rendered items are mapped back to the draft elements by id (edits / drags act on the model).
+   */
+  function cloneElementsForReflow(list) {
+    return JSON.parse(JSON.stringify(list || []));
+  }
+
+  function indexDraftElementsById(list, map) {
+    (list || []).forEach((e) => {
+      if (!e) return;
+      if (e.id != null && !map.has(e.id)) map.set(e.id, e);
+      if (Array.isArray(e.children)) indexDraftElementsById(e.children, map);
+    });
+    return map;
+  }
+
   function reflowElements() {
     ensureElements();
-    stripGroupChildSegmentBorders();
+    const draftElements = stateRef.draft.layout.elements;
+    const flowElements = cloneElementsForReflow(draftElements);
+    stripGroupChildSegmentBorders(flowElements);
+    const draftById = indexDraftElementsById(draftElements, new Map());
     const { contentW, contentH, gaps, pageH, margins, scale } = pageMetrics();
     const els = expandFreedomWindows(
-      stateRef.draft.layout.elements.filter((e) => shouldIncludeInFlow(e, sampleData)));
+      flowElements.filter((e) => shouldIncludeInFlow(e, sampleData)));
     const collapseMm = borderCollapseMm(scale);
 
     function filterBand(name) {
@@ -578,9 +600,15 @@
     }
 
     // packRows already wrote flow-relative box on each element — do not overwrite with page-absolute coords.
-    // Paging windows are preview-only clones: keep the saved element's box in sync with window 0.
-    els.forEach((e) => {
-      if (e.__pagingOf && e.__pagingIndex === 0) Object.assign(e.__pagingOf.box, e.box);
+    // HEM-1074: reflow ran on clones; point every rendered item back at its draft element so selection,
+    // drags and inline edits keep acting on the model. Paging windows stay preview-only clones.
+    pages.forEach((pageEls) => {
+      pageEls.forEach((item) => {
+        const e = item.el;
+        if (!e || e.__pagingOf) return;
+        const model = e.id != null ? draftById.get(e.id) : null;
+        if (model) item.el = model;
+      });
     });
 
     lastFlow = {
@@ -1691,10 +1719,18 @@
     return el.headerPreset;
   }
 
+  /** HEM-1074: while prepareForPreview commits into its detached copy, layoutMode goes there, not the draft. */
+  let previewCommitTarget = null;
+  function commitManifest() {
+    const d = previewCommitTarget || stateRef.draft;
+    if (!d.manifest) d.manifest = {};
+    return d.manifest;
+  }
+
   function commitHeaderWorking(el, working) {
     el.headerPreset = working;
     delete el.preset;
-    stateRef.draft.manifest.layoutMode = "designer";
+    commitManifest().layoutMode = "designer";
   }
 
   async function loadSampleData() {
@@ -1908,8 +1944,10 @@
     return Number(group && group.chrome && group.chrome.splitAtMm) || 0;
   }
 
-  function stripGroupChildSegmentBorders() {
-    const els = (stateRef.draft && stateRef.draft.layout && stateRef.draft.layout.elements) || [];
+  function stripGroupChildSegmentBorders(flowElements) {
+    const els = flowElements
+      || (stateRef.draft && stateRef.draft.layout && stateRef.draft.layout.elements)
+      || [];
     els.forEach((group) => {
       if (!group || group.type !== "group" || !(Number(group.chrome && group.chrome.splitAtMm) > 0))
         return;
@@ -2362,8 +2400,8 @@
   const pdfOverlay = { on: false, loading: false, pages: [], pageCount: 0, key: "", opacity: 0.5, error: "" };
 
   function overlayPackageBody() {
-    const d = stateRef.draft || {};
-    return { manifest: d.manifest, layout: d.layout, labels: d.labels };
+    // HEM-1074: overlay uses the detached preview copy (refreshPdfOverlay calls prepareForPreview first).
+    return previewBody();
   }
 
   function overlayKey() {
@@ -5796,10 +5834,21 @@
     textIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.text = textIn.value;
+      // HEM-1074: a non-empty bind value wins over text at print time (ConfigurableBoxTextComposer.ResolveText),
+      // so an explicit text edit on a bound box-text replaces the binding; otherwise the edit never prints.
+      if (el.bind && String(textIn.value).trim() !== "") delete el.bind;
       renderAll();
     });
     textLab.appendChild(textIn);
     insp.appendChild(textLab);
+
+    if (el.bind) {
+      const boundNote = document.createElement("p");
+      boundNote.className = "muted insp-bound-note";
+      boundNote.textContent = "ผูกข้อมูล (bind): " + el.bind
+        + " — ตอนพิมพ์ใช้ค่าจากข้อมูลก่อน text; ถ้าแก้ text ด้านบน bind จะถูกล้างและพิมพ์ text ที่แก้ (ล้าง bind เองได้ที่ช่อง bind)";
+      insp.appendChild(boundNote);
+    }
 
     const bindLab = document.createElement("label");
     bindLab.textContent = "bind (optional)";
@@ -6577,7 +6626,7 @@
         dateHeaderLabelKey: working.dateColumns.dateHeaderLabelKey || "colDate",
       };
     }
-    stateRef.draft.manifest.layoutMode = "designer";
+    commitManifest().layoutMode = "designer";
   }
 
   function renderPageInspector(insp) {
@@ -7947,9 +7996,22 @@
     }
   }
 
+  /**
+   * HEM-1074: used by the PDF preview / overlay / download. It used to commit working presets into the
+   * draft, which wrote derived columnOverrides (and layoutMode) into the model, so a later Save draft
+   * stored them. Preview prep now runs on a detached copy (previewDraft); the draft is never changed here.
+   * User edits still commit through the inspector / column handlers as before.
+   */
+  let previewDraft = null;
+  let previewSourceJson = null;
+
   function prepareForPreview() {
     ensureElements();
-    (stateRef.draft.layout.elements || []).forEach((el) => {
+    const copy = JSON.parse(JSON.stringify(stateRef.draft));
+    if (!copy.layout) copy.layout = {};
+    previewCommitTarget = copy;
+    try {
+    (copy.layout.elements || []).forEach((el) => {
       if (el.type === "config-table") {
         const preset = resolveTablePreset(el);
         if (preset) {
@@ -7965,8 +8027,21 @@
         }
       }
     });
-    if (!stateRef.draft.manifest) stateRef.draft.manifest = {};
-    stateRef.draft.manifest.layoutMode = "designer";
+    } finally {
+      previewCommitTarget = null;
+    }
+    if (!copy.manifest) copy.manifest = {};
+    copy.manifest.layoutMode = "designer";
+    previewDraft = copy;
+    previewSourceJson = JSON.stringify(stateRef.draft);
+  }
+
+  /** Body for preview requests: the prepared copy if the draft has not changed since prepareForPreview. */
+  function previewBody() {
+    const d = stateRef.draft || {};
+    if (previewDraft && previewSourceJson === JSON.stringify(d))
+      return { manifest: previewDraft.manifest, layout: previewDraft.layout, labels: previewDraft.labels };
+    return { manifest: d.manifest, layout: d.layout, labels: d.labels };
   }
 
   function isDesignerMode() {
@@ -8002,6 +8077,7 @@
     addFragmentPrompt,
     insertFragment,
     getCatalogSnapshot,
+    previewBody,
     getSelectedElement,
     bindPathOptions,
     refreshBindPathList,
