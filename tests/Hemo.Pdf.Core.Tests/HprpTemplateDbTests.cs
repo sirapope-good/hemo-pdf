@@ -13,6 +13,7 @@ namespace Hemo.Pdf.Core.Tests;
 /// revisions, revert/reset, idempotent migrations. Runs on SQLite always and on Postgres when
 /// HEMO_PDF_TEST_PG holds a connection string.
 /// </summary>
+[Collection(RepoPackagesCollection.Name)] // HEM-1074: touches repo packages/*.hprp
 public class HprpTemplateDbTests
 {
     private const string Prescription = "clinical-04-prescription";

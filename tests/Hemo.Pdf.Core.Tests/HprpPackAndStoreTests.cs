@@ -5,6 +5,9 @@ using Microsoft.Extensions.Options;
 
 namespace Hemo.Pdf.Core.Tests;
 
+// HEM-1074: these classes write or read repo packages/*.hprp; run them one at a time (parallel runs hit
+// "file is being used by another process" while PackAllFromTemplatesAsync rewrites the files).
+[Collection(RepoPackagesCollection.Name)]
 public class HprpPackAndStoreTests
 {
     [Theory]

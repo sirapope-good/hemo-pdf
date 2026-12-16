@@ -5,6 +5,9 @@ using Xunit;
 namespace Hemo.Pdf.Core.Tests;
 
 /// <summary>Re-packs repo <c>packages/</c> from <c>assets/templates</c> (keeps .hprp in sync with disk layouts).</summary>
+// HEM-1074: these classes write or read repo packages/*.hprp; run them one at a time (parallel runs hit
+// "file is being used by another process" while PackAllFromTemplatesAsync rewrites the files).
+[Collection(RepoPackagesCollection.Name)]
 public class HprpPackRepoPackagesTests
 {
     [Fact]

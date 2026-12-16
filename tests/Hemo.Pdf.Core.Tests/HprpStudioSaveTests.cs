@@ -11,6 +11,7 @@ namespace Hemo.Pdf.Core.Tests;
 /// Studio Save must write where the store reads: the unpacked folder overrides packages/*.hprp,
 /// so a Save that only writes the packed file is invisible after reload (HEM-1074).
 /// </summary>
+[Collection(RepoPackagesCollection.Name)] // HEM-1074: touches repo packages/*.hprp
 public class HprpStudioSaveTests
 {
     private const string Prescription = "clinical-04-prescription";

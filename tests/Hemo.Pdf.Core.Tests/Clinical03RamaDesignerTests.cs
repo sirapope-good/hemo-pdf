@@ -13,6 +13,7 @@ namespace Hemo.Pdf.Core.Tests;
 /// HEM-1074 Rama variant: clinical-03 <c>rama-designer</c> — the Rama block-planner sections as
 /// designer widgets. Render parity with the C# <c>rama</c> variant lives in the integration tests.
 /// </summary>
+[Collection(RepoPackagesCollection.Name)] // HEM-1074: touches repo packages/*.hprp
 public class Clinical03RamaDesignerTests
 {
     private const string TemplateId = "clinical-03-hemodialysis-record";

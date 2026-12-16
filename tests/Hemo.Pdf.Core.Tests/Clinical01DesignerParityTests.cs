@@ -21,6 +21,7 @@ namespace Hemo.Pdf.Core.Tests;
 /// Parity checks for production <c>clinical-01-hct-epo</c> designer layout
 /// (former <c>-designer</c> sandbox pack was removed).
 /// </summary>
+[Collection(RepoPackagesCollection.Name)] // HEM-1074: touches repo packages/*.hprp
 public class Clinical01DesignerParityTests
 {
     static Clinical01DesignerParityTests()

@@ -15,6 +15,7 @@ using QuestPDF.Infrastructure;
 
 namespace Hemo.Pdf.Core.Tests;
 
+[Collection(RepoPackagesCollection.Name)] // HEM-1074: touches repo packages/*.hprp
 public class Clinical16DesignerParityTests
 {
     static Clinical16DesignerParityTests()
