@@ -43,6 +43,17 @@ public interface IHprpTemplateStore
 
     /// <summary>Every cached variant package (not just default manifests).</summary>
     IReadOnlyList<HprpPackage> ListCachedPackages() => [];
+
+    /// <summary>
+    /// HEM-1074 report assignment: designer template key (clinical-03 variant) assigned to the tenant in HPRP
+    /// Studio, or null (none / no template DB). Read through the store's cache.
+    /// </summary>
+    string? TryGetReportBinding(string tenantCode, string templateId) => null;
+
+    /// <summary>An assigned template could not be used and printing fell back (logged; shown in Studio).</summary>
+    void ReportBindingProblem(string tenantCode, string templateId, string variant, string problem)
+    {
+    }
 }
 
 public static class HprpCatalog

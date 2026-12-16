@@ -31,7 +31,7 @@ public class HprpTemplateDbTests
     {
         using var db = TestDb.Create(provider);
         var first = db.Migrator.Migrate();
-        Assert.Equal(new[] { 1, 2, 3 }, first);
+        Assert.Equal(new[] { 1, 2, 3, 4 }, first);
 
         var saved = db.Edits.Save(Global(Prescription), WithLabel(db.Seed(Prescription), "en", "doctorUpdated", "A"), "alice");
 

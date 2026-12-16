@@ -34,16 +34,21 @@ public sealed class LayeredHprpTemplateStore : IHprpTemplateStore
     private readonly TimeSpan _ttl;
     private readonly ConcurrentDictionary<HprpLayerKey, CachedHead> _heads = new();
     private CachedList? _activeHeads;
+    private readonly IHprpReportBindingStore? _bindings;
+    private CachedBindings? _bindingState;
+    private readonly ConcurrentDictionary<string, DateTime> _bindingProblemLogged = new(StringComparer.Ordinal);
 
     public LayeredHprpTemplateStore(
         FileHprpTemplateStore files,
         IHprpTemplateRevisionStore revisions,
         IOptions<HprpTemplateDbOptions> options,
-        ILogger<LayeredHprpTemplateStore>? logger = null)
+        ILogger<LayeredHprpTemplateStore>? logger = null,
+        IHprpReportBindingStore? bindings = null)
     {
         _files = files;
         _revisions = revisions;
         _logger = logger;
+        _bindings = bindings;
         _ttl = TimeSpan.FromSeconds(Math.Max(0, options.Value.CacheSeconds));
     }
 
@@ -199,6 +204,67 @@ public sealed class LayeredHprpTemplateStore : IHprpTemplateStore
         _files.Invalidate();
         _heads.Clear();
         _activeHeads = null;
+        _bindingState = null;
+    }
+
+    /// <summary>HEM-1074: drop the cached report assignments (after a Studio write on this instance).</summary>
+    public void InvalidateBindings() => _bindingState = null;
+
+    /// <summary>
+    /// Report assignment for (tenant, report) — cached like the DB heads (<c>TemplateDb:CacheSeconds</c>), so other
+    /// instances see a change within the TTL. A failing DB read keeps serving the last known state.
+    /// </summary>
+    public string? TryGetReportBinding(string tenantCode, string templateId)
+    {
+        if (_bindings is null)
+            return null;
+        var tenant = TenantCodeNormalizer.Normalize(tenantCode);
+        if (tenant.Length == 0)
+            return null;
+        var id = ClinicalReportCatalog.ResolveEngineTemplateId((templateId ?? "").Trim());
+        return BindingState().TryGetValue(BindingKey(tenant, id), out var binding) ? binding.Variant : null;
+    }
+
+    /// <summary>Active (non-cleared) report assignments, from the cache.</summary>
+    public IReadOnlyList<HprpReportBinding> ListReportBindings() =>
+        _bindings is null ? [] : BindingState().Values.OrderBy(b => b.TenantCode, StringComparer.Ordinal).ThenBy(b => b.ReportId, StringComparer.Ordinal).ToList();
+
+    public void ReportBindingProblem(string tenantCode, string templateId, string variant, string problem)
+    {
+        // Logged at most once per TTL window per (tenant, report, variant, problem): prints keep falling back quietly.
+        var key = $"{tenantCode}|{templateId}|{variant}|{problem}";
+        var now = DateTime.UtcNow;
+        if (_bindingProblemLogged.TryGetValue(key, out var until) && until > now)
+            return;
+        _bindingProblemLogged[key] = now + (_ttl > TimeSpan.Zero ? _ttl : TimeSpan.FromSeconds(15));
+        _logger?.LogWarning(
+            "HPRP report assignment for tenant {Tenant} / {Report} → '{Variant}' cannot be used ({Problem}); printing falls back to pdfLayoutVariant / profile baseline",
+            tenantCode, templateId, variant, problem);
+    }
+
+    private static string BindingKey(string tenant, string reportId) => tenant + "|" + reportId.ToLowerInvariant();
+
+    private IReadOnlyDictionary<string, HprpReportBinding> BindingState()
+    {
+        var now = DateTime.UtcNow;
+        var cached = _bindingState;
+        if (cached is not null && cached.ExpiresUtc > now)
+            return cached.Items;
+
+        try
+        {
+            var items = _bindings!.ListState()
+                .Where(b => !b.IsCleared)
+                .GroupBy(b => BindingKey(b.TenantCode, b.ReportId))
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(b => b.Id).First(), StringComparer.Ordinal);
+            _bindingState = new CachedBindings(items, now + _ttl);
+            return items;
+        }
+        catch (Exception ex) when (cached is not null)
+        {
+            _logger?.LogError(ex, "HPRP report assignment listing failed; serving last known assignments");
+            return cached.Items;
+        }
     }
 
     public void InvalidateLayer(HprpLayerKey key)
@@ -322,6 +388,8 @@ public sealed class LayeredHprpTemplateStore : IHprpTemplateStore
     }
 
     private sealed record CachedHead(HprpResolvedTemplate? Resolved, DateTime ExpiresUtc);
+
+    private sealed record CachedBindings(IReadOnlyDictionary<string, HprpReportBinding> Items, DateTime ExpiresUtc);
 
     private sealed record CachedList(IReadOnlyList<HprpTemplateRevision> Items, DateTime ExpiresUtc);
 }
