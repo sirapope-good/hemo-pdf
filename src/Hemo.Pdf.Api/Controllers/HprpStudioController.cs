@@ -510,8 +510,20 @@ public sealed class HprpStudioController : ControllerBase
             return LayoutProblem(issues);
         if (await StrictBindProblemAsync(body.ToPackage(), strictBinds, cancellationToken) is { } bindProblem)
             return bindProblem;
-        var revision = _drafts.Publish(key, HprpStudioAuthorization.UserName(User), note);
-        return Ok(HprpRevisionDto.SaveResult(revision));
+        try
+        {
+            var revision = _drafts.Publish(key, HprpStudioAuthorization.UserName(User), note);
+            return Ok(HprpRevisionDto.SaveResult(revision));
+        }
+        catch (KeyNotFoundException ex)
+        {
+            // Published / discarded by someone else between the check above and the atomic publish.
+            return NotFound(new { error = ex.Message });
+        }
+        catch (HprpTemplateConflictException ex)
+        {
+            return Conflict(new { error = ex.Message });
+        }
     }
 
     /// <summary>HEM-1074: throw away the pending draft (what prints does not change).</summary>

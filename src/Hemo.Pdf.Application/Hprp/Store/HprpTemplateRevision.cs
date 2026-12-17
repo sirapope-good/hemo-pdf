@@ -83,4 +83,21 @@ public sealed class HprpNewRevision
     public string ChangeSummary { get; init; } = "";
     public string? Note { get; init; }
     public required string CreatedBy { get; init; }
+
+    /// <summary>
+    /// HEM-1074 publish: when set, the layer's pending draft is closed (publish marker appended) in the SAME database
+    /// transaction as the revision insert, so a crash can never leave a published revision next to a still-pending
+    /// draft (which a retry would publish twice).
+    /// </summary>
+    public HprpDraftClose? CloseDraft { get; init; }
+}
+
+/// <summary>HEM-1074: the draft a publish closes; the store verifies it is still the layer's pending draft.</summary>
+public sealed class HprpDraftClose
+{
+    /// <summary>Id of the draft entry being published. Publishing fails (nothing written) when it is no longer the
+    /// layer's latest pending draft (already published, discarded or replaced by a newer draft).</summary>
+    public required long ExpectedDraftId { get; init; }
+
+    public required string CreatedBy { get; init; }
 }

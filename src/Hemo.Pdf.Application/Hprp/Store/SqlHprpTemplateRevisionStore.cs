@@ -77,6 +77,8 @@ public sealed class SqlHprpTemplateRevisionStore : IHprpTemplateRevisionStore
         using var connection = Open();
         using var transaction = _dialect.BeginWriteTransaction(connection);
         _dialect.LockLayer(connection, transaction, key);
+        if (revision.CloseDraft is { } close)
+            EnsureDraftStillPending(connection, transaction, key, close.ExpectedDraftId);
 
         int next;
         using (var max = connection.CreateCommand())
@@ -116,6 +118,24 @@ public sealed class SqlHprpTemplateRevisionStore : IHprpTemplateRevisionStore
             id = Convert.ToInt64(insert.ExecuteScalar());
         }
 
+        if (revision.CloseDraft is { } closeDraft)
+        {
+            // Same transaction as the revision: both rows commit together or neither does.
+            using var marker = connection.CreateCommand();
+            marker.Transaction = transaction;
+            marker.CommandText =
+                "INSERT INTO hprp_template_drafts (template_id, variant, tenant_code, action, content, note, created_by, created_at) "
+                + "VALUES (@t, @v, @c, @a, NULL, @n, @by, @at)";
+            Add(marker, "@t", key.TemplateId);
+            Add(marker, "@v", key.Variant);
+            Add(marker, "@c", key.TenantCode);
+            Add(marker, "@a", HprpDraftActions.Publish);
+            Add(marker, "@n", $"published as r{next}");
+            Add(marker, "@by", closeDraft.CreatedBy);
+            Add(marker, "@at", _dialect.ToDbTime(now));
+            marker.ExecuteNonQuery();
+        }
+
         transaction.Commit();
         return new HprpTemplateRevision
         {
@@ -133,6 +153,32 @@ public sealed class SqlHprpTemplateRevisionStore : IHprpTemplateRevisionStore
             CreatedBy = revision.CreatedBy,
             CreatedAt = now,
         };
+    }
+
+    /// <summary>
+    /// HEM-1074: under the layer lock, the draft being published must still be the layer's latest entry and pending.
+    /// Otherwise a concurrent/retried publish (or a discard / newer draft) won the race; nothing is written.
+    /// </summary>
+    private static void EnsureDraftStillPending(DbConnection connection, DbTransaction transaction, HprpLayerKey key, long expectedDraftId)
+    {
+        using var latest = connection.CreateCommand();
+        latest.Transaction = transaction;
+        latest.CommandText =
+            "SELECT id, action FROM hprp_template_drafts "
+            + "WHERE template_id = @t AND variant = @v AND tenant_code = @c ORDER BY id DESC LIMIT 1";
+        Add(latest, "@t", key.TemplateId);
+        Add(latest, "@v", key.Variant);
+        Add(latest, "@c", key.TenantCode);
+        using var reader = latest.ExecuteReader();
+        if (!reader.Read())
+            throw new KeyNotFoundException($"Layer {key} has no draft to publish.");
+        var id = Convert.ToInt64(reader.GetValue(0));
+        var action = reader.GetString(1);
+        if (action != HprpDraftActions.Draft)
+            throw new KeyNotFoundException($"Layer {key} has no draft to publish (latest draft entry is '{action}').");
+        if (id != expectedDraftId)
+            throw new Hemo.Pdf.Application.Hprp.Studio.HprpTemplateConflictException(
+                $"The draft of {key} changed while publishing (expected #{expectedDraftId}, latest #{id}). Reload and publish again.");
     }
 
     public IReadOnlyList<HprpTemplateRevision> ListActiveHeads()

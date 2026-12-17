@@ -472,9 +472,60 @@
     return box;
   }
 
+  // ── HEM-1074 pre-staging: defaults for a newly added field-row / segment ──
+  // The classic example (gender ☑ options + birth date) belongs to clinical-10 (demographics.*). It is only pre-bound
+  // when the ACTIVE schema really has that field; otherwise the segment starts unbound with a placeholder label so
+  // strict publish never rejects a fresh row with bind-unknown (e.g. on clinical-03 hemosheet) and the user picks the
+  // field from the Smart Picker (Ctrl+Space).
+  const FIELD_ROW_EXAMPLE = {
+    options: {
+      kind: "options",
+      label: "เพศ",
+      bind: "$.demographics.gender",
+      flex: 1,
+      options: [
+        { value: "ชาย", label: "ชาย", match: ["M", "Male", "ชาย"] },
+        { value: "หญิง", label: "หญิง", match: ["F", "Female", "หญิง"] },
+      ],
+    },
+    text: { kind: "text", label: "วันเกิด", bind: "$.demographics.birthDate", flex: 1.2, blankLine: true },
+  };
+  const FIELD_ROW_UNBOUND = {
+    options: {
+      kind: "options",
+      label: "หัวข้อ",
+      flex: 1,
+      options: [
+        { value: "ตัวเลือก 1", label: "ตัวเลือก 1" },
+        { value: "ตัวเลือก 2", label: "ตัวเลือก 2" },
+      ],
+    },
+    text: { kind: "text", label: "หัวข้อ", flex: 1.2, blankLine: true },
+  };
+
+  /** True only when the catalog has a node for the bind (not merely "can't tell" / open-keys ancestor). */
+  function isKnownBind(catalog, bind) {
+    if (!catalog || !catalog.nodes || !catalog.nodes.size) return false;
+    const r = validateBind(catalog, bind);
+    return r.status === "ok" && !!r.entry;
+  }
+
+  /** One new field-row segment ("options" | "text") for the active schema catalog (null = not loaded → unbound). */
+  function defaultFieldRowSegment(kind, catalog) {
+    const k = kind === "options" ? "options" : "text";
+    const example = FIELD_ROW_EXAMPLE[k];
+    return JSON.parse(JSON.stringify(isKnownBind(catalog, example.bind) ? example : FIELD_ROW_UNBOUND[k]));
+  }
+
+  /** Segments of a newly added field-row: [options, text]. */
+  function defaultFieldRowSegments(catalog) {
+    return [defaultFieldRowSegment("options", catalog), defaultFieldRowSegment("text", catalog)];
+  }
+
   const api = {
     normalizeBind, splitTokens, canonKey, buildCatalog, validateBind, optionsFor, collectBinds,
     validateLayout, samplePathStatus, schemaStatusText, renderPopover, isIntentionalBlank, joinRowPath,
+    isKnownBind, defaultFieldRowSegment, defaultFieldRowSegments,
   };
   global.HprpSchemaPicker = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

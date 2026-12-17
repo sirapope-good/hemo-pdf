@@ -73,7 +73,12 @@ public sealed class SqlHprpTemplateDraftStore : IHprpTemplateDraftStore
         var trimmedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         var stored = action == HprpDraftActions.Draft ? content : null;
         using var connection = Open();
+        // Same layer lock as revision appends / publish, so a draft saved while a publish runs is ordered after the
+        // publish marker (never hidden by it).
+        using var transaction = _dialect.BeginWriteTransaction(connection);
+        _dialect.LockLayer(connection, transaction, key);
         using var command = connection.CreateCommand();
+        command.Transaction = transaction;
         command.CommandText =
             "INSERT INTO hprp_template_drafts (template_id, variant, tenant_code, action, content, note, created_by, created_at) "
             + "VALUES (@t, @v, @c, @a, @content, @n, @by, @at) RETURNING id";
@@ -86,6 +91,7 @@ public sealed class SqlHprpTemplateDraftStore : IHprpTemplateDraftStore
         Add(command, "@by", user);
         Add(command, "@at", _dialect.ToDbTime(now));
         var id = Convert.ToInt64(command.ExecuteScalar());
+        transaction.Commit();
         return new HprpTemplateDraft
         {
             Id = id,

@@ -62,18 +62,22 @@ public sealed class HprpTemplateDraftService
         return (draft, body);
     }
 
-    /// <summary>Publishes the pending draft as a new revision (it prints from now on) and closes the draft.</summary>
+    /// <summary>
+    /// Publishes the pending draft as a new revision (it prints from now on) and closes the draft. The revision insert
+    /// and the draft's publish marker are written in ONE database transaction (see <see cref="HprpNewRevision.CloseDraft"/>):
+    /// a failure leaves neither a stray revision nor an orphan pending draft, and a retried / concurrent publish of the
+    /// same draft is rejected instead of appending a duplicate revision.
+    /// </summary>
     public HprpTemplateRevision Publish(HprpLayerKey key, string user, string? note)
     {
         var (draft, body) = ReadPending(key);
-        var revision = _edits.Save(
+        return _edits.Save(
             key,
             body.ToPackage(),
             user,
             string.IsNullOrWhiteSpace(note) ? (draft.Note ?? "publish draft") : note,
-            body.Sample);
-        _drafts.Append(key, HprpDraftActions.Publish, null, User(user), $"published as r{revision.Revision}");
-        return revision;
+            body.Sample,
+            new HprpDraftClose { ExpectedDraftId = draft.Id, CreatedBy = User(user) });
     }
 
     private static string User(string? user)

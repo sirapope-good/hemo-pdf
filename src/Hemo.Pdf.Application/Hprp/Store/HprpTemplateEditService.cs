@@ -54,7 +54,8 @@ public sealed class HprpTemplateEditService
         HprpPackage package,
         string user,
         string? note = null,
-        System.Text.Json.JsonElement? sample = null)
+        System.Text.Json.JsonElement? sample = null,
+        HprpDraftClose? closeDraft = null)
     {
         var validation = HprpValidator.Validate(package);
         if (!validation.IsValid)
@@ -78,6 +79,7 @@ public sealed class HprpTemplateEditService
                 + versionNote,
             Note = note,
             CreatedBy = User(user),
+            CloseDraft = closeDraft,
         });
         _store.InvalidateLayer(key);
         return revision;

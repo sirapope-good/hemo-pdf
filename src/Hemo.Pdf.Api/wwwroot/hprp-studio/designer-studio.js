@@ -5844,7 +5844,7 @@
 
       const bindIn = document.createElement("input");
       bindIn.type = "text";
-      bindIn.placeholder = "bind $.demographics.gender";
+      bindIn.placeholder = "bind (Ctrl+Space เลือก field)";
       bindIn.value = seg.bind || "";
       attachBindPicker(bindIn);
       bindIn.addEventListener("change", () => {
@@ -5965,16 +5965,7 @@
     addOpts.textContent = "+ Options segment";
     addOpts.addEventListener("click", () => {
       if (canvasTools) canvasTools.pushHistory();
-      el.segments.push({
-        kind: "options",
-        label: "เพศ",
-        bind: "$.demographics.gender",
-        flex: 1,
-        options: [
-          { value: "ชาย", label: "ชาย", match: ["M", "Male", "ชาย"] },
-          { value: "หญิง", label: "หญิง", match: ["F", "Female", "หญิง"] },
-        ],
-      });
+      el.segments.push(newFieldRowSegment("options"));
       renderAll();
     });
     insp.appendChild(addOpts);
@@ -5984,13 +5975,7 @@
     addText.textContent = "+ Text segment";
     addText.addEventListener("click", () => {
       if (canvasTools) canvasTools.pushHistory();
-      el.segments.push({
-        kind: "text",
-        label: "วันเกิด",
-        bind: "$.demographics.birthDate",
-        flex: 1,
-        blankLine: true,
-      });
+      el.segments.push(Object.assign(newFieldRowSegment("text"), { flex: 1 }));
       renderAll();
     });
     insp.appendChild(addText);
@@ -8126,6 +8111,21 @@
     renderAll();
   }
 
+  // HEM-1074: new field-row segments come from the active schema catalog (schema-picker.js). The clinical-10
+  // example binds are kept only when that schema has them; otherwise segments start unbound (no bind-unknown on
+  // strict publish) and the user picks the field via the Smart Picker.
+  function newFieldRowSegment(kind) {
+    const SP = schemaPicker();
+    if (SP && SP.defaultFieldRowSegment) return SP.defaultFieldRowSegment(kind, bindCatalog || rebuildBindCatalog());
+    return kind === "options"
+      ? { kind: "options", label: "หัวข้อ", flex: 1, options: [{ value: "ตัวเลือก 1", label: "ตัวเลือก 1" }, { value: "ตัวเลือก 2", label: "ตัวเลือก 2" }] }
+      : { kind: "text", label: "หัวข้อ", flex: 1.2, blankLine: true };
+  }
+
+  function newFieldRowSegments() {
+    return [newFieldRowSegment("options"), newFieldRowSegment("text")];
+  }
+
   function addFieldRow(opts) {
     const inner = !!(opts && opts.inner);
     ensureElements();
@@ -8138,25 +8138,7 @@
       band: "content",
       place: "below",
       box: { xMm: 0, yMm: 0, wMm: inner ? 100 : 206, hMm: 7 },
-      segments: [
-        {
-          kind: "options",
-          label: "เพศ",
-          bind: "$.demographics.gender",
-          flex: 1,
-          options: [
-            { value: "ชาย", label: "ชาย", match: ["M", "Male", "ชาย"] },
-            { value: "หญิง", label: "หญิง", match: ["F", "Female", "หญิง"] },
-          ],
-        },
-        {
-          kind: "text",
-          label: "วันเกิด",
-          bind: "$.demographics.birthDate",
-          flex: 1.2,
-          blankLine: true,
-        },
-      ],
+      segments: newFieldRowSegments(),
       chrome: { border: "thin", headerFill: "#ffffff", fontSize: 8 },
     };
     if (inner) {
