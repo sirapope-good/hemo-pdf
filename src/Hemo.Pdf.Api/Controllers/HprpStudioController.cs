@@ -4,6 +4,7 @@ using Hemo.Pdf.Application;
 using Hemo.Pdf.Application.Hprp;
 using Hemo.Pdf.Application.Hprp.Library;
 using Hemo.Pdf.Application.Hprp.Store;
+using Hemo.Pdf.Application.Hprp.Studio;
 using Hemo.Pdf.Core.Abstractions;
 using Hemo.Pdf.Core.Exceptions;
 using Hemo.Pdf.Core.Hprp;
@@ -35,6 +36,7 @@ public sealed class HprpStudioController : ControllerBase
     private readonly HprpLibraryService? _library;
     private readonly HprpSaveGuard _guard;
     private readonly HprpTemplateDraftService? _drafts;
+    private readonly HprpLiveSchemaBridge? _liveSchema;
 
     public HprpStudioController(
         HprpPackService pack,
@@ -50,9 +52,11 @@ public sealed class HprpStudioController : ControllerBase
         LayeredHprpTemplateStore? layers = null,
         HprpTemplateEditService? edits = null,
         HprpLibraryService? library = null,
-        HprpTemplateDraftService? drafts = null)
+        HprpTemplateDraftService? drafts = null,
+        HprpLiveSchemaBridge? liveSchema = null)
     {
         _drafts = drafts;
+        _liveSchema = liveSchema;
         _library = library;
         _guard = guard;
         _layers = layers;
@@ -249,11 +253,80 @@ public sealed class HprpStudioController : ControllerBase
         });
     }
 
+    /// <summary>
+    /// Field schema of a data adapter. HEM-1074: <c>hemosheet-record</c> is the live BE schema
+    /// (<see cref="HprpLiveSchemaBridge"/>, local model fallback when Web.Api is off; never 404) merged with the
+    /// Hemo-PDF computed branches; <c>?refresh=true</c> skips the schema cache. Other adapters: schema file.
+    /// </summary>
     [HttpGet("adapters/{dataAdapterId}/schema")]
-    public IActionResult GetAdapterSchema(string dataAdapterId)
+    public async Task<IActionResult> GetAdapterSchema(
+        string dataAdapterId,
+        CancellationToken cancellationToken,
+        [FromQuery] bool refresh = false)
     {
+        if (_liveSchema is not null && HprpLiveSchemaBridge.Handles(dataAdapterId))
+        {
+            var sample = HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, ClinicalReportCatalog.HemodialysisRecord);
+            return Ok(await _liveSchema.GetHemosheetSchemaAsync(LiveSchemaRequest(refresh, sample), cancellationToken));
+        }
+
         var schema = _adapterSchemas.TryGet(dataAdapterId);
         return schema is null ? NotFound() : Ok(schema);
+    }
+
+    /// <summary>Caller token + tenant forwarded to Web.Api for the live schema.</summary>
+    private HprpLiveSchemaRequest LiveSchemaRequest(bool refresh, System.Text.Json.JsonElement? sample) => new()
+    {
+        Authorization = Request.Headers.Authorization.ToString() is { Length: > 0 } auth ? auth : null,
+        TenantCode = RequestTenant() ?? (Request.Headers.TryGetValue("X-Tenant-Code", out var code) ? code.ToString() : null),
+        Refresh = refresh,
+        Sample = sample,
+        Descriptions = HprpFieldDescriptions.Load(_pack.TemplatesRoot),
+    };
+
+    /// <summary>
+    /// HEM-1074 strict binds: for <c>hemosheet-record</c> designer packages, every bind must be a field of the live
+    /// schema (BE fields, computed branches, known <c>[name=...]</c> keys). Null when OK / not applicable.
+    /// </summary>
+    private async Task<HprpSchemaBindReport?> SchemaBindReportAsync(HprpPackage package, CancellationToken cancellationToken)
+    {
+        if (_liveSchema is null || !HprpLiveSchemaBridge.Handles(package.Manifest.DataAdapter))
+            return null;
+        var catalog = await _liveSchema.GetCatalogAsync(LiveSchemaRequest(false, null), cancellationToken);
+        return HprpSchemaBindValidator.Validate(package.Layout, catalog);
+    }
+
+    private async Task<IActionResult?> StrictBindProblemAsync(HprpPackage package, bool strictBinds, CancellationToken cancellationToken)
+    {
+        if (!strictBinds)
+            return null;
+        var report = await SchemaBindReportAsync(package, cancellationToken);
+        if (report is not { HasProblems: true })
+            return null;
+        var problem = new ProblemDetails
+        {
+            Type = "https://hemo-pdf/problems/bind-unknown",
+            Title = "มี bind ที่ไม่มีในข้อมูลของระบบ จึงยังไม่ publish",
+            Status = StatusCodes.Status422UnprocessableEntity,
+            Detail = string.Join(" ", report.Issues.Select(i => i.MessageTh)),
+            Instance = HttpContext?.Request.Path,
+        };
+        problem.Extensions["code"] = "bind-unknown";
+        problem.Extensions["schemaSource"] = report.Source;
+        problem.Extensions["errors"] = report.Issues.Select(i => new
+        {
+            element = i.Where,
+            bind = i.Bind,
+            status = i.Status.ToString(),
+            message = i.Message,
+            messageTh = i.MessageTh,
+        }).ToList();
+        problem.Extensions["traceId"] = HttpContext?.TraceIdentifier;
+        return new ObjectResult(problem)
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity,
+            ContentTypes = { "application/problem+json" },
+        };
     }
 
     [HttpGet("packages")]
@@ -327,7 +400,8 @@ public sealed class HprpStudioController : ControllerBase
         [FromQuery] string? scope = null,
         [FromQuery] string? tenant = null,
         [FromQuery] string? note = null,
-        [FromQuery] string? mode = null)
+        [FromQuery] string? mode = null,
+        [FromQuery] bool strictBinds = false)
     {
         EnsureWritesEnabled();
         if (body.Manifest is null || string.IsNullOrWhiteSpace(body.Manifest.Id))
@@ -365,6 +439,8 @@ public sealed class HprpStudioController : ControllerBase
         var issues = await _guard.CheckAsync(body, templateId, resolvedVariant, cancellationToken);
         if (issues.Count > 0)
             return LayoutProblem(issues);
+        if (await StrictBindProblemAsync(package, strictBinds, cancellationToken) is { } bindProblem)
+            return bindProblem;
 
         if (_edits is not null)
         {
@@ -419,7 +495,8 @@ public sealed class HprpStudioController : ControllerBase
         [FromQuery] string? variant = null,
         [FromQuery] string? scope = null,
         [FromQuery] string? tenant = null,
-        [FromQuery] string? note = null)
+        [FromQuery] string? note = null,
+        [FromQuery] bool strictBinds = false)
     {
         EnsureWritesEnabled();
         if (_drafts is null)
@@ -431,6 +508,8 @@ public sealed class HprpStudioController : ControllerBase
         var issues = await _guard.CheckAsync(body, key.TemplateId, key.Variant, cancellationToken);
         if (issues.Count > 0)
             return LayoutProblem(issues);
+        if (await StrictBindProblemAsync(body.ToPackage(), strictBinds, cancellationToken) is { } bindProblem)
+            return bindProblem;
         var revision = _drafts.Publish(key, HprpStudioAuthorization.UserName(User), note);
         return Ok(HprpRevisionDto.SaveResult(revision));
     }
@@ -584,9 +663,19 @@ public sealed class HprpStudioController : ControllerBase
                 ?? HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, package.Manifest.Id, package.Manifest.Variant)
                 ?? _layers?.TryGetSample(RequestTenant(), package.Manifest.Id, package.Manifest.Variant),
         });
+        // HEM-1074: binds that are not fields of the live schema (BE + computed) — warnings here; strict on publish.
+        var schemaBinds = await SchemaBindReportAsync(package, cancellationToken);
+        if (schemaBinds is not null)
+            references.Warnings.AddRange(schemaBinds.Issues.Select(i => i.MessageTh));
+        var schemaBindsDto = schemaBinds is null ? null : new
+        {
+            source = schemaBinds.Source,
+            @checked = schemaBinds.Checked,
+            unknown = schemaBinds.Issues.Select(i => new { element = i.Where, bind = i.Bind, status = i.Status.ToString(), message = i.Message, messageTh = i.MessageTh }).ToList(),
+        };
         var errors = validation.Errors.Concat(references.Errors).ToList();
         if (errors.Count > 0)
-            return BadRequest(new { errors, warnings = references.Warnings });
+            return BadRequest(new { errors, warnings = references.Warnings, schemaBinds = schemaBindsDto });
 
         var issues = await _guard.CheckAsync(body, package.Manifest.Id, package.Manifest.Variant, cancellationToken);
         if (issues.Count > 0)
@@ -597,6 +686,7 @@ public sealed class HprpStudioController : ControllerBase
             warnings = references.Warnings,
             references = references.References.Select(r => new { r.Kind, r.Id, r.ElementPath, r.Via }),
             checkedBinds = references.CheckedBinds,
+            schemaBinds = schemaBindsDto,
         });
     }
 

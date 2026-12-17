@@ -206,7 +206,7 @@ async function api(path, options) {
       : (body && (body.message || body.error || body.title || body.raw)) || text || res.statusText;
     const err = new Error(typeof errors === "string" ? errors : JSON.stringify(errors));
     err.status = res.status;
-    if (body && body.code === "layout-invalid") err.problem = body;
+    if (body && (body.code === "layout-invalid" || body.code === "bind-unknown")) err.problem = body;
     throw err;
   }
   return body;
@@ -2721,8 +2721,24 @@ async function publishDraft() {
   if (isDirty && isDirty() && !window.confirm("มีการแก้ไขใน editor ที่ยังไม่ได้บันทึกเป็น draft — publish เฉพาะ draft ที่บันทึกไว้?")) return;
   const query = packageQuery(item);
   const note = saveNoteValue();
-  const result = await api("/api/hprp/packages/" + encodeURIComponent(item.id) + "/publish" + query
-    + (note ? (query ? "&" : "?") + "note=" + encodeURIComponent(note) : ""), { method: "POST" });
+  const base = "/api/hprp/packages/" + encodeURIComponent(item.id) + "/publish" + query
+    + (note ? (query ? "&" : "?") + "note=" + encodeURIComponent(note) : "");
+  // HEM-1074: publish checks every bind against the live data schema; unknown fields need an explicit override.
+  const strictUrl = base + (base.indexOf("?") >= 0 ? "&" : "?") + "strictBinds=true";
+  let result;
+  try {
+    result = await api(strictUrl, { method: "POST" });
+  } catch (err) {
+    if (!(err && err.status === 422 && err.problem && err.problem.code === "bind-unknown")) throw err;
+    const problems = (err.problem.errors || []).map((e) => "\u2022 " + ((e && (e.messageTh || e.message)) || JSON.stringify(e)));
+    const shown = problems.slice(0, 12).join("\n") + (problems.length > 12 ? "\n\u2026 (+" + (problems.length - 12) + ")" : "");
+    if (!window.confirm("พบ field ที่ไม่มีในข้อมูลของระบบ (schema: " + (err.problem.schemaSource || "?") + ") — ช่องเหล่านี้จะพิมพ์เป็นค่าว่าง:\n\n"
+      + shown + "\n\nยืนยัน publish ต่อหรือไม่?")) {
+      setStatus("ยกเลิก publish — แก้ bind ที่ไม่รู้จักก่อน", "warn");
+      return;
+    }
+    result = await api(base, { method: "POST" });
+  }
   clearSaveProblem();
   if (result && result.scope) showEditLayer(result.scope, result.revision);
   await refreshDraftState();

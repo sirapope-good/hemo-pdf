@@ -107,6 +107,10 @@ public static class ServiceCollectionExtensions
             }
         });
 
+        // HEM-1074 live schema: BE report-data schema -> Studio bind picker / strict bind validation.
+        services.AddSingleton<Hprp.Studio.HprpLiveSchemaCache>();
+        services.AddScoped<Hprp.Studio.HprpLiveSchemaBridge>();
+
         if (options.UseMockServices)
         {
             services.AddScoped<ISignatureStore, MockSignatureStore>();

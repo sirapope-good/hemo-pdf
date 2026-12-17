@@ -29,6 +29,7 @@ public sealed class HprpStudioHomeController : ControllerBase
     private readonly LayeredHprpTemplateStore? _layers;
     private readonly HprpPackService _pack;
     private readonly IHemoAdminTenantSource? _hemoAdmin;
+    private readonly HprpLiveSchemaBridge? _liveSchema;
 
     public HprpStudioHomeController(
         IOptions<HprpTemplateOptions> options,
@@ -37,8 +38,10 @@ public sealed class HprpStudioHomeController : ControllerBase
         HprpTemplateEnablementService? enablement = null,
         HprpTenantDirectory? tenants = null,
         LayeredHprpTemplateStore? layers = null,
-        IHemoAdminTenantSource? hemoAdmin = null)
+        IHemoAdminTenantSource? hemoAdmin = null,
+        HprpLiveSchemaBridge? liveSchema = null)
     {
+        _liveSchema = liveSchema;
         _options = options.Value;
         _pack = pack;
         _templates = templates;
@@ -104,10 +107,30 @@ public sealed class HprpStudioHomeController : ControllerBase
 
     /// <summary>Field tree for a template: adapter schema file when it exists, else derived from its sample data.</summary>
     [HttpGet("packages/{templateId}/schema")]
-    public IActionResult Schema(string templateId, [FromQuery] string? variant)
+    public async Task<IActionResult> Schema(
+        string templateId,
+        [FromQuery] string? variant,
+        CancellationToken cancellationToken,
+        [FromQuery] bool refresh = false)
     {
         var sample = HprpStudioSamplePayloads.TryLoad(_pack.TemplatesRoot, templateId, variant)
             ?? _layers?.TryGetSample(RequestTenant(), templateId, variant);
+        if (_liveSchema is not null
+            && ClinicalReportCatalog.IsHemodialysisRecord(ClinicalReportCatalog.ResolveEngineTemplateId(templateId)))
+        {
+            // HEM-1074 live schema: BE report-data fields (or the local model fallback) + computed branches,
+            // with examples from this template's sample. Never 404 (works without a sample).
+            var auth = Request.Headers.Authorization.ToString();
+            return Ok(await _liveSchema.GetHemosheetSchemaAsync(new HprpLiveSchemaRequest
+            {
+                Authorization = auth.Length > 0 ? auth : null,
+                TenantCode = RequestTenant() ?? (Request.Headers.TryGetValue("X-Tenant-Code", out var code) ? code.ToString() : null),
+                Refresh = refresh,
+                Sample = sample,
+                Descriptions = HprpFieldDescriptions.Load(_pack.TemplatesRoot),
+            }, cancellationToken));
+        }
+
         if (sample is null)
             return NotFound();
         var descriptions = HprpFieldDescriptions.Load(_pack.TemplatesRoot);

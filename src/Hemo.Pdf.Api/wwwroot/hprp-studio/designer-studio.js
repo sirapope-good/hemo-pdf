@@ -1495,16 +1495,167 @@
     if (opened && opened.id && String(opened.id).indexOf("__library__/") !== 0) {
       const vq = opened.variant ? "?variant=" + encodeURIComponent(opened.variant) : "";
       try {
-        bindSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema${vq}`);
+        const rq = schemaRefreshNext ? (vq ? "&" : "?") + "refresh=true" : "";
+        bindSchema = await apiRef(`/api/hprp/packages/${encodeURIComponent(opened.id)}/schema${vq}${rq}`);
       } catch (_) {
         bindSchema = null;
       }
     }
+    schemaRefreshNext = false;
+    rebuildBindCatalog();
     refreshBindPathList();
+    renderSchemaStatus();
+    remarkBindInputs();
   }
 
   // ── Review fix 3: bind picker (one <datalist> for every bind input; free typing still allowed) ──
   const BIND_LIST_ID = "hprpBindPaths";
+
+  // ── HEM-1074 Phase 2: schema catalog (live BE schema + computed branches) for context-aware picking ──
+  let bindCatalog = null;
+  let schemaRefreshNext = false;
+  const contextLists = new Map(); // datalist id -> ctx
+
+  function schemaPicker() {
+    return global.HprpSchemaPicker || null;
+  }
+
+  function rebuildBindCatalog() {
+    const SP = schemaPicker();
+    bindCatalog = SP ? SP.buildCatalog([bindSchema, adapterSchema]) : null;
+    if (bindCatalog && !bindCatalog.entries.length) bindCatalog = null;
+    return bindCatalog;
+  }
+
+  function contextOptions(ctx) {
+    const SP = schemaPicker();
+    if (!SP || !bindCatalog) return null;
+    return SP.optionsFor(bindCatalog, ctx || { mode: "scalar" });
+  }
+
+  function optionValue(o) {
+    return normalizeBindPath(o.path);
+  }
+
+  function optionHint(o) {
+    return [o.badge, o.label, o.example != null && typeof o.example !== "object" ? exampleText(o.example) : ""]
+      .filter((x) => x != null && String(x).trim()).join(" · ");
+  }
+
+  function datalistIdFor(ctx) {
+    if (!bindCatalog || !ctx || !ctx.mode) return BIND_LIST_ID;
+    let id = "hprpBindPaths-" + ctx.mode;
+    if (ctx.rowsPath) id += "-" + String(ctx.rowsPath).toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    if (!contextLists.has(id)) {
+      contextLists.set(id, { mode: ctx.mode, rowsPath: ctx.rowsPath });
+      fillContextList(id);
+    }
+    return id;
+  }
+
+  function fillContextList(id) {
+    const doc = global.document;
+    if (!doc || !doc.body) return;
+    const ctx = contextLists.get(id);
+    let dl = doc.getElementById(id);
+    if (!dl) {
+      dl = doc.createElement("datalist");
+      dl.id = id;
+      doc.body.appendChild(dl);
+    }
+    dl.innerHTML = "";
+    (contextOptions(ctx) || []).forEach((o) => {
+      const opt = doc.createElement("option");
+      opt.value = optionValue(o);
+      const hint = optionHint(o);
+      if (hint) opt.label = hint;
+      dl.appendChild(opt);
+    });
+  }
+
+  function remarkBindInputs() {
+    const doc = global.document;
+    if (!doc || !doc.querySelectorAll) return;
+    doc.querySelectorAll("input[data-bind-picker]").forEach((inp) => markBindInput(inp));
+  }
+
+  /** Header badge: "BE Live" / "Local Fallback" + refresh (re-fetches the BE schema, bypassing the 60 s cache). */
+  function renderSchemaStatus() {
+    const doc = global.document;
+    const SP = schemaPicker();
+    if (!doc || !doc.getElementById || !SP) return;
+    let badge = doc.getElementById("hprpSchemaStatus");
+    if (!badge) {
+      const anchor = doc.getElementById("designerSampleScenario");
+      if (!anchor || !anchor.parentNode) return;
+      badge = doc.createElement("span");
+      badge.id = "hprpSchemaStatus";
+      badge.className = "hprp-schema-status";
+      const text = doc.createElement("span");
+      text.className = "hprp-schema-status-text";
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "hprp-schema-refresh";
+      btn.textContent = "↻";
+      btn.title = "โหลด schema จาก backend ใหม่ (refresh field list)";
+      btn.addEventListener("click", () => refreshBindSchema());
+      badge.appendChild(text);
+      badge.appendChild(btn);
+      anchor.parentNode.appendChild(badge);
+    }
+    const st = SP.schemaStatusText(bindCatalog);
+    const text = badge.querySelector(".hprp-schema-status-text");
+    if (text) text.textContent = "Schema: " + st.text;
+    badge.dataset.tone = st.tone || "";
+    badge.title = st.title || "";
+  }
+
+  async function refreshBindSchema() {
+    schemaRefreshNext = true;
+    await loadCatalogExtras({ silent: true });
+  }
+
+  function closeBindPopover() {
+    const doc = global.document;
+    const old = doc && doc.getElementById && doc.getElementById("hprpBindPopover");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+  }
+
+  function openBindPopover(input) {
+    const doc = global.document;
+    const SP = schemaPicker();
+    const ctx = input._bindCtx || { mode: "scalar" };
+    const options = contextOptions(ctx);
+    if (!doc || !SP || !options) return;
+    closeBindPopover();
+    const pop = SP.renderPopover(doc, options, {
+      onPick: (path, o) => {
+        input.value = optionValue(o);
+        closeBindPopover();
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+      },
+    });
+    pop.id = "hprpBindPopover";
+    const r = input.getBoundingClientRect ? input.getBoundingClientRect() : { left: 0, bottom: 0, width: 320 };
+    pop.style.position = "fixed";
+    pop.style.left = Math.max(4, r.left) + "px";
+    pop.style.top = r.bottom + 2 + "px";
+    pop.style.minWidth = Math.max(320, r.width) + "px";
+    doc.body.appendChild(pop);
+    const search = pop.querySelector("input");
+    if (search) {
+      search.focus();
+      search.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeBindPopover(); });
+    }
+    const outside = (ev) => {
+      if (!pop.contains(ev.target) && ev.target !== input) {
+        closeBindPopover();
+        doc.removeEventListener("mousedown", outside, true);
+      }
+    };
+    doc.addEventListener("mousedown", outside, true);
+  }
 
   function normalizeBindPath(path) {
     let p = String(path == null ? "" : path).trim();
@@ -1534,6 +1685,9 @@
 
   /** Paths for the picker: adapter schema (DTO key list) first, then the sample-derived schema, else the sample. */
   function bindPathOptions() {
+    const fromCatalog = contextOptions({ mode: "any" });
+    if (fromCatalog && fromCatalog.length)
+      return fromCatalog.map((o) => ({ path: normalizeBindPath(o.path).replace(/\[\]/g, "[0]"), hint: optionHint(o) }));
     const seen = new Map();
     const add = (path, hint) => {
       const p = pickerPath(path);
@@ -1583,6 +1737,7 @@
       if (hint) opt.label = hint;
       dl.appendChild(opt);
     });
+    Array.from(contextLists.keys()).forEach(fillContextList);
   }
 
   /**
@@ -1590,6 +1745,8 @@
    * [n] / [] indexes); null when it cannot (no sample, empty array, null on the way, non-data token).
    */
   function sampleHasPath(path) {
+    const SP = schemaPicker();
+    if (SP) return SP.samplePathStatus(sampleData, path); // same rules + [name=a|b] lookups
     const p = normalizeBindPath(path);
     if (!p || !sampleData || typeof sampleData !== "object") return null;
     if (p === "$") return true;
@@ -1628,6 +1785,23 @@
 
   function markBindInput(input) {
     const v = String(input.value || "").trim();
+    const SP = schemaPicker();
+    if (v && SP && bindCatalog && bindCatalog.authoritative && !SP.isIntentionalBlank(v)) {
+      const r = SP.validateBind(bindCatalog, v);
+      if (r.status !== "skip") {
+        const bad = r.status === "unknown" || r.status === "unknown-key";
+        input.classList.toggle("bind-unknown", bad);
+        if (bad) {
+          input.title = (r.message || "") + " — Publish จะถูกเตือน (unknown field)";
+        } else {
+          const e = r.entry || {};
+          const parts = [e.label, e.origin === "computed" ? "Computed" : e.origin === "backend" ? "BE" : ""];
+          if (e.kind === "date") parts.push("แนะนำ format: date:be:dd/MM/yyyy (พ.ศ.)");
+          input.title = parts.filter(Boolean).join(" · ") || v;
+        }
+        return;
+      }
+    }
     const unknown = !!v && sampleHasPath(v) === false;
     input.classList.toggle("bind-unknown", unknown);
     input.title = unknown
@@ -1693,14 +1867,27 @@
   }
 
   /** Turn a plain text input into a bind picker: datalist suggestions + "not in sample" marker. */
-  function attachBindPicker(input) {
+  /**
+   * ctx.mode: scalar (one value) | options (check items) | rows (array roots) | column (item fields of ctx.rowsPath)
+   * | any. Ctrl+Space / Alt+Down / double-click opens the searchable field popover (group, label, BE / Computed).
+   */
+  function attachBindPicker(input, ctx) {
     if (!input) return input;
     if (!global.document || !global.document.getElementById(BIND_LIST_ID)) refreshBindPathList();
-    input.setAttribute("list", BIND_LIST_ID);
+    input._bindCtx = ctx || { mode: "scalar" };
+    input.setAttribute("list", datalistIdFor(input._bindCtx));
     input.setAttribute("autocomplete", "off");
     input.dataset.bindPicker = "1";
+    input.dataset.bindMode = input._bindCtx.mode || "scalar";
     markBindInput(input);
     input.addEventListener("input", () => markBindInput(input));
+    input.addEventListener("keydown", (ev) => {
+      if ((ev.ctrlKey && (ev.key === " " || ev.code === "Space")) || (ev.altKey && ev.key === "ArrowDown")) {
+        ev.preventDefault();
+        openBindPopover(input);
+      }
+    });
+    input.addEventListener("dblclick", () => openBindPopover(input));
     return input;
   }
 
@@ -3387,7 +3574,7 @@
     bindIn.type = "text";
     bindIn.value = el.bindParagraphs || "";
     bindIn.placeholder = "$.bodyParagraphs";
-    attachBindPicker(bindIn);
+    attachBindPicker(bindIn, { mode: "any" });
     bindIn.addEventListener("change", () => {
       if (canvasTools) canvasTools.pushHistory();
       el.bindParagraphs = bindIn.value.trim() || undefined;
@@ -5942,7 +6129,7 @@
         inp.type = "text";
         inp.placeholder = ph;
         inp.value = item[key] || "";
-        if (key === "bind") attachBindPicker(inp);
+        if (key === "bind") attachBindPicker(inp, { mode: "options" });
         inp.addEventListener("change", () => {
           if (canvasTools) canvasTools.pushHistory();
           item[key] = inp.value.trim() || undefined;
@@ -6852,6 +7039,10 @@
       insp.appendChild(row);
     });
 
+    if (bindCatalog && schemaPicker()) {
+      renderScopedBindingPicker(insp, el);
+      return;
+    }
     const tableSchema = (adapterSchema && adapterSchema.fields) ? adapterSchema : bindSchema;
     if (tableSchema && tableSchema.fields) {
       const pick = document.createElement("select");
@@ -6876,6 +7067,54 @@
       });
       insp.appendChild(pick);
     }
+  }
+
+  /** HEM-1074: pick the row array first, then only that array's item fields (no cross-array mixing). */
+  function renderScopedBindingPicker(insp, el) {
+    const guessRows = () => {
+      if (el.bindRows) return el.bindRows;
+      const first = (el.bindings || []).map((b) => String(b.path || "")).find((p) => p.indexOf("[]") > 0);
+      return first ? first.slice(0, first.indexOf("[]")) : "";
+    };
+    const rowsLab = document.createElement("label");
+    rowsLab.textContent = "แถวข้อมูล (rows array)";
+    const rowsIn = document.createElement("input");
+    rowsIn.type = "text";
+    rowsIn.placeholder = "$.dialysisRecords";
+    rowsIn.value = el._bindRowsScope || guessRows();
+    attachBindPicker(rowsIn, { mode: "rows" });
+    const pick = document.createElement("select");
+    const fill = () => {
+      pick.innerHTML = "<option value=\"\">Map field…</option>";
+      const rowsPath = rowsIn.value.trim();
+      (contextOptions({ mode: "column", rowsPath }) || []).forEach((o) => {
+        const opt = document.createElement("option");
+        opt.value = normalizeBindPath(o.path);
+        opt.textContent = (o.badge ? "[" + o.badge + "] " : "") + (o.label ? o.label + " — " : "") + o.path;
+        pick.appendChild(opt);
+      });
+    };
+    rowsIn.addEventListener("change", () => {
+      // UI-only scope (non-enumerable: never saved into the layout JSON).
+      Object.defineProperty(el, "_bindRowsScope", { value: rowsIn.value.trim(), configurable: true, enumerable: false, writable: true });
+      fill();
+    });
+    pick.addEventListener("change", () => {
+      if (!pick.value) return;
+      const path = pick.value;
+      el.bindings = el.bindings || [];
+      el.bindings.push({
+        path,
+        column: guessColumn(path),
+        context: path.includes("monthLabel") ? "group-label" : "entry",
+      });
+      pick.value = "";
+      renderAll();
+    });
+    fill();
+    rowsLab.appendChild(rowsIn);
+    insp.appendChild(rowsLab);
+    insp.appendChild(pick);
   }
 
   function flattenFields(fields, out) {
@@ -8084,6 +8323,9 @@
     attachBindPicker,
     sampleHasPath,
     formatPicker,
+    getBindCatalog: () => bindCatalog,
+    refreshBindSchema,
+    openBindPopover,
     getSelectedElementId: () => selectedElementId,
     getSelectedElementIds: () => getSelectedIdsInLayoutOrder(),
     addSelectionToLibrary,

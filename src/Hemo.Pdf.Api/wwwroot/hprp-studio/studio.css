@@ -2097,3 +2097,19 @@ input.bind-unknown { border-color: #e06c75 !important; box-shadow: 0 0 0 1px #e0
 @media (prefers-reduced-motion: reduce) {
   .inspector .insp-group > summary.insp-group-title::before { transition: none; }
 }
+
+/* HEM-1074 Phase 2: schema status badge + searchable bind popover */
+.hprp-schema-status { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 6px; border-radius: 10px; font-size: 11px; background: #eef1f5; color: #445; }
+.hprp-schema-status[data-tone="ok"] { background: #e3f5e8; color: #1f6b35; }
+.hprp-schema-status[data-tone="warn"] { background: #fff4dc; color: #8a5a00; }
+.hprp-schema-refresh { border: 0; background: transparent; cursor: pointer; padding: 0 2px; font-size: 12px; }
+.hprp-bind-popover { z-index: 9999; background: #fff; border: 1px solid #c9ced6; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15); padding: 6px; max-width: 560px; }
+.hprp-bind-popover input[type="search"] { width: 100%; box-sizing: border-box; margin-bottom: 4px; }
+.hprp-bind-popover-list { max-height: 320px; overflow: auto; }
+.hprp-bind-group { font-size: 11px; font-weight: 600; color: #667; padding: 4px 2px 2px; border-top: 1px solid #eee; }
+.hprp-bind-option { display: flex; gap: 6px; align-items: baseline; width: 100%; text-align: left; border: 0; background: transparent; padding: 3px 4px; cursor: pointer; }
+.hprp-bind-option:hover { background: #eef4ff; }
+.hprp-bind-option code { margin-left: auto; font-size: 11px; color: #567; }
+.hprp-bind-badge { font-size: 10px; padding: 0 4px; border-radius: 3px; background: #e6e9ef; color: #334; }
+.hprp-bind-badge-be { background: #dcecff; color: #134a8a; }
+.hprp-bind-badge-computed { background: #f1e5ff; color: #5b2a8a; }
