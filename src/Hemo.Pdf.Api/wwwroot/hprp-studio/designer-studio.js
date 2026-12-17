@@ -1817,6 +1817,39 @@
     ["date:ce-en", "Date (EN, CE)"],
   ];
 
+  /**
+   * HEM-1074 Phase 3: optional prefix / suffix inputs (box-text, box-text item, field-row text segment, table
+   * binding). Printed only around a non-empty value — e.g. raw BE dehydration.preWeight + suffix " Kg".
+   * Spaces are kept; a value typed with surrounding double quotes (" Kg") is unquoted.
+   */
+  function affixInputs(obj) {
+    const wrap = document.createElement("div");
+    wrap.className = "insp-affix-row";
+    wrap.dataset.affix = "1";
+    [["prefix", "prefix เช่น \"BP \""], ["suffix", "suffix เช่น \" Kg\", \" ml\""]].forEach(([key, ph]) => {
+      const inp = document.createElement("input");
+      inp.type = "text";
+      inp.className = "insp-affix insp-affix-" + key;
+      inp.dataset.affix = key;
+      inp.placeholder = ph;
+      inp.title = key + " (ค่าว่าง = no " + key + ")";
+      inp.style.width = "46%";
+      inp.style.marginRight = "4px";
+      inp.value = obj[key] != null ? String(obj[key]) : "";
+      inp.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        let v = inp.value;
+        const q = /^"(.*)"$/.exec(v);
+        if (q) v = q[1];
+        if (v === "") delete obj[key];
+        else obj[key] = v;
+        renderAll();
+      });
+      wrap.appendChild(inp);
+    });
+    return wrap;
+  }
+
   function splitFormat(format) {
     const s = String(format || "").trim();
     const m = /^(date:(?:ce-en|ce|be))(?::(.*))?$/i.exec(s);
@@ -5456,9 +5489,17 @@
     }
     if (el.bind && data && global.HeaderLayoutEngine) {
       const v = applyFormat(global.HeaderLayoutEngine.readAt(data, el.bind), el.format);
-      if (v != null && String(v).trim() !== "") return String(v);
+      if (v != null && String(v).trim() !== "") return String(applyAffix(String(v), el.prefix, el.suffix));
     }
-    return el.text || "";
+    // HEM-1074 Phase 3 (= C# ResolveText): text of a bound box is the fallback (no prefix / suffix).
+    return el.bind ? (el.text || "") : String(applyAffix(el.text || "", el.prefix, el.suffix) || "");
+  }
+
+  function applyAffix(value, prefix, suffix) {
+    const H = global.HeaderLayoutEngine;
+    if (H && H.applyAffix) return H.applyAffix(value, prefix, suffix);
+    if (value == null || String(value).trim() === "" || (!prefix && !suffix)) return value;
+    return String(prefix || "") + String(value) + String(suffix || "");
   }
 
   function applyFormat(value, format) {
@@ -5467,18 +5508,19 @@
       : value;
   }
 
-  function resolveBoxItemValue(bind, text, data, format) {
+  function resolveBoxItemValue(bind, text, data, format, prefix, suffix) {
     if (bind && data && global.HeaderLayoutEngine) {
       const v = applyFormat(global.HeaderLayoutEngine.readAt(data, bind), format);
-      if (v != null && String(v).trim() !== "") return String(v);
+      if (v != null && String(v).trim() !== "") return String(applyAffix(String(v), prefix, suffix));
     }
-    return text && String(text).trim() ? String(text) : "";
+    if (!(text && String(text).trim())) return "";
+    return bind ? String(text) : String(applyAffix(String(text), prefix, suffix));
   }
 
   function formatBoxTextItemPlain(item, data) {
     const parts = [];
-    const v1 = resolveBoxItemValue(item.bind, item.text, data, item.format);
-    const v2 = resolveBoxItemValue(item.bind2, item.text2, data, item.format);
+    const v1 = resolveBoxItemValue(item.bind, item.text, data, item.format, item.prefix, item.suffix);
+    const v2 = resolveBoxItemValue(item.bind2, item.text2, data, item.format, item.prefix, item.suffix);
     if (item.label) parts.push(String(item.label).trim());
     if (v1) parts.push(v1);
     if (item.label2) parts.push(String(item.label2).trim());
@@ -5502,9 +5544,9 @@
       host.appendChild(s);
     }
     addLabel(item.label);
-    addValue(resolveBoxItemValue(item.bind, item.text, data, item.format));
+    addValue(resolveBoxItemValue(item.bind, item.text, data, item.format, item.prefix, item.suffix));
     addLabel(item.label2);
-    addValue(resolveBoxItemValue(item.bind2, item.text2, data, item.format));
+    addValue(resolveBoxItemValue(item.bind2, item.text2, data, item.format, item.prefix, item.suffix));
     if (!host.childNodes.length) host.textContent = "\u00A0";
   }
 
@@ -5555,6 +5597,10 @@
   }
 
   function resolveFieldSegmentValue(seg, data) {
+    // HEM-1074 Phase 3: text segments follow the PDF rules (format, prefix / suffix, emptyText).
+    if (String(seg.kind || "text").toLowerCase() !== "options" && global.HeaderLayoutEngine
+      && global.HeaderLayoutEngine.resolveSegmentText)
+      return global.HeaderLayoutEngine.resolveSegmentText(seg, data);
     if (seg.bind && data && global.HeaderLayoutEngine) {
       const raw = global.HeaderLayoutEngine.readAt(data, seg.bind);
       const v = String(seg.kind || "text") === "options" ? raw : applyFormat(raw, seg.format);
@@ -5827,6 +5873,7 @@
           seg.format = v;
           renderAll();
         }));
+        box.appendChild(affixInputs(seg));
       }
 
       if (String(seg.kind || "text") === "options") {
@@ -6060,6 +6107,7 @@
       renderAll();
     }));
     insp.appendChild(fmtLab);
+    insp.appendChild(affixInputs(el));
 
     const alignLab = document.createElement("label");
     alignLab.textContent = "align (single)";
@@ -6166,6 +6214,7 @@
         item.format = v;
         renderAll();
       }));
+      box.appendChild(affixInputs(item));
 
       const rm = document.createElement("button");
       rm.type = "button";
@@ -6756,7 +6805,7 @@
     });
     insp.appendChild(addCol);
 
-    renderBindings(insp, el);
+    renderBindings(insp, el, working);
     renderPresetActions(insp, el, working);
 
     // qe11: table layout properties.
@@ -7020,14 +7069,92 @@
     insp.appendChild(pn);
   }
 
-  function renderBindings(insp, el) {
+  /** HEM-1074 Phase 3: columns of a config-table (inline / catalog preset + columnOverrides), like the canvas. */
+  function tableColumnsFor(el, working) {
+    if (working && Array.isArray(working.columns)) return working.columns;
+    const p = resolveTablePreset(el);
+    const base = (p && p.columns) || [];
+    const TLE = global.TableLayoutEngine;
+    return TLE && TLE.mergeColumns ? TLE.mergeColumns(base, el.columnOverrides) : base;
+  }
+
+  function tableRowMode(el, working) {
+    const p = working || resolveTablePreset(el);
+    return String((p && p.rowMode) || "").toLowerCase();
+  }
+
+  function bindingContextFor(el, working, path) {
+    if (String(path).includes("monthLabel")) return "group-label";
+    return tableRowMode(el, working) === "freedom" ? "freedom-row" : "entry";
+  }
+
+  /**
+   * HEM-1074 Phase 3: map a picked row field onto a column by name (no c0..cN): target column = chosen id, else
+   * the field name (dialysisRecords[].bloodFlow -> "bloodFlow"), created when missing (title = field label);
+   * a blank / id-only title is filled. One binding per column + context (re-picking replaces the path).
+   */
+  function addColumnBinding(el, working, path, opt, targetColumn) {
+    const context = bindingContextFor(el, working, path);
+    let column = targetColumn || guessColumn(path);
+    const title = (opt && opt.label ? String(opt.label) : "") || column;
+    const special = column === "month" || column === "day" || column === "lab";
+    if (!special) {
+      const cols = tableColumnsFor(el, working);
+      const hit = cols.find((c) => String(c.id || "").toLowerCase() === column.toLowerCase());
+      if (working) {
+        working.columns = working.columns || [];
+        const w = working.columns.find((c) => String(c.id || "").toLowerCase() === column.toLowerCase());
+        if (w) {
+          column = w.id;
+          if (!w.title || w.title === w.id) w.title = title;
+        } else {
+          working.columns.push({ id: column, title, weight: 1, center: false, isLab: false, cellKind: "text" });
+        }
+        commitWorking(el, working);
+      } else if (hit) {
+        column = hit.id;
+        if (!hit.title || hit.title === hit.id) {
+          el.columnOverrides = (el.columnOverrides || []).filter((o) => o.id !== hit.id)
+            .concat([Object.assign({}, hit, { title })]);
+        }
+      } else {
+        el.columnOverrides = (el.columnOverrides || []).concat([{ id: column, title, weight: 1 }]);
+      }
+    }
+    el.bindings = el.bindings || [];
+    const same = el.bindings.find((b) => String(b.column).toLowerCase() === column.toLowerCase() && b.context === context);
+    if (same) same.path = path;
+    else el.bindings.push({ path, column, context });
+    return column;
+  }
+
+  /**
+   * HEM-1074 Phase 3: same test as HprpLayoutRules.DialysisSpec — the HD / HDF tables on
+   * defaultForm.dialysis.hdRows / hdfRows are positional (c0..cN): Save / Publish reject added, removed or
+   * re-pointed columns, so the field picker does not offer them there.
+   */
+  function isPositionalDialysisTable(el) {
+    const rows = String(el.bindRows || "").trim().toLowerCase();
+    const hit = (sfx) => rows === sfx || rows.endsWith("." + sfx);
+    if (hit("dialysis.hdrows") || hit("dialysis.hdfrows")) return true;
+    return (el.bindings || []).some((b) => /dialysis\.hdf?rows\[\]\./i.test(String((b && b.path) || "")));
+  }
+
+  function rowsPathOf(el, b) {
+    const p = String((b && b.path) || "");
+    if (p.indexOf("[]") > 0) return p.slice(0, p.indexOf("[]"));
+    return el._bindRowsScope || el.bindRows || "";
+  }
+
+  function renderBindings(insp, el, working) {
     const head = document.createElement("p");
     head.innerHTML = "<strong>Field mapping</strong>";
     insp.appendChild(head);
     (el.bindings || []).forEach((b, i) => {
       const row = document.createElement("div");
       row.className = "bind-row";
-      row.innerHTML = `<span class="muted">${escapeHtml(b.column)} ← ${escapeHtml(b.path)}</span>`;
+      row.dataset.bindIndex = String(i);
+      row.innerHTML = "<span class=\"muted\">" + escapeHtml(b.column) + " ← " + escapeHtml(b.path) + "</span>";
       const del = document.createElement("button");
       del.type = "button";
       del.textContent = "×";
@@ -7037,10 +7164,11 @@
       });
       row.appendChild(del);
       insp.appendChild(row);
+      insp.appendChild(renderBindingEditor(el, working, b));
     });
 
     if (bindCatalog && schemaPicker()) {
-      renderScopedBindingPicker(insp, el);
+      renderScopedBindingPicker(insp, el, working);
       return;
     }
     const tableSchema = (adapterSchema && adapterSchema.fields) ? adapterSchema : bindSchema;
@@ -7056,12 +7184,8 @@
       pick.addEventListener("change", () => {
         if (!pick.value) return;
         const f = JSON.parse(pick.value);
-        el.bindings = el.bindings || [];
-        el.bindings.push({
-          path: f.path,
-          column: guessColumn(f.path),
-          context: f.path.includes("monthLabel") ? "group-label" : "entry",
-        });
+        if (canvasTools) canvasTools.pushHistory();
+        addColumnBinding(el, working, f.path, f, null);
         pick.value = "";
         renderAll();
       });
@@ -7069,8 +7193,73 @@
     }
   }
 
+  /** HEM-1074 Phase 3: per-binding editor — column, path (scoped picker), context, format, emptyText, prefix / suffix. */
+  function renderBindingEditor(el, working, b) {
+    const box = document.createElement("div");
+    box.className = "bind-row-edit";
+    box.style.marginLeft = "8px";
+    const set = (key, v) => {
+      if (canvasTools) canvasTools.pushHistory();
+      if (v === undefined || v === "") delete b[key];
+      else b[key] = v;
+      renderAll();
+    };
+
+    const colIn = document.createElement("select");
+    colIn.className = "bind-col";
+    colIn.title = "column id";
+    const ids = tableColumnsFor(el, working).map((c) => String(c.id || "")).filter(Boolean);
+    if (b.column && ids.indexOf(b.column) < 0) ids.push(b.column);
+    ids.forEach((id) => {
+      const o = document.createElement("option");
+      o.value = id;
+      o.textContent = id;
+      if (id === b.column) o.selected = true;
+      colIn.appendChild(o);
+    });
+    colIn.value = b.column || "";
+    colIn.addEventListener("change", () => set("column", colIn.value));
+    box.appendChild(colIn);
+
+    const pathIn = document.createElement("input");
+    pathIn.type = "text";
+    pathIn.className = "bind-path";
+    pathIn.value = b.path || "";
+    pathIn.placeholder = "dialysisRecords[].bp";
+    const rowsPath = rowsPathOf(el, b);
+    attachBindPicker(pathIn, rowsPath ? { mode: "column", rowsPath } : { mode: "any" });
+    pathIn.addEventListener("change", () => set("path", normalizeBindPath(pathIn.value.trim()) || b.path));
+    box.appendChild(pathIn);
+
+    const ctxSel = document.createElement("select");
+    ctxSel.className = "bind-context";
+    ["freedom-row", "entry", "group-label", "lab-historical"].forEach((c) => {
+      const o = document.createElement("option");
+      o.value = c;
+      o.textContent = c;
+      if (c === b.context) o.selected = true;
+      ctxSel.appendChild(o);
+    });
+    ctxSel.value = b.context || "entry";
+    ctxSel.addEventListener("change", () => set("context", ctxSel.value));
+    box.appendChild(ctxSel);
+
+    box.appendChild(formatPicker(b.format, (v) => set("format", v)));
+
+    const emptyIn = document.createElement("input");
+    emptyIn.type = "text";
+    emptyIn.className = "bind-empty";
+    emptyIn.placeholder = "emptyText (-)";
+    emptyIn.value = b.emptyText != null ? String(b.emptyText) : "";
+    emptyIn.style.width = "30%";
+    emptyIn.addEventListener("change", () => set("emptyText", emptyIn.value));
+    box.appendChild(emptyIn);
+    box.appendChild(affixInputs(b));
+    return box;
+  }
+
   /** HEM-1074: pick the row array first, then only that array's item fields (no cross-array mixing). */
-  function renderScopedBindingPicker(insp, el) {
+  function renderScopedBindingPicker(insp, el, working) {
     const guessRows = () => {
       if (el.bindRows) return el.bindRows;
       const first = (el.bindings || []).map((b) => String(b.path || "")).find((p) => p.indexOf("[]") > 0);
@@ -7080,16 +7269,37 @@
     rowsLab.textContent = "แถวข้อมูล (rows array)";
     const rowsIn = document.createElement("input");
     rowsIn.type = "text";
+    rowsIn.className = "hprp-scoped-rows";
     rowsIn.placeholder = "$.dialysisRecords";
     rowsIn.value = el._bindRowsScope || guessRows();
     attachBindPicker(rowsIn, { mode: "rows" });
+    // HEM-1074 Phase 3: target column — a new named column (from the field) or an existing column id.
+    const target = document.createElement("select");
+    target.className = "hprp-scoped-target";
+    target.title = "column";
+    const positional = isPositionalDialysisTable(el);
+    const t0 = document.createElement("option");
+    t0.value = "";
+    t0.textContent = "+ คอลัมน์ใหม่ (ชื่อ field)";
+    if (!positional) target.appendChild(t0);
+    tableColumnsFor(el, working).forEach((c) => {
+      if (!c || !c.id) return;
+      const o = document.createElement("option");
+      o.value = String(c.id);
+      o.textContent = String(c.id) + (c.title && c.title !== c.id ? " · " + c.title : "");
+      target.appendChild(o);
+    });
     const pick = document.createElement("select");
+    pick.className = "hprp-scoped-field";
+    let byPath = {};
     const fill = () => {
       pick.innerHTML = "<option value=\"\">Map field…</option>";
+      byPath = {};
       const rowsPath = rowsIn.value.trim();
       (contextOptions({ mode: "column", rowsPath }) || []).forEach((o) => {
         const opt = document.createElement("option");
         opt.value = normalizeBindPath(o.path);
+        byPath[opt.value] = o;
         opt.textContent = (o.badge ? "[" + o.badge + "] " : "") + (o.label ? o.label + " — " : "") + o.path;
         pick.appendChild(opt);
       });
@@ -7102,18 +7312,24 @@
     pick.addEventListener("change", () => {
       if (!pick.value) return;
       const path = pick.value;
-      el.bindings = el.bindings || [];
-      el.bindings.push({
-        path,
-        column: guessColumn(path),
-        context: path.includes("monthLabel") ? "group-label" : "entry",
-      });
+      if (canvasTools) canvasTools.pushHistory();
+      addColumnBinding(el, working, path, byPath[path], target.value || null);
       pick.value = "";
       renderAll();
     });
     fill();
     rowsLab.appendChild(rowsIn);
     insp.appendChild(rowsLab);
+    if (positional) {
+      target.disabled = true;
+      pick.disabled = true;
+      const note = document.createElement("p");
+      note.className = "muted hprp-positional-note";
+      note.textContent = "ตาราง Dialysis นี้ผูกข้อมูลตามตำแหน่ง (c0..cN) — เพิ่ม/ลบ/เปลี่ยนแหล่งคอลัมน์ไม่ได้ (แก้ชื่อหัว หน่วย ความกว้าง format หรือ prefix / suffix ได้). "
+        + "ถ้าต้องการคอลัมน์จาก dialysisRecords[] ให้เพิ่ม config-table ใหม่แล้วเลือก field ที่นี่";
+      insp.appendChild(note);
+    }
+    insp.appendChild(target);
     insp.appendChild(pick);
   }
 

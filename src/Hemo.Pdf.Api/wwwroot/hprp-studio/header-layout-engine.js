@@ -260,7 +260,33 @@
     });
   }
 
+  // HEM-1074 Phase 3: port of HprpBindFormat.Affix — prefix / suffix only around a non-empty value
+  // (a blank bind never shows a dangling " Kg" / " ml").
+  function applyAffix(value, prefix, suffix) {
+    if (value == null || String(value).trim() === "") return value;
+    if (!prefix && !suffix) return value;
+    return String(prefix || "") + String(value) + String(suffix || "");
+  }
+
+  // HEM-1074 Phase 3: port of ConfigurableFieldRowComposer.ResolveSegmentValue + emptyText for a text segment:
+  // bound value (format, then prefix / suffix) -> segment text (prefix / suffix only when unbound) -> emptyText
+  // (never wrapped). "" when everything is blank, so the caller prints its blank filler.
+  function resolveSegmentText(seg, data) {
+    if (!seg) return "";
+    const blankV = (v) => v == null || String(v).trim() === "";
+    const v = seg.bind && data ? applyBindFormat(readAt(data, seg.bind), seg.format) : null;
+    if (!blankV(v)) return String(applyAffix(String(v), seg.prefix, seg.suffix));
+    if (!blankV(seg.text)) {
+      const t = String(seg.text).trim();
+      return seg.bind ? t : String(applyAffix(t, seg.prefix, seg.suffix));
+    }
+    if (!blankV(seg.emptyText)) return String(seg.emptyText);
+    return "";
+  }
+
   global.HeaderLayoutEngine = {
+    applyAffix,
+    resolveSegmentText,
     buildLayout,
     bandFractions,
     readAt,

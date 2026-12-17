@@ -499,9 +499,30 @@ public static class HprpTableLayoutEngine
                 continue;
 
             var raw = HprpJsonPath.ReadAt(root, b.Path, groupIndex, slotIndex, groupIndex);
-            return string.IsNullOrWhiteSpace(b.Format) ? raw : HprpBindFormat.Apply(raw, b.Format);
+            var text = string.IsNullOrWhiteSpace(b.Format) ? raw : HprpBindFormat.Apply(raw, b.Format);
+            // HEM-1074 Phase 3: prefix / suffix only around a non-empty value; emptyText only for a row that exists
+            // (slots past the end of the bound array stay blank, like before).
+            if (!string.IsNullOrWhiteSpace(text))
+                return HprpBindFormat.Affix(text, b.Prefix, b.Suffix);
+            if (!string.IsNullOrEmpty(b.EmptyText) && RowExists(root, b.Path, groupIndex, slotIndex))
+                return b.EmptyText;
+            return text;
         }
 
         return null;
+    }
+
+    /// <summary>True when the array item a <c>rows[].field</c> path points at exists (no <c>[]</c>: always true).</summary>
+    internal static bool RowExists(JsonElement root, string? path, int groupIndex, int slotIndex)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            return false;
+        var p = path.Trim();
+        var cut = p.LastIndexOf("[]", StringComparison.Ordinal);
+        if (cut < 0)
+            return true;
+        var rowPath = p[..(cut + 2)];
+        var item = HprpJsonPath.Select(root, rowPath, new HprpJsonPathSlots(groupIndex, slotIndex, groupIndex));
+        return item is { } e && e.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Null);
     }
 }

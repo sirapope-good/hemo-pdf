@@ -161,6 +161,22 @@ public sealed class HprpFieldRowSegment
     public string? EmptyText { get; init; }
 
     /// <summary>
+    /// HEM-1074 Phase 3: text printed before the resolved value (e.g. "BP "). Applied only when the value is
+    /// non-empty — never to an empty value or to emptyText.
+    /// </summary>
+    [JsonPropertyName("prefix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Prefix { get; init; }
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed after the resolved value (e.g. " Kg", " ml"). Applied only when the value is
+    /// non-empty — a blank bind never prints a dangling unit, and emptyText ("-") never gets it.
+    /// </summary>
+    [JsonPropertyName("suffix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Suffix { get; init; }
+
+    /// <summary>
     /// HEM-1074 (G): spaces printed after the label in the label's own style (default 1). The Default form
     /// prints "Pre HD  " — two bold spaces — before the vitals text.
     /// </summary>

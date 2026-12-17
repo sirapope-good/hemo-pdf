@@ -42,7 +42,7 @@ public static class ConfigurableBoxTextComposer
             : framed.Height(Math.Max(3f, element.Box.HMm), Mm);
         // qe11 Phase 2: stacked "label\nvalue" items (ThaiUR fluid summary) use the C# cell padding (1 pt).
         var stackedItems = element.Items is { Count: > 0 } its
-            && its.Any(it => (ResolveItemValue(it.Bind, it.Text, data, it.Format) ?? "").IndexOf('\n') >= 0);
+            && its.Any(it => (ResolveItemValue(it.Bind, it.Text, data, it.Format, it.Prefix, it.Suffix) ?? "").IndexOf('\n') >= 0);
         // qe11: centred ThaiUR box-text (section header bars, logo text) has no horizontal padding in C#
         // (HeaderBar is AlignCenter in the bordered cell); asymmetric padding moved the text ~0.85 pt right.
         if (split <= 0)
@@ -181,17 +181,21 @@ public static class ConfigurableBoxTextComposer
         {
             var fromBind = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ReadBind(root, element.Bind), element.Format);
             if (!string.IsNullOrWhiteSpace(fromBind))
-                return fromBind!;
+                return Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(fromBind, element.Prefix, element.Suffix)!;
         }
 
-        return element.Text ?? "";
+        // HEM-1074 Phase 3: with a bind, text is the fallback for an empty value and takes no prefix / suffix;
+        // without a bind it is the value itself and does.
+        return string.IsNullOrWhiteSpace(element.Bind)
+            ? Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(element.Text ?? "", element.Prefix, element.Suffix) ?? ""
+            : element.Text ?? "";
     }
 
     public static string FormatItemPlain(HprpBoxTextItem item, JsonElement? data)
     {
         var sb = new StringBuilder();
-        AppendLabeledValue(sb, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format));
-        AppendLabeledValue(sb, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format));
+        AppendLabeledValue(sb, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format, item.Prefix, item.Suffix));
+        AppendLabeledValue(sb, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format, item.Prefix, item.Suffix));
         return sb.ToString().Trim();
     }
 
@@ -205,7 +209,7 @@ public static class ConfigurableBoxTextComposer
         RenderSite site,
         bool grow = false)
     {
-        var primary = ResolveItemValue(item.Bind, item.Text, data, item.Format);
+        var primary = ResolveItemValue(item.Bind, item.Text, data, item.Format, item.Prefix, item.Suffix);
         var stacked = !string.IsNullOrWhiteSpace(primary)
             && primary.IndexOf('\n') >= 0
             && string.IsNullOrWhiteSpace(item.Label)
@@ -260,12 +264,12 @@ public static class ConfigurableBoxTextComposer
         TextStyle labelStyle,
         TextStyle valueStyle)
     {
-        WriteLabeledValue(t, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format), labelStyle, valueStyle);
-        WriteLabeledValue(t, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format), labelStyle, valueStyle);
+        WriteLabeledValue(t, item.Label, ResolveItemValue(item.Bind, item.Text, data, item.Format, item.Prefix, item.Suffix), labelStyle, valueStyle);
+        WriteLabeledValue(t, item.Label2, ResolveItemValue(item.Bind2, item.Text2, data, item.Format, item.Prefix, item.Suffix), labelStyle, valueStyle);
         if (string.IsNullOrWhiteSpace(item.Label)
             && string.IsNullOrWhiteSpace(item.Label2)
-            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind, item.Text, data, item.Format))
-            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind2, item.Text2, data, item.Format)))
+            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind, item.Text, data, item.Format, item.Prefix, item.Suffix))
+            && string.IsNullOrWhiteSpace(ResolveItemValue(item.Bind2, item.Text2, data, item.Format, item.Prefix, item.Suffix)))
         {
             t.Span("\u00A0");
         }
@@ -301,16 +305,25 @@ public static class ConfigurableBoxTextComposer
         }
     }
 
-    private static string? ResolveItemValue(string? bind, string? text, JsonElement? data, string? format)
+    private static string? ResolveItemValue(
+        string? bind,
+        string? text,
+        JsonElement? data,
+        string? format,
+        string? prefix = null,
+        string? suffix = null)
     {
         if (!string.IsNullOrWhiteSpace(bind) && data is JsonElement root && root.ValueKind == JsonValueKind.Object)
         {
             var fromBind = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ReadBind(root, bind), format);
             if (!string.IsNullOrWhiteSpace(fromBind))
-                return fromBind;
+                return Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(fromBind, prefix, suffix);
         }
 
-        return string.IsNullOrWhiteSpace(text) ? null : text;
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+        // HEM-1074 Phase 3: fallback text of a bound item takes no prefix / suffix (same rule as box-text).
+        return string.IsNullOrWhiteSpace(bind) ? Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(text, prefix, suffix) : text;
     }
 
     private static string? ReadBind(JsonElement root, string? bind)

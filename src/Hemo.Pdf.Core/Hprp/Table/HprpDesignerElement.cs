@@ -35,7 +35,31 @@ public sealed class HprpTableBinding
     /// <summary>qe11 Phase 2: optional display format for the cell, e.g. <c>time:HH:mm</c> — see <see cref="HprpBindFormat"/>.</summary>
     [JsonPropertyName("format")]
     public string? Format { get; init; }
-}
+
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed before the resolved value (e.g. "BP "). Applied only when the value is
+    /// non-empty — never to an empty value or to emptyText.
+    /// </summary>
+    [JsonPropertyName("prefix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Prefix { get; init; }
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed after the resolved value (e.g. " Kg", " ml"). Applied only when the value is
+    /// non-empty — a blank bind never prints a dangling unit, and emptyText ("-") never gets it.
+    /// </summary>
+    [JsonPropertyName("suffix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Suffix { get; init; }
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed when the bound value of an existing row is empty (e.g. "-"). Rows past the
+    /// end of the bound array stay blank.
+    /// </summary>
+    [JsonPropertyName("emptyText")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? EmptyText { get; init; }}
 
 /// <summary>
 /// One horizontal segment inside a multi-value <c>box-text</c>
@@ -69,6 +93,22 @@ public sealed class HprpBoxTextItem
     [JsonPropertyName("format")]
     public string? Format { get; init; }
 
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed before the resolved value (e.g. "BP "). Applied only when the value is
+    /// non-empty — never to an empty value or to emptyText.
+    /// </summary>
+    [JsonPropertyName("prefix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Prefix { get; init; }
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed after the resolved value (e.g. " Kg", " ml"). Applied only when the value is
+    /// non-empty — a blank bind never prints a dangling unit, and emptyText ("-") never gets it.
+    /// </summary>
+    [JsonPropertyName("suffix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Suffix { get; init; }
     /// <summary><c>left</c> / <c>center</c> / <c>right</c> within this segment.</summary>
     [JsonPropertyName("align")]
     public string? Align { get; init; }
@@ -152,6 +192,22 @@ public sealed class HprpDesignerElement
     [JsonPropertyName("format")]
     public string? Format { get; init; }
 
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed before the resolved value (e.g. "BP "). Applied only when the value is
+    /// non-empty — never to an empty value or to emptyText.
+    /// </summary>
+    [JsonPropertyName("prefix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Prefix { get; init; }
+
+    /// <summary>
+    /// HEM-1074 Phase 3: text printed after the resolved value (e.g. " Kg", " ml"). Applied only when the value is
+    /// non-empty — a blank bind never prints a dangling unit, and emptyText ("-") never gets it.
+    /// </summary>
+    [JsonPropertyName("suffix")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Suffix { get; init; }
     /// <summary>
     /// Multi-value horizontal segments for <c>box-text</c>.
     /// When non-empty, takes precedence over single <see cref="Text"/> / <see cref="Bind"/>.
@@ -279,6 +335,8 @@ public sealed class HprpDesignerElement
         Text = Text,
         Bind = Bind,
         Format = Format,
+        Prefix = Prefix,
+        Suffix = Suffix,
         Items = Items,
         Segments = Segments,
         Align = Align,

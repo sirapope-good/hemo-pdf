@@ -30,6 +30,17 @@ public static class HprpBindFormat
         "yyyy-MM-dd", "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF",
     ];
 
+    /// <summary>
+    /// HEM-1074 Phase 3: declarative <c>prefix</c> / <c>suffix</c> around a resolved (already formatted) value.
+    /// A blank value is returned unchanged, so an empty bind never prints a dangling " Kg" / " ml".
+    /// </summary>
+    public static string? Affix(string? value, string? prefix, string? suffix)
+    {
+        if (string.IsNullOrWhiteSpace(value) || (string.IsNullOrEmpty(prefix) && string.IsNullOrEmpty(suffix)))
+            return value;
+        return (prefix ?? "") + value + (suffix ?? "");
+    }
+
     public static string? Apply(string? value, string? format)
     {
         if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(format))

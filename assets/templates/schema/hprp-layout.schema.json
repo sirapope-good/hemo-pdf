@@ -222,6 +222,14 @@
           "type": "string",
           "description": "Optional display format for bind / items / segments, e.g. date:be or date:ce:d MMMM yyyy (HprpBindFormat)."
         },
+        "prefix": {
+          "type": "string",
+          "description": "HEM-1074 Phase 3: text before a non-empty bound value (never on an empty value / emptyText)."
+        },
+        "suffix": {
+          "type": "string",
+          "description": "HEM-1074 Phase 3: text after a non-empty bound value, e.g. \" Kg\" (never on an empty value / emptyText)."
+        },
         "items": { "type": "array" },
         "segments": { "type": "array" },
         "band": { "type": "string" },

@@ -344,9 +344,7 @@ public static class ConfigurableFieldRowComposer
             if (labelBase is not null)
                 labelStyle = bold ? labelBase.Bold() : labelBase.NormalWeight();
         }
-        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
-        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
-            value = segment.Text!.Trim();
+        var value = ResolveSegmentValue(segment, data);
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrEmpty(segment.EmptyText))
             value = segment.EmptyText;
         if (string.IsNullOrWhiteSpace(value))
@@ -381,9 +379,7 @@ public static class ConfigurableFieldRowComposer
                 valueStyle = bold ? valueBase.Bold() : valueBase.NormalWeight();
         }
 
-        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
-        if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrWhiteSpace(segment.Text))
-            value = segment.Text!.Trim();
+        var value = ResolveSegmentValue(segment, data);
         // qe11: segment.emptyText — placeholder for an empty bound value (ThaiUR prints "-").
         if (string.IsNullOrWhiteSpace(value) && !string.IsNullOrEmpty(segment.EmptyText))
             value = segment.EmptyText;
@@ -423,6 +419,27 @@ public static class ConfigurableFieldRowComposer
             else
                 t.Span("\u00A0").Style(labelStyle);
         });
+    }
+
+    /// <summary>
+    /// Bound value (after <c>format</c>) or the segment text when the bind is empty. HEM-1074 Phase 3:
+    /// <c>prefix</c> / <c>suffix</c> wrap a non-empty bound value (and the text of an unbound segment) — never an
+    /// empty value, the fallback text of a bound segment, or <c>emptyText</c> (applied by the caller).
+    /// </summary>
+    public static string? ResolveSegmentValue(HprpFieldRowSegment segment, JsonElement? data)
+    {
+        var value = Hemo.Pdf.Core.Hprp.HprpBindFormat.Apply(ResolveBound(segment.Bind, data), segment.Format);
+        if (!string.IsNullOrWhiteSpace(value))
+            return Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(value, segment.Prefix, segment.Suffix);
+        if (!string.IsNullOrWhiteSpace(segment.Text))
+        {
+            var text = segment.Text!.Trim();
+            return string.IsNullOrWhiteSpace(segment.Bind)
+                ? Hemo.Pdf.Core.Hprp.HprpBindFormat.Affix(text, segment.Prefix, segment.Suffix)
+                : text;
+        }
+
+        return value;
     }
 
     private static string? ResolveBound(string? bind, JsonElement? data)

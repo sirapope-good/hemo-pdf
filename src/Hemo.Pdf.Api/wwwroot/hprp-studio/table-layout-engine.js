@@ -173,12 +173,33 @@
     return Math.max(perBlock / Math.max(1, slotsPerGroup), 4);
   }
 
+  // HEM-1074 Phase 3: binding.format uses the HprpBindFormat port in header-layout-engine.js (same rules as C#).
+  function applyCellFormat(value, format) {
+    const H = global.HeaderLayoutEngine;
+    return format && H && H.applyBindFormat ? H.applyBindFormat(value, format) : value;
+  }
+
+  // HEM-1074 Phase 3: port of HprpTableLayoutEngine.RowExists — the array item of a rows[].field path exists.
+  function rowExists(data, path, g, s) {
+    const p = String(path || "").trim();
+    if (!p) return false;
+    const cut = p.lastIndexOf("[]");
+    if (cut < 0) return true;
+    return readRaw(data, p.slice(0, cut + 2), g, s) != null;
+  }
+
   function resolveBinding(bindings, data, g, s, column, context) {
     if (!data || !bindings) return null;
     for (let i = 0; i < bindings.length; i++) {
       const b = bindings[i];
       if (b.column !== column || b.context !== context) continue;
-      return readAt(data, b.path, g, s);
+      // HEM-1074 Phase 3: same order as C# ResolveBinding — format, prefix / suffix around a non-empty value,
+      // emptyText only for a row that exists (slots past the bound array stay blank).
+      const v = applyCellFormat(readAt(data, b.path, g, s), b.format);
+      if (v != null && String(v).trim() !== "")
+        return (b.prefix || b.suffix) ? String(b.prefix || "") + String(v) + String(b.suffix || "") : v;
+      if (b.emptyText != null && String(b.emptyText) !== "" && rowExists(data, b.path, g, s)) return String(b.emptyText);
+      return v;
     }
     return null;
   }
@@ -340,6 +361,8 @@
   }
 
   global.TableLayoutEngine = {
+    resolveBinding,
+    rowExists,
     countArray,
     freedomWindows,
     mergeColumns,
