@@ -22,6 +22,7 @@ public static class HprpTablePresetResolver
             Columns = columns,
             StaticRows = basePreset.StaticRows,
             Chrome = chrome,
+            BindRows = element?.BindRows,
         };
     }
 
@@ -57,6 +58,7 @@ public static class HprpTablePresetResolver
                     CellKind = string.IsNullOrWhiteSpace(o.CellKind) ? existing.CellKind : o.CellKind,
                     Unit = string.IsNullOrWhiteSpace(o.Unit) ? existing.Unit : o.Unit,
                     HeaderGroup = string.IsNullOrWhiteSpace(o.HeaderGroup) ? existing.HeaderGroup : o.HeaderGroup,
+                    Bind = string.IsNullOrWhiteSpace(o.Bind) ? existing.Bind : o.Bind,
                 };
             }
             else
@@ -90,4 +92,5 @@ public sealed class ResolvedTablePreset
     public required IReadOnlyList<HprpTableColumnDef> Columns { get; init; }
     public IReadOnlyList<IReadOnlyList<string>>? StaticRows { get; init; }
     public HprpChrome? Chrome { get; init; }
+    public string? BindRows { get; init; }
 }

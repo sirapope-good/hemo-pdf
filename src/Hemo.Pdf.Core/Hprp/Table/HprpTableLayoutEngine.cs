@@ -441,6 +441,12 @@ public static class HprpTableLayoutEngine
         foreach (var col in preset.Columns)
         {
             var text = ResolveBinding(bindings, preset, root, hasData, rowIndex, 0, col.Id, HprpTableBindingContexts.FreedomRow);
+            if (text is null && hasData && !string.IsNullOrWhiteSpace(col.Bind)
+                && !HasBinding(bindings, col.Id, HprpTableBindingContexts.FreedomRow))
+            {
+                var bindPath = ResolveColumnBindPath(preset.BindRows, col.Bind!);
+                text = HprpJsonPath.ReadAt(root, bindPath, rowIndex, 0, rowIndex);
+            }
             cells.Add(new HprpTableCellModel
             {
                 Text = string.IsNullOrWhiteSpace(text) ? " " : text!,
@@ -510,6 +516,25 @@ public static class HprpTableLayoutEngine
         }
 
         return null;
+    }
+
+    private static bool HasBinding(IReadOnlyList<HprpTableBinding> bindings, string columnId, string context)
+    {
+        foreach (var b in bindings)
+        {
+            if (string.Equals(b.Column, columnId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(b.Context, context, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static string ResolveColumnBindPath(string? bindRows, string columnBind)
+    {
+        var b = columnBind.Trim();
+        if (b.Contains("[]", StringComparison.Ordinal) || b.Contains('.', StringComparison.Ordinal) || string.IsNullOrWhiteSpace(bindRows))
+            return b;
+        return bindRows.Trim() + "[]." + b;
     }
 
     /// <summary>True when the array item a <c>rows[].field</c> path points at exists (no <c>[]</c>: always true).</summary>

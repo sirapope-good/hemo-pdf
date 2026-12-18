@@ -111,7 +111,7 @@ public class HprpReportAssignmentApiTests : IClassFixture<TemplateDbPdfApiWebApp
             new StringContent(package.ToJsonString(), Encoding.UTF8, "application/json"));
         Assert.True(draft.IsSuccessStatusCode, await draft.Content.ReadAsStringAsync());
         var body = (await draft.Content.ReadFromJsonAsync<JsonObject>())!;
-        Assert.Contains(body["issues"]!.AsArray(), i => i!["code"]!.GetValue<string>() == "dialysis-column-count");
+        Assert.Contains(body["issues"]!.AsArray(), i => i!["code"]!.GetValue<string>() == "binding-missing-column");
 
         var publish = await client.PostAsync($"/api/hprp/packages/{Id}/publish?variant=thaiur-designer&scope=tenant&tenant={tenant}", null);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, publish.StatusCode);

@@ -95,10 +95,27 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
                 : _defaultForm.ComposeDesignerPage(viewModel, context, package, CanvasVm);
         }
 
-        // HEM-1074 Rama variant: rama-designer — the Rama planner sections placed by the designer
-        // layout (hemosheet-rama.* widgets); the C# rama variant keeps the block planner below.
+        // HEM-1074 Rama variant: native element-based rama-designer runs through HemosheetDesignerEngine;
+        // legacy saved drafts that still contain dense hemosheet-rama.* widgets keep ComposeRamaDesigner fallback.
         if (kind == ClinicalLayoutKind.UniquePlanner && RamaHemosheetDesigner.IsRamaDesignerPackage(package))
-            return ComposeRamaDesigner(viewModel, context, package!);
+        {
+            if (RamaHemosheetDesigner.HasDenseRamaWidgets(package))
+                return ComposeRamaDesigner(viewModel, context, package!);
+
+            DesignerCanvasViewModel RamaCanvasVm() =>
+                DesignerCanvasViewModel.FromPackage(
+                    package!,
+                    context.Data is System.Text.Json.JsonElement je
+                        ? Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Enrich(je, viewModel)
+                        : null,
+                    package!.GetLabels(package.Manifest.Language),
+                    _presets?.LoadAll(),
+                    _headerPresets?.LoadAll(),
+                    boundModel: viewModel);
+
+            return HemosheetDesignerEngine.Compose(
+                RamaHemosheetDesigner.DesignerSpec, viewModel, context, package!, RamaCanvasVm);
+        }
 
         // ThaiUr → purple dense form; Default → CICM dense form; Rama → block planner.
         if (kind is ClinicalLayoutKind.ThaiUrForm or ClinicalLayoutKind.DefaultForm)

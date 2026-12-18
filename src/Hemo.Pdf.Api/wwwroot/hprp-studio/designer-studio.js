@@ -78,6 +78,29 @@
       group.box.hMm = MIN_BLOCK_H;
       return group;
     }
+    const isRow = String(group.direction || "column").toLowerCase() === "row";
+    if (isRow) {
+      const gap = (gaps && typeof gaps.beside === "number") ? gaps.beside : 0;
+      const totalGap = gap * Math.max(0, kids.length - 1);
+      const availW = Math.max(4, widthMm - totalGap);
+      const sumW = kids.reduce((s, c) => s + Math.max(4, Number(c.box && c.box.wMm) || (availW / kids.length)), 0);
+      let x = 0;
+      let maxH = MIN_BLOCK_H;
+      kids.forEach((child, idx) => {
+        child.box = child.box || { xMm: 0, yMm: 0, wMm: availW / kids.length, hMm: minHeightForElement(child) };
+        const rawW = Math.max(4, Number(child.box.wMm) || (availW / kids.length));
+        const cw = idx === kids.length - 1 ? Math.max(4, widthMm - x) : Math.max(4, (rawW / sumW) * availW);
+        measurePacked(child, cw, gaps, scale);
+        child.box.xMm = x;
+        child.box.yMm = 0;
+        if (child.box.hMm > maxH) maxH = child.box.hMm;
+        x += cw + gap;
+      });
+      group.box = group.box || {};
+      group.box.wMm = widthMm;
+      group.box.hMm = maxH;
+      return group;
+    }
     let y = 0;
     kids.forEach((child, idx) => {
       child.box = child.box || { xMm: 0, yMm: 0, wMm: widthMm, hMm: minHeightForElement(child) };
@@ -121,7 +144,7 @@
           outsideMargin: !!outsideMargin,
           groupId: e.id,
         });
-        if (idx < kids.length - 1) {
+        if (idx < kids.length - 1 && String(e.direction || "column").toLowerCase() !== "row") {
           const topChild = kids[idx];
           const splitY = gy + (Number(topChild.box.yMm) || 0) + (Number(topChild.box.hMm) || 0);
           items.push({
@@ -3616,6 +3639,23 @@
     bindLab.appendChild(bindIn);
     insp.appendChild(bindLab);
 
+    const fbLab = document.createElement("label");
+    fbLab.textContent = "fallbackBind (ถ้า bind ว่าง / รูปไม่มี)";
+    const fbIn = document.createElement("input");
+    fbIn.type = "text";
+    fbIn.value = el.fallbackBind || "";
+    fbIn.placeholder = "เช่น unit.fullName";
+    attachBindPicker(fbIn);
+    fbIn.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      const v = fbIn.value.trim();
+      if (v) el.fallbackBind = v;
+      else delete el.fallbackBind;
+      renderAll();
+    });
+    fbLab.appendChild(fbIn);
+    insp.appendChild(fbLab);
+
     const fsLab = document.createElement("label");
     fsLab.textContent = "fontSize";
     const fsIn = document.createElement("input");
@@ -5303,6 +5343,25 @@
         else delete t.chrome.vAlign;
       })));
 
+    if (!multi && !isDenseHemosheetSection(el)) {
+      const omitLab = document.createElement("label");
+      omitLab.textContent = "ซ่อนเมื่อข้อมูลว่าง (omitWhenEmpty)";
+      const omitIn = document.createElement("input");
+      omitIn.type = "text";
+      omitIn.placeholder = "ว่าง = แสดงตลอด (เช่น thaiur.dialysis.showHd)";
+      omitIn.value = el.omitWhenEmpty || "";
+      attachBindPicker(omitIn);
+      omitIn.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        const v = omitIn.value.trim();
+        if (v) el.omitWhenEmpty = v;
+        else delete el.omitWhenEmpty;
+        renderAll();
+      });
+      omitLab.appendChild(omitIn);
+      layout.appendChild(omitLab);
+    }
+
     if (!multi && el.type === "group") {
       const gHint = document.createElement("p");
       gHint.className = "muted";
@@ -5311,6 +5370,25 @@
         ((el.children && el.children.length) || 0) +
         " ชิ้น · เปิดเส้นขอบตรงนี้เพื่อตีกรอบนอกสุดแม้ลูกเป็น border:none";
       layout.appendChild(gHint);
+
+      const dirLab = document.createElement("label");
+      dirLab.textContent = "ทิศทางลูกใน Group (direction)";
+      const dirSel = document.createElement("select");
+      [["column", "แนวตั้ง (column)"], ["row", "แนวนอน (row)"]].forEach(([val, txt]) => {
+        const o = document.createElement("option");
+        o.value = val;
+        o.textContent = txt;
+        if (String(el.direction || "column").toLowerCase() === val) o.selected = true;
+        dirSel.appendChild(o);
+      });
+      dirSel.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        el.direction = dirSel.value;
+        reflowElements();
+        renderAll();
+      });
+      dirLab.appendChild(dirSel);
+      layout.appendChild(dirLab);
 
       const splitLab = document.createElement("label");
       splitLab.textContent = "splitAtMm (คอลัมน์วันที่)";
@@ -5438,6 +5516,88 @@
           t.box = t.box || {};
           t.box.hMm = Math.max(minHeightForElement(t), v);
         })));
+    }
+
+    // ── Advanced layout (collapsible, default closed) ──────
+    if (!multi && !isDenseHemosheetSection(el)) {
+      const adv = kit ? kit.section(insp, "advanced", "ขั้นสูง · Advanced layout", false) : insp;
+      const setChrome = (key, val) => {
+        if (canvasTools) canvasTools.pushHistory();
+        el.chrome = el.chrome || {};
+        if (val === undefined || val === null || val === "" || val === false) delete el.chrome[key];
+        else el.chrome[key] = val;
+        reflowElements();
+        renderAll();
+      };
+      const addAdvSelect = (label, key, options) => {
+        const lab = document.createElement("label");
+        lab.textContent = label;
+        const sel = document.createElement("select");
+        options.forEach(([v, txt]) => {
+          const o = document.createElement("option");
+          o.value = v;
+          o.textContent = txt;
+          if (String((el.chrome && el.chrome[key]) || "") === v) o.selected = true;
+          sel.appendChild(o);
+        });
+        sel.addEventListener("change", () => setChrome(key, sel.value || undefined));
+        lab.appendChild(sel);
+        adv.appendChild(lab);
+      };
+      const addAdvNum = (label, key, step, min, max, isInt) => {
+        const lab = document.createElement("label");
+        lab.textContent = label;
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.step = step || "0.5";
+        if (min != null) inp.min = String(min);
+        if (max != null) inp.max = String(max);
+        inp.placeholder = "auto";
+        const cur = el.chrome && el.chrome[key];
+        inp.value = cur != null ? String(cur) : "";
+        inp.addEventListener("change", () => {
+          const raw = inp.value.trim();
+          if (!raw) { setChrome(key, undefined); return; }
+          const n = isInt ? parseInt(raw, 10) : Number(raw);
+          setChrome(key, Number.isFinite(n) ? n : undefined);
+        });
+        lab.appendChild(inp);
+        adv.appendChild(lab);
+      };
+      const addAdvBool = (label, key) => {
+        const lab = document.createElement("label");
+        lab.className = "chk-row";
+        const ck = document.createElement("input");
+        ck.type = "checkbox";
+        ck.checked = !!(el.chrome && el.chrome[key]);
+        ck.addEventListener("change", () => setChrome(key, ck.checked ? true : undefined));
+        lab.appendChild(ck);
+        lab.appendChild(document.createTextNode(" " + label));
+        adv.appendChild(lab);
+      };
+
+      addAdvSelect("สไตล์ฟอร์ม (chrome.style)", "style", [["", "default"], ["thaiur", "thaiur (dense 0.4pt)"]]);
+      addAdvNum("ระยะบน (padTopPt, pt)", "padTopPt", "0.5", 0, 72, false);
+      addAdvBool("ขยายตามเนื้อหา (grow)", "grow");
+      addAdvBool("ตัวดันช่องว่าง (spacer)", "spacer");
+      addAdvSelect("บาลานซ์คอลัมน์ (balance)", "balance", [["", "none"], ["column", "column"]]);
+      addAdvNum("เผื่อระยะงบหน้า (budgetSlackMm, mm)", "budgetSlackMm", "0.5", 0, 80, false);
+
+      const wrLab = document.createElement("label");
+      wrLab.textContent = "เผื่อบรรทัดห่อข้อความ (wrapReserveBind)";
+      const wrIn = document.createElement("input");
+      wrIn.type = "text";
+      wrIn.placeholder = "bind path (optional)";
+      wrIn.value = (el.chrome && el.chrome.wrapReserveBind) || "";
+      attachBindPicker(wrIn);
+      wrIn.addEventListener("change", () => setChrome("wrapReserveBind", wrIn.value.trim() || undefined));
+      wrLab.appendChild(wrIn);
+      adv.appendChild(wrLab);
+
+      if (el.type === "config-table" || el.type === "data-grid") {
+        addAdvBool("ตัดข้อความเกินด้วย … โดยตั้งใจ (ellipsisByDesign)", "ellipsisByDesign");
+        addAdvNum("จำนวนบรรทัดสูงสุดในเซลล์ (cellMaxLines)", "cellMaxLines", "1", 1, 20, true);
+      }
     }
 
     // qe11: honest inspector — dense clinical-03 C# sections are drawn by the C# form, which ignores
@@ -5952,7 +6112,7 @@
           ["optionGapPt", "optionGapPt", "number"],
           ["optionTrailGapPt", "optionTrailGapPt", "number"]);
       } else {
-        segProps.push(["emptyText", "emptyText", "text"], ["labelAuto", "labelAuto", "bool"]);
+        segProps.push(["emptyText", "emptyText", "text"], ["labelAuto", "labelAuto", "bool"], ["labelSpaces", "labelSpaces", "number"]);
       }
       box.appendChild(qe11PropBox("Segment layout (qe11)", seg, segProps, () => renderAll()));
 
@@ -6571,6 +6731,28 @@
     });
     fsLab.appendChild(fsIn);
     insp.appendChild(fsLab);
+
+    [["ความสูงหัวตาราง (headerHeightMm)", "headerHeightMm"], ["ความสูงแถว (rowHeightMm)", "rowHeightMm"]].forEach(([lbl, key]) => {
+      const lab = document.createElement("label");
+      lab.textContent = lbl;
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.step = "0.5";
+      inp.min = "1";
+      inp.max = "80";
+      inp.placeholder = "auto";
+      inp.value = (el.chrome && el.chrome[key] != null) ? String(el.chrome[key]) : "";
+      inp.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        el.chrome = el.chrome || {};
+        const v = Number(inp.value);
+        if (inp.value.trim() && Number.isFinite(v) && v > 0) el.chrome[key] = v;
+        else delete el.chrome[key];
+        renderAll();
+      });
+      lab.appendChild(inp);
+      insp.appendChild(lab);
+    });
   }
 
   function renderTableInspector(insp, el) {
@@ -6710,6 +6892,61 @@
     slotsLabel.appendChild(slotsInput);
     insp.appendChild(slotsLabel);
 
+    [["ความสูงหัวตาราง (headerHeightMm)", "headerHeightMm"], ["ความสูงแถว (rowHeightMm)", "rowHeightMm"]].forEach(([lbl, key]) => {
+      const lab = document.createElement("label");
+      lab.textContent = lbl;
+      const inp = document.createElement("input");
+      inp.type = "number";
+      inp.step = "0.5";
+      inp.min = "1";
+      inp.max = "80";
+      inp.placeholder = "auto";
+      const cur = (el.chrome && el.chrome[key] != null) ? el.chrome[key] : (working.chrome && working.chrome[key]);
+      inp.value = cur != null ? String(cur) : "";
+      inp.addEventListener("change", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        el.chrome = el.chrome || {};
+        const v = Number(inp.value);
+        if (inp.value.trim() && Number.isFinite(v) && v > 0) {
+          el.chrome[key] = v;
+          if (working.chrome) working.chrome[key] = v;
+        } else {
+          delete el.chrome[key];
+          if (working.chrome) delete working.chrome[key];
+        }
+        commitWorking(el, working);
+        renderAll();
+      });
+      lab.appendChild(inp);
+      insp.appendChild(lab);
+    });
+
+    const hsLab = document.createElement("label");
+    hsLab.textContent = "สไตล์หัวตาราง (headerStyle)";
+    const hsSel = document.createElement("select");
+    [["", "default"], ["dialysis-units", "dialysis-units (ชื่อ + หน่วย)"]].forEach(([v, txt]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = txt;
+      const cur = String((el.chrome && el.chrome.headerStyle) || (working.chrome && working.chrome.headerStyle) || "");
+      if (cur === v) o.selected = true;
+      hsSel.appendChild(o);
+    });
+    hsSel.addEventListener("change", () => {
+      if (canvasTools) canvasTools.pushHistory();
+      el.chrome = el.chrome || {};
+      if (hsSel.value) el.chrome.headerStyle = hsSel.value;
+      else delete el.chrome.headerStyle;
+      if (working.chrome) {
+        if (hsSel.value) working.chrome.headerStyle = hsSel.value;
+        else delete working.chrome.headerStyle;
+      }
+      commitWorking(el, working);
+      renderAll();
+    });
+    hsLab.appendChild(hsSel);
+    insp.appendChild(hsLab);
+
     const colHead = document.createElement("p");
     colHead.innerHTML = "<strong>Columns</strong> <span class=\"muted\">ลากเส้นคอลัมน์บน canvas ได้</span>";
     insp.appendChild(colHead);
@@ -6763,17 +7000,71 @@
         commitWorking(el, working);
         renderAll();
       });
+      const syncColWidths = (op, a, b) => {
+        const list = el.chrome && Array.isArray(el.chrome.columnWidthsMm) ? el.chrome.columnWidthsMm : null;
+        if (!list) return;
+        if (op === "swap" && a >= 0 && b >= 0 && a < list.length && b < list.length) {
+          const tmp = list[a]; list[a] = list[b]; list[b] = tmp;
+        } else if (op === "del" && a >= 0 && a < list.length) {
+          list.splice(a, 1);
+        }
+      };
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.textContent = "↑";
+      upBtn.title = "เลื่อนคอลัมน์ขึ้น";
+      upBtn.disabled = idx === 0;
+      upBtn.addEventListener("click", () => {
+        if (idx <= 0) return;
+        if (canvasTools) canvasTools.pushHistory();
+        const oldLen = working.columns.length;
+        const tmp = working.columns[idx - 1];
+        working.columns[idx - 1] = working.columns[idx];
+        working.columns[idx] = tmp;
+        if (el.chrome && Array.isArray(el.chrome.columnWidthsMm) && el.chrome.columnWidthsMm.length === oldLen)
+          syncColWidths("swap", idx - 1, idx);
+        commitWorking(el, working);
+        renderAll();
+      });
+      const downBtn = document.createElement("button");
+      downBtn.type = "button";
+      downBtn.textContent = "↓";
+      downBtn.title = "เลื่อนคอลัมน์ลง";
+      downBtn.disabled = idx >= working.columns.length - 1;
+      downBtn.addEventListener("click", () => {
+        if (idx >= working.columns.length - 1) return;
+        if (canvasTools) canvasTools.pushHistory();
+        const oldLen = working.columns.length;
+        const tmp = working.columns[idx + 1];
+        working.columns[idx + 1] = working.columns[idx];
+        working.columns[idx] = tmp;
+        if (el.chrome && Array.isArray(el.chrome.columnWidthsMm) && el.chrome.columnWidthsMm.length === oldLen)
+          syncColWidths("swap", idx, idx + 1);
+        commitWorking(el, working);
+        renderAll();
+      });
       const del = document.createElement("button");
       del.type = "button";
       del.textContent = "−";
+      del.title = "ลบคอลัมน์";
       del.addEventListener("click", () => {
+        if (canvasTools) canvasTools.pushHistory();
+        const oldLen = working.columns.length;
+        const removedId = col.id;
         working.columns.splice(idx, 1);
+        if (el.chrome && Array.isArray(el.chrome.columnWidthsMm) && el.chrome.columnWidthsMm.length === oldLen)
+          syncColWidths("del", idx);
+        if (Array.isArray(el.bindings) && removedId) {
+          el.bindings = el.bindings.filter((b) => String(b.column || "").toLowerCase() !== String(removedId).toLowerCase());
+        }
         commitWorking(el, working);
         renderAll();
       });
       row.appendChild(name);
       row.appendChild(idInp);
       row.appendChild(kindSel);
+      row.appendChild(upBtn);
+      row.appendChild(downBtn);
       row.appendChild(del);
       insp.appendChild(row);
     });
@@ -6782,9 +7073,16 @@
     addCol.type = "button";
     addCol.textContent = "+ Column";
     addCol.addEventListener("click", () => {
+      if (canvasTools) canvasTools.pushHistory();
       const id = "col_" + Math.random().toString(36).slice(2, 6);
       working.columns = working.columns || [];
+      const oldLen = working.columns.length;
       working.columns.push({ id, labelKey: id, title: id, weight: 1, center: false, isLab: false, cellKind: "text" });
+      if (el.chrome && Array.isArray(el.chrome.columnWidthsMm) && el.chrome.columnWidthsMm.length === oldLen) {
+        const last = el.chrome.columnWidthsMm[el.chrome.columnWidthsMm.length - 1];
+        if (String(last || "").trim() === "*") el.chrome.columnWidthsMm.splice(el.chrome.columnWidthsMm.length - 1, 0, "14");
+        else el.chrome.columnWidthsMm.push("14");
+      }
       commitWorking(el, working);
       renderAll();
     });
@@ -7093,7 +7391,13 @@
           column = w.id;
           if (!w.title || w.title === w.id) w.title = title;
         } else {
+          const oldLen = working.columns.length;
           working.columns.push({ id: column, title, weight: 1, center: false, isLab: false, cellKind: "text" });
+          if (el.chrome && Array.isArray(el.chrome.columnWidthsMm) && el.chrome.columnWidthsMm.length === oldLen) {
+            const last = el.chrome.columnWidthsMm[el.chrome.columnWidthsMm.length - 1];
+            if (String(last || "").trim() === "*") el.chrome.columnWidthsMm.splice(el.chrome.columnWidthsMm.length - 1, 0, "14");
+            else el.chrome.columnWidthsMm.push("14");
+          }
         }
         commitWorking(el, working);
       } else if (hit) {
@@ -7266,7 +7570,7 @@
     const t0 = document.createElement("option");
     t0.value = "";
     t0.textContent = "+ คอลัมน์ใหม่ (ชื่อ field)";
-    if (!positional) target.appendChild(t0);
+    target.appendChild(t0);
     tableColumnsFor(el, working).forEach((c) => {
       if (!c || !c.id) return;
       const o = document.createElement("option");
@@ -7306,12 +7610,9 @@
     rowsLab.appendChild(rowsIn);
     insp.appendChild(rowsLab);
     if (positional) {
-      target.disabled = true;
-      pick.disabled = true;
       const note = document.createElement("p");
-      note.className = "muted hprp-positional-note";
-      note.textContent = "ตาราง Dialysis นี้ผูกข้อมูลตามตำแหน่ง (c0..cN) — เพิ่ม/ลบ/เปลี่ยนแหล่งคอลัมน์ไม่ได้ (แก้ชื่อหัว หน่วย ความกว้าง format หรือ prefix / suffix ได้). "
-        + "ถ้าต้องการคอลัมน์จาก dialysisRecords[] ให้เพิ่ม config-table ใหม่แล้วเลือก field ที่นี่";
+      note.className = "muted hprp-dialysis-hint";
+      note.textContent = "ตาราง Dialysis: เพิ่ม / ลบ / สลับลำดับคอลัมน์ (↑/↓) และเลือก field ที่จะผูกได้อิสระ (เช่น time, bp, map, pulse, bfr, ap, vp, subTotal, subRate, tmp, cond, ufr, totalUf, note หรือ c0..cN เดิม)";
       insp.appendChild(note);
     }
     insp.appendChild(target);
@@ -8082,6 +8383,42 @@
     })();
   }
 
+  function addGroup() {
+    ensureElements();
+    promoteToDesignerIfNeeded();
+    if (hemosheetLocked()) return;
+    if (canvasTools) canvasTools.pushHistory();
+    const id = "group_" + Math.random().toString(36).slice(2, 7);
+    const childId = "box_" + Math.random().toString(36).slice(2, 7);
+    const el = {
+      id,
+      type: "group",
+      direction: "column",
+      band: "content",
+      place: "below",
+      box: { xMm: 0, yMm: 0, wMm: 206, hMm: 10 },
+      chrome: { border: "thin" },
+      children: [
+        {
+          id: childId,
+          type: "box-text",
+          band: "content",
+          place: "below",
+          box: { xMm: 0, yMm: 0, wMm: 206, hMm: 6 },
+          text: "หัวข้อกลุ่ม",
+          align: "left",
+          chrome: { border: "none", fontSize: 7.5 },
+        },
+      ],
+    };
+    stateRef.draft.layout.elements.push(el);
+    stateRef.draft.manifest.layoutMode = "designer";
+    setSingleSelection(id);
+    stateRef.selectedKey = null;
+    reflowElements();
+    renderAll();
+  }
+
   function addBoxText(opts) {
     const inner = !!(opts && opts.inner);
     ensureElements();
@@ -8611,6 +8948,8 @@
     if (boxInner) boxInner.addEventListener("click", () => addBoxText({ inner: true }));
     const fieldRowBtn = document.getElementById("btnAddFieldRow");
     if (fieldRowBtn) fieldRowBtn.addEventListener("click", () => addFieldRow());
+    const groupBtn = document.getElementById("btnAddGroup");
+    if (groupBtn) groupBtn.addEventListener("click", () => addGroup());
     const narrBtn = document.getElementById("btnAddNarrative");
     if (narrBtn) narrBtn.addEventListener("click", () => addNarrative());
     const pageOfBtn = document.getElementById("btnAddPageOf");

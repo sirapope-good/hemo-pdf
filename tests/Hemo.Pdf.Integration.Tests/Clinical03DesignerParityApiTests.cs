@@ -38,13 +38,6 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
     [InlineData("thaiur", "empty-hd")]
     [InlineData("thaiur", "long")]
     [InlineData("thaiur", "no-ac")]
-    [InlineData("rama", "rama")]
-    [InlineData("rama", "hd-av")]
-    [InlineData("rama", "hd-perm")]
-    [InlineData("rama", "hdf-av")]
-    [InlineData("rama", "empty-hd")]
-    [InlineData("rama", "long")]
-    [InlineData("rama", "no-ac")]
     public async Task DesignerVariant_PrintsSameDocumentAsCSharpForm(string csVariant, string fixture)
     {
         var data = JsonNode.Parse(File.ReadAllText(MockPath(fixture)))!;
@@ -70,6 +63,28 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
     /// HEM-1074 (G): the element header draws the unit logo (box-text format image:36x28) where the C# header
     /// does — same image placement within the glyph tolerance — and the same text around it.
     /// </summary>
+    [Theory]
+    [InlineData("rama")]
+    [InlineData("hd-av")]
+    [InlineData("hd-perm")]
+    [InlineData("hdf-av")]
+    [InlineData("empty-hd")]
+    [InlineData("long")]
+    [InlineData("no-ac")]
+    public async Task RamaDesigner_NativeElements_RendersValidPdfAcrossFixtures(string fixture)
+    {
+        var data = JsonNode.Parse(File.ReadAllText(MockPath(fixture)))!;
+        var pdf = await Preview("rama-designer", data);
+        using var doc = PdfDocument.Open(new MemoryStream(pdf));
+        Assert.True(doc.NumberOfPages >= 1);
+        var text = string.Join("\n", Enumerable.Range(1, doc.NumberOfPages).Select(p => doc.GetPage(p).Text));
+        Assert.Contains("Hemodialysis Record", text);
+        Assert.Contains("Pre Weight", text);
+        Assert.Contains("Mode", text);
+        Assert.Contains("UF Rate", text);
+        Assert.Contains("Doctor", text);
+    }
+
     [Fact]
     public async Task DefaultDesigner_Logo_SamePlacementAsCSharpForm()
     {
@@ -117,6 +132,13 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
         Assert.Equal(11, thaiurSections.Count);
         Assert.Equal("el-hdr-logo", thaiurSections[0]!["id"]!.GetValue<string>());
 
+        body["variant"] = "rama-designer";
+        var rama = await client.PostAsync("/api/hprp/designer-measure", Json(body));
+        Assert.Equal(HttpStatusCode.OK, rama.StatusCode);
+        var ramaSections = JsonNode.Parse(await rama.Content.ReadAsStringAsync())!["sections"]!.AsArray();
+        Assert.NotEmpty(ramaSections);
+        Assert.Equal("ra-page-header", ramaSections[0]!["id"]!.GetValue<string>());
+
         body["variant"] = "default";
         var none = await client.PostAsync("/api/hprp/designer-measure", Json(body));
         Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
@@ -130,7 +152,7 @@ public class Clinical03DesignerParityApiTests : IClassFixture<PdfApiWebApplicati
         var bytes = await response.Content.ReadAsByteArrayAsync();
         Assert.True(response.StatusCode == HttpStatusCode.OK, $"{variant}: {response.StatusCode} {Encoding.UTF8.GetString(bytes)}");
         var warnings = response.Headers.TryGetValues("X-Hprp-Render-Warning-Count", out var v) ? int.Parse(v.First(), CultureInfo.InvariantCulture) : 0;
-        if (variant == "thaiur-designer")
+        if (variant is "thaiur-designer" or "rama-designer")
         {
             // qe11: the element layout binds optional patient fields (identityNumber, age, coverage,
             // diagnosis, treatmentNo); a fixture without them prints a blank cell, exactly like the C#

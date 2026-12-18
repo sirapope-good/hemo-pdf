@@ -213,7 +213,13 @@
     const slots = rowMode === ROW_FREEDOM
       ? freeRows
       : (rowMode === ROW_MATRIX ? Math.max(1, matrixRows) : Math.max(1, p.slotsPerGroup));
-    const slotHeight = budgetSlotHeight(boxHeightMm, rowMode, p.groupCount, slots, freeRows, matrixRows);
+    const customHeaderMm = p.chrome && Number(p.chrome.headerHeightMm) > 0 ? Number(p.chrome.headerHeightMm) : null;
+    const customRowMm = p.chrome && Number(p.chrome.rowHeightMm) > 0 ? Number(p.chrome.rowHeightMm) : null;
+    const headerHeightMm = customHeaderMm != null ? customHeaderMm : (rowMode === ROW_MATRIX ? 14 : 5);
+    let slotHeight = customHeaderMm != null && rowMode === ROW_FREEDOM
+      ? Math.max(Math.max(0, boxHeightMm - customHeaderMm) / Math.max(1, freeRows), 4)
+      : budgetSlotHeight(boxHeightMm, rowMode, p.groupCount, slots, freeRows, matrixRows);
+    if (customRowMm != null && rowMode === ROW_FREEDOM) slotHeight = customRowMm;
 
     const headerLabels = (rowMode === ROW_FREEDOM || rowMode === ROW_MATRIX)
       ? p.columns.map((c) => label(labels, c.labelKey, c.title || c.id))
@@ -261,12 +267,21 @@
       } else {
         // Paging window (HprpDesignerFreedomPaging): chrome.rowFrom offsets the bound array index.
         const rowFrom = Math.max(0, Number(p.chrome && p.chrome.rowFrom) || 0);
+        const bindRows = (element && element.bindRows) ? String(element.bindRows).trim() : "";
         for (let r = 0; r < freeRows; r++) {
-          const cells = p.columns.map((col) => ({
-            text: resolveBinding(bindings, data, r + rowFrom, 0, col.id, CTX_FREEDOM) || " ",
-            historical: false,
-            center: !!col.center,
-          }));
+          const cells = p.columns.map((col) => {
+            let txt = resolveBinding(bindings, data, r + rowFrom, 0, col.id, CTX_FREEDOM);
+            if (txt == null && data && col.bind && !bindings.some((b) => b.column === col.id && b.context === CTX_FREEDOM)) {
+              const cb = String(col.bind).trim();
+              const path = (cb.includes("[]") || cb.includes(".") || !bindRows) ? cb : (bindRows + "[]." + cb);
+              txt = readAt(data, path, r + rowFrom, 0);
+            }
+            return {
+              text: txt || " ",
+              historical: false,
+              center: !!col.center,
+            };
+          });
           rows.push({ kind: "freedom", groupIndex: 0, slotIndex: r + rowFrom, groupLabel: null, cells });
         }
       }
@@ -304,7 +319,7 @@
 
     return {
       preset: p,
-      headerHeightMm: 5,
+      headerHeightMm,
       slotHeightMm: slotHeight,
       blockHeightMm: slotHeight * (rowMode === ROW_FREEDOM || rowMode === ROW_MATRIX
         ? Math.max(1, rows.length || slots)

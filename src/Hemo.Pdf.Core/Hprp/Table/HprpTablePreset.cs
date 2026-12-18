@@ -94,4 +94,12 @@ public sealed class HprpTableColumnDef
     /// </summary>
     [JsonPropertyName("headerGroup")]
     public string? HeaderGroup { get; init; }
+
+    /// <summary>
+    /// Optional cell binding path (full path like <c>dialysisRecords[].bp</c> or field name relative to
+    /// <c>element.bindRows</c> like <c>bp</c>). Used when <c>element.bindings</c> has no entry for this column.
+    /// </summary>
+    [JsonPropertyName("bind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Bind { get; init; }
 }

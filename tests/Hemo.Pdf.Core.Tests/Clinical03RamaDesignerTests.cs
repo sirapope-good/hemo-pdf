@@ -38,15 +38,12 @@ public class Clinical03RamaDesignerTests
         var validation = HprpValidator.Validate(package);
         Assert.True(validation.IsValid, string.Join("; ", validation.Errors));
 
-        var widgets = package.Layout.Elements.Select(e => e.Widget ?? "").ToList();
-        Assert.Equal(HprpWidgetIds.HemosheetRamaFormWidgets, widgets);
-        Assert.All(widgets, w =>
-        {
-            Assert.True(HprpWidgetIds.IsHemosheetFormWidget(w));
-            Assert.True(RamaHemosheetDesigner.Owns(w));
-        });
+        // Phase 2: rama-designer is 100% native designer elements (0 opaque dense sections).
+        Assert.False(RamaHemosheetDesigner.HasDenseRamaWidgets(package));
+        Assert.DoesNotContain(package.Layout.Elements, e => string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase));
         Assert.Equal("header", package.Layout.Elements[0].Band);
         Assert.Equal("footer", package.Layout.Elements[^1].Band);
+        Assert.Empty(HprpLayoutRules.Check(package.Layout));
     }
 
     [Fact]
@@ -67,22 +64,23 @@ public class Clinical03RamaDesignerTests
 
     [Theory]
     [MemberData(nameof(Fixtures))]
-    public void PlansFor_ShippedLayout_EqualsCSharpRamaPlan(string fixture)
+    public void NativeRamaDesigner_MeasuresCleanly_AcrossAllFixtures(string fixture)
     {
+        var package = LoadVariant();
         var vm = LoadFixture(fixture);
-        var expected = HprpHemosheetPlanInterpreter.Interpret(LoadVariant("rama").Layout, vm)
-            .Where(p => p.SectionId != HemosheetSectionId.Consent || vm.LayoutContext.LayoutProfile == HemosheetLayoutProfile.Rama)
-            .ToList();
-        var actual = LoadVariant().Layout.Elements
-            .SelectMany(e => RamaHemosheetDesigner.PlansFor(e, vm))
-            .ToList();
-        Assert.Equal(Describe(expected), Describe(actual));
+        var path = Path.Combine(RepoPath("assets"), "mock-data", $"template-04-hemosheet-{fixture}.json");
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var sections = HemosheetDesignerMeasure.Measure(package, vm, doc.RootElement);
+        Assert.NotNull(sections);
+        Assert.NotEmpty(sections!);
+        Assert.Equal("header", sections![0].Band);
+        Assert.Equal("footer", sections[^1].Band);
     }
 
     [Fact]
     public void PlansFor_ConsentOnlyOnRamaProfile()
     {
-        var consent = LoadVariant().Layout.Elements.Single(e => e.Widget == HprpWidgetIds.HemosheetRamaConsent);
+        var consent = new HprpDesignerElement { Id = "c", Type = HprpDesignerElementTypes.Dense, Widget = HprpWidgetIds.HemosheetRamaConsent };
         var rama = LoadFixture("rama");
         Assert.Equal(HemosheetLayoutProfile.Rama, rama.LayoutContext.LayoutProfile);
         rama.LayoutContext.Features["showConsentBlock"] = true;

@@ -44,7 +44,8 @@ public static class DefaultDesignerFields
             {
                 ["showHdf"] = HemosheetDialysisColumns.ShowHdf(vm),
                 ["showHd"] = !HemosheetDialysisColumns.ShowHdf(vm),
-                // Positional cells c0..cN (HemosheetDialysisColumns.CellValues) + the note as the last column.
+                // Positional cells c0..cN (backward-compatible) + named fields (time, bp, map, pulse/hr, ebfr/bfr, ap, vp, subTotal, subRate, tmp, cond/dc, ufr/ufRate, totalUf/ufTotal, rr, nss, note, timestamp).
+                ["rows"] = DialysisNamedRows(vm),
                 ["hdRows"] = DialysisRows(vm, showHdf: false),
                 ["hdfRows"] = DialysisRows(vm, showHdf: true),
             },
@@ -138,16 +139,59 @@ public static class DefaultDesignerFields
         };
     }
 
+    private static JsonObject DialysisNamedFields(HemosheetDialysisRecordViewModel rec, string[] hdVals, string[] hdfVals) => new()
+    {
+        ["time"] = hdVals[0],
+        ["bp"] = hdVals[1],
+        ["map"] = hdVals[2],
+        ["pulse"] = hdVals[3],
+        ["hr"] = hdVals[3],
+        ["ebfr"] = hdVals[4],
+        ["bfr"] = hdVals[4],
+        ["ap"] = hdVals[5],
+        ["vp"] = hdVals[6],
+        ["subTotal"] = hdfVals[7],
+        ["subRate"] = hdfVals[8],
+        ["tmp"] = hdVals[7],
+        ["cond"] = hdVals[8],
+        ["dc"] = hdVals[8],
+        ["ufr"] = hdVals[9],
+        ["ufRate"] = hdVals[9],
+        ["totalUf"] = hdVals[10],
+        ["ufTotal"] = hdVals[10],
+        ["rr"] = rec.Rr is null ? "" : ThaiUrData.Num(rec.Rr),
+        ["nss"] = rec.Nss is null ? "" : ThaiUrData.Num(rec.Nss),
+        ["note"] = rec.Note ?? "",
+        ["timestamp"] = rec.Timestamp?.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+    };
+
+    private static JsonArray DialysisNamedRows(HemosheetReportViewModel vm)
+    {
+        var rows = new JsonArray();
+        foreach (var rec in vm.DialysisRecords)
+        {
+            var hdVals = HemosheetDialysisColumns.CellValues(rec, false);
+            var hdfVals = HemosheetDialysisColumns.CellValues(rec, true);
+            rows.Add(DialysisNamedFields(rec, hdVals, hdfVals));
+        }
+
+        return rows;
+    }
+
     private static JsonArray DialysisRows(HemosheetReportViewModel vm, bool showHdf)
     {
         var rows = new JsonArray();
         foreach (var rec in vm.DialysisRecords)
         {
-            var vals = HemosheetDialysisColumns.CellValues(rec, showHdf);
+            var hdVals = HemosheetDialysisColumns.CellValues(rec, false);
+            var hdfVals = HemosheetDialysisColumns.CellValues(rec, true);
+            var vals = showHdf ? hdfVals : hdVals;
             var o = new JsonObject();
             for (var i = 0; i < vals.Length; i++)
                 o[$"c{i}"] = vals[i];
             o[$"c{vals.Length}"] = rec.Note ?? "";
+            foreach (var kv in DialysisNamedFields(rec, hdVals, hdfVals))
+                o[kv.Key] = kv.Value?.DeepClone();
             rows.Add(o);
         }
 

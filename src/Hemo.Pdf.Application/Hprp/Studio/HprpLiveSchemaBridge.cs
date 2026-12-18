@@ -224,6 +224,7 @@ public sealed class HprpLiveSchemaBridge
     [
         Hemo.Pdf.Sections.Default.DefaultDesignerFields.RootKey,
         Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.RootKey,
+        Hemo.Pdf.Sections.Rama.RamaDesignerFields.RootKey,
     ];
 
     private async Task<HprpLiveSchemaCache.Entry> FetchBackendAsync(
@@ -297,6 +298,8 @@ public sealed class HprpLiveSchemaBridge
                 ("Default form (คำนวณโดย Hemo-PDF)", "คำนวณโดย Hemo-PDF — Default form (defaultForm.*)"),
             [Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.RootKey] =
                 ("ThaiUR form (คำนวณโดย Hemo-PDF)", "คำนวณโดย Hemo-PDF — ThaiUR form (thaiur.*)"),
+            [Hemo.Pdf.Sections.Rama.RamaDesignerFields.RootKey] =
+                ("RAMA form (คำนวณโดย Hemo-PDF)", "คำนวณโดย Hemo-PDF — RAMA form (rama.*)"),
         };
 
         foreach (var root in ComputedRoots)

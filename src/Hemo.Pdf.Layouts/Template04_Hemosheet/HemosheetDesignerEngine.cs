@@ -321,7 +321,8 @@ internal static class HemosheetDesignerEngine
         (e.OmitWhenEmpty?.Trim().TrimStart('$').TrimStart('.') ?? "") is var omit
             && (omit.StartsWith("thaiur.", StringComparison.OrdinalIgnoreCase)
                 // HEM-1074 (G): the Default form's computed binds (DefaultDesignerFields) need the same enrichment.
-                || omit.StartsWith("defaultForm.", StringComparison.OrdinalIgnoreCase))
+                || omit.StartsWith("defaultForm.", StringComparison.OrdinalIgnoreCase)
+                || omit.StartsWith("rama.", StringComparison.OrdinalIgnoreCase))
         || (e.Children is { Count: > 0 } kids && kids.Any(HasThaiUrOmit));
 
     private static HprpDesignerElement SizeElement(HprpDesignerElement e, JsonElement? data)
@@ -467,7 +468,8 @@ internal static class HemosheetDesignerEngine
         return p.Equals("dialysisRecords", StringComparison.OrdinalIgnoreCase)
             || p.StartsWith("thaiur.dialysis.", StringComparison.OrdinalIgnoreCase)
             // HEM-1074 (G): Default form computed rows (DefaultDesignerFields).
-            || p.StartsWith("defaultForm.dialysis.", StringComparison.OrdinalIgnoreCase);
+            || p.StartsWith("defaultForm.dialysis.", StringComparison.OrdinalIgnoreCase)
+            || p.StartsWith("rama.dialysis.", StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>qe11 Phase 2: <c>direction: "row"</c> group — children side by side (ThaiUR inner columns).</summary>
@@ -1045,6 +1047,8 @@ public static class HemosheetDesignerMeasure
             return ThaiUr.ThaiUrHemosheetForm.DesignerSpec;
         if (string.Equals(kind, "DefaultForm", StringComparison.OrdinalIgnoreCase))
             return Default.DefaultHemosheetForm.DesignerSpec;
+        if (string.Equals(kind, Rama.RamaHemosheetDesigner.LayoutKind, StringComparison.OrdinalIgnoreCase))
+            return Rama.RamaHemosheetDesigner.DesignerSpec;
         return null;
     }
 }

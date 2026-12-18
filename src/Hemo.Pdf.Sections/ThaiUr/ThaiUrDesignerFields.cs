@@ -90,6 +90,7 @@ public static class ThaiUrDesignerFields
             root[RootKey] = Build(vm);
             // HEM-1074 (G): Default (CICM) form values for the element-based default-designer.
             root[Hemo.Pdf.Sections.Default.DefaultDesignerFields.RootKey] = Hemo.Pdf.Sections.Default.DefaultDesignerFields.Build(vm);
+        root[Hemo.Pdf.Sections.Rama.RamaDesignerFields.RootKey] = Hemo.Pdf.Sections.Rama.RamaDesignerFields.Build(vm);
             return JsonSerializer.SerializeToElement(root);
         }
         catch (JsonException)
@@ -360,26 +361,10 @@ public static class ThaiUrDesignerFields
         {
             var hdVals = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.CellValues(rec, false);
             var hdfVals = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.CellValues(rec, true);
-            rows.Add(new JsonObject
-            {
-                ["time"] = hdVals[0],
-                ["bp"] = hdVals[1],
-                ["map"] = hdVals[2],
-                ["pulse"] = hdVals[3],
-                ["ebfr"] = hdVals[4],
-                ["ap"] = hdVals[5],
-                ["vp"] = hdVals[6],
-                ["subTotal"] = hdfVals[7],
-                ["subRate"] = hdfVals[8],
-                ["tmp"] = hdVals[7],
-                ["cond"] = hdVals[8],
-                ["ufr"] = hdVals[9],
-                ["totalUf"] = hdVals[10],
-                ["note"] = rec.Note ?? "",
-                ["timestamp"] = rec.Timestamp?.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
-            });
-            hd.Add(ObjOf(hdVals, rec.Note));
-            hdf.Add(ObjOf(hdfVals, rec.Note));
+            var named = NamedFields(rec, hdVals, hdfVals);
+            rows.Add(named);
+            hd.Add(ObjOf(hdVals, rec, named));
+            hdf.Add(ObjOf(hdfVals, rec, named));
         }
 
         return new JsonObject
@@ -391,12 +376,40 @@ public static class ThaiUrDesignerFields
             ["hdfRows"] = hdf,
         };
 
-        static JsonObject ObjOf(string[] vals, string? note)
+        static JsonObject NamedFields(HemosheetDialysisRecordViewModel rec, string[] hdVals, string[] hdfVals) => new()
+        {
+            ["time"] = hdVals[0],
+            ["bp"] = hdVals[1],
+            ["map"] = hdVals[2],
+            ["pulse"] = hdVals[3],
+            ["hr"] = hdVals[3],
+            ["ebfr"] = hdVals[4],
+            ["bfr"] = hdVals[4],
+            ["ap"] = hdVals[5],
+            ["vp"] = hdVals[6],
+            ["subTotal"] = hdfVals[7],
+            ["subRate"] = hdfVals[8],
+            ["tmp"] = hdVals[7],
+            ["cond"] = hdVals[8],
+            ["dc"] = hdVals[8],
+            ["ufr"] = hdVals[9],
+            ["ufRate"] = hdVals[9],
+            ["totalUf"] = hdVals[10],
+            ["ufTotal"] = hdVals[10],
+            ["rr"] = rec.Rr is null ? "" : ThaiUrData.Num(rec.Rr),
+            ["nss"] = rec.Nss is null ? "" : ThaiUrData.Num(rec.Nss),
+            ["note"] = rec.Note ?? "",
+            ["timestamp"] = rec.Timestamp?.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture),
+        };
+
+        static JsonObject ObjOf(string[] vals, HemosheetDialysisRecordViewModel rec, JsonObject named)
         {
             var o = new JsonObject();
             for (var i = 0; i < vals.Length; i++)
                 o[$"c{i}"] = vals[i];
-            o[$"c{vals.Length}"] = note ?? "";
+            o[$"c{vals.Length}"] = rec.Note ?? "";
+            foreach (var kv in named)
+                o[kv.Key] = kv.Value?.DeepClone();
             return o;
         }
     }
@@ -528,6 +541,8 @@ public static class ThaiUrDesignerFields
             ["no"] = "ติ๊ก No",
         };
         foreach (var (key, text) in Hemo.Pdf.Sections.Default.DefaultDesignerFields.Descriptions())
+            map[key] = text;
+        foreach (var (key, text) in Hemo.Pdf.Sections.Rama.RamaDesignerFields.Descriptions())
             map[key] = text;
         return map;
     }

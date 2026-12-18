@@ -277,33 +277,100 @@ public class Hem1074ReportAssignmentTests
     }
 
     [Theory]
+    [InlineData("thaiur.dialysis.hdRows", 5)]
     [InlineData("thaiur.dialysis.hdRows", 11)]
     [InlineData("thaiur.dialysis.hdRows", 13)]
-    [InlineData("thaiur.dialysis.hdfRows", 12)]
-    public void DialysisTable_WrongColumnCount_IsRejected(string rows, int count)
+    [InlineData("thaiur.dialysis.hdfRows", 6)]
+    public void DialysisTable_CustomColumnCount_Passes(string rows, int count)
     {
-        var issues = HprpLayoutRules.Check(Dialysis(rows, Cols(count), []));
-        var issue = Assert.Single(issues, i => i.Code == HprpLayoutIssueCodes.DialysisColumnCount);
-        Assert.Equal("el-dialysis", issue.ElementId);
-        Assert.Contains("คอลัมน์", issue.MessageTh);
+        var issues = HprpLayoutRules.Check(Dialysis(rows, Cols(count), Binds(rows, count)));
+        Assert.Empty(issues);
     }
 
     [Fact]
-    public void DialysisTable_ReorderedKeys_AreRejected()
+    public void DialysisTable_ReorderedAndNamedColumns_Pass()
     {
-        var cols = Cols(12).ToList();
-        (cols[2], cols[3]) = (cols[3], cols[2]);
-        var issues = HprpLayoutRules.Check(Dialysis("thaiur.dialysis.hdRows", cols, []));
-        Assert.Contains(issues, i => i.Code == HprpLayoutIssueCodes.DialysisColumnKey && i.Column == "c3");
+        var cols = new List<HprpTableColumnDef>
+        {
+            new() { Id = "bp", Title = "BP", Weight = 1 },
+            new() { Id = "time", Title = "Time", Weight = 1 },
+            new() { Id = "bfr", Title = "BFR", Weight = 1, Bind = "bfr" },
+            new() { Id = "ufr", Title = "UFR", Weight = 1, Bind = "thaiur.dialysis.hdRows[].ufr" },
+            new() { Id = "note", Title = "Note", Weight = 2 },
+        };
+        var binds = new List<HprpTableBinding>
+        {
+            new() { Path = "thaiur.dialysis.hdRows[].bp", Column = "bp", Context = HprpTableBindingContexts.FreedomRow },
+            new() { Path = "thaiur.dialysis.hdRows[].time", Column = "time", Context = HprpTableBindingContexts.FreedomRow },
+            new() { Path = "thaiur.dialysis.hdRows[].note", Column = "note", Context = HprpTableBindingContexts.FreedomRow },
+        };
+        var issues = HprpLayoutRules.Check(Dialysis("thaiur.dialysis.hdRows", cols, binds));
+        Assert.Empty(issues);
     }
 
     [Fact]
-    public void DialysisTable_BindingOnWrongColumn_IsRejected_DetectedFromBindingsAlone()
+    public void DialysisTable_CustomColumnsAndNamedBinds_RenderExpectedCells()
     {
-        var binds = Binds("thaiur.dialysis.hdRows", 12).ToList();
-        binds[4] = new HprpTableBinding { Path = "thaiur.dialysis.hdRows[].c4", Column = "c5", Context = HprpTableBindingContexts.FreedomRow };
-        var issues = HprpLayoutRules.Check(Dialysis(null, Cols(12), binds));
-        Assert.Contains(issues, i => i.Code == HprpLayoutIssueCodes.DialysisBindingPosition);
+        var path = Path.Combine(HprpTestAssets.TemplatesRoot(), "reports", Id, "sample.json");
+        using var sampleDoc = JsonDocument.Parse(File.ReadAllText(path));
+        var vm = Hemo.Pdf.Layouts.Template04_Hemosheet.HemosheetDataProvider.Map(sampleDoc.RootElement);
+        var enriched = new System.Text.Json.Nodes.JsonObject
+        {
+            ["thaiur"] = Hemo.Pdf.Sections.ThaiUr.ThaiUrDesignerFields.Build(vm),
+            ["defaultForm"] = Hemo.Pdf.Sections.Default.DefaultDesignerFields.Build(vm),
+        };
+        using var enrichedDoc = JsonDocument.Parse(enriched.ToJsonString());
+
+        var preset = new HprpTablePreset
+        {
+            Id = "custom-dialysis-5",
+            RowMode = HprpTableRowModes.Freedom,
+            FreedomRowCount = 2,
+            Columns =
+            [
+                new HprpTableColumnDef { Id = "bp", Title = "BP", Weight = 1 },
+                new HprpTableColumnDef { Id = "time", Title = "Time", Weight = 1 },
+                new HprpTableColumnDef { Id = "bfr", Title = "BFR", Weight = 1, Bind = "bfr" },
+                new HprpTableColumnDef { Id = "ufr", Title = "UFR", Weight = 1, Bind = "defaultForm.dialysis.hdRows[].ufr" },
+                new HprpTableColumnDef { Id = "note", Title = "Note", Weight = 2 },
+            ],
+        };
+        var el = new HprpDesignerElement
+        {
+            Id = "el-dialysis-custom",
+            Type = HprpDesignerElementTypes.ConfigTable,
+            BindRows = "thaiur.dialysis.hdRows",
+            TablePreset = preset,
+            Bindings =
+            [
+                new HprpTableBinding { Path = "thaiur.dialysis.hdRows[].bp", Column = "bp", Context = HprpTableBindingContexts.FreedomRow },
+                new HprpTableBinding { Path = "thaiur.dialysis.hdRows[].time", Column = "time", Context = HprpTableBindingContexts.FreedomRow },
+                new HprpTableBinding { Path = "defaultForm.dialysis.hdRows[].note", Column = "note", Context = HprpTableBindingContexts.FreedomRow },
+            ],
+        };
+
+        var resolved = HprpTablePresetResolver.Resolve(preset, el);
+        var model = HprpTableLayoutEngine.Build(resolved, el.Bindings!, new Dictionary<string, string>(), enrichedDoc.RootElement, 30f);
+
+        Assert.Equal(5, model.HeaderLabels.Count);
+        Assert.Equal(["BP", "Time", "BFR", "UFR", "Note"], model.HeaderLabels);
+        Assert.True(model.Rows.Count >= 1);
+        var firstRec = vm.DialysisRecords[0];
+        var expected = Hemo.Pdf.Sections.Hemosheet.HemosheetDialysisColumns.CellValues(firstRec, false);
+        Assert.Equal(string.IsNullOrWhiteSpace(expected[1]) ? " " : expected[1], model.Rows[0].Cells[0].Text); // bp
+        Assert.Equal(string.IsNullOrWhiteSpace(expected[0]) ? " " : expected[0], model.Rows[0].Cells[1].Text); // time
+        Assert.Equal(string.IsNullOrWhiteSpace(expected[4]) ? " " : expected[4], model.Rows[0].Cells[2].Text); // bfr via col.Bind
+        Assert.Equal(string.IsNullOrWhiteSpace(expected[9]) ? " " : expected[9], model.Rows[0].Cells[3].Text); // ufr via full col.Bind
+        Assert.Equal(string.IsNullOrWhiteSpace(firstRec.Note) ? " " : firstRec.Note, model.Rows[0].Cells[4].Text); // note
+    }
+
+    [Fact]
+    public void DialysisTable_BindingToDeletedColumn_IsStillRejected()
+    {
+        var cols = Cols(5).ToList();
+        var binds = Binds("thaiur.dialysis.hdRows", 6).ToList();
+        var issues = HprpLayoutRules.Check(Dialysis("thaiur.dialysis.hdRows", cols, binds));
+        Assert.Contains(issues, i => i.Code == HprpLayoutIssueCodes.BindingMissingColumn && i.Column == "c5");
     }
 
     [Fact]

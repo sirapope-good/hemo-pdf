@@ -3,6 +3,7 @@ using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Hprp.Table;
 using Hemo.Pdf.Core.Models.Hemosheet;
 using Hemo.Pdf.Layouts.Hprp;
+using QuestPDF.Fluent;
 
 namespace Hemo.Pdf.Layouts.Template04_Hemosheet.Rama;
 
@@ -172,4 +173,41 @@ public static class RamaHemosheetDesigner
 
     private static bool Is(string? widget, string id) =>
         string.Equals(widget?.Trim(), id, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when any element in the package still uses a legacy dense <c>hemosheet-rama.*</c> widget.</summary>
+    public static bool HasDenseRamaWidgets(HprpPackage? package) =>
+        package?.Layout.Elements.Any(HasDenseRamaWidget) == true;
+
+    private static bool HasDenseRamaWidget(HprpDesignerElement e) =>
+        (string.Equals(e.Type, HprpDesignerElementTypes.Dense, StringComparison.OrdinalIgnoreCase) && Owns(e.Widget))
+        || (e.Children is { Count: > 0 } kids && kids.Any(HasDenseRamaWidget));
+
+    /// <summary>Native element-based <see cref="HemosheetDesignerFormSpec"/> for <c>rama-designer</c>.</summary>
+    internal static readonly HemosheetDesignerFormSpec DesignerSpec = new RamaFormSpec();
+
+    private sealed class RamaFormSpec : HemosheetDesignerFormSpec
+    {
+        public override string DialysisWidget => HprpWidgetIds.HemosheetRamaDialysis;
+        public override float RowHeightMm => 5.0f;
+        public override float PageMarginMm => 4f;
+        public override QuestPDF.Infrastructure.TextStyle BaseText =>
+            Default.DefaultHemosheetForm.DesignerSpec.BaseText;
+
+        public override bool Owns(string? widget) => RamaHemosheetDesigner.Owns(widget);
+
+        public override float EstimateMm(string widget, HemosheetReportViewModel vm) => 12f;
+
+        public override int BudgetDialysisRows(HemosheetReportViewModel vm, float aboveMm, float belowMm)
+        {
+            var fixedLines = vm.LayoutContext.ReportSettings.FixedLines.Dialysis > 0 ? vm.LayoutContext.ReportSettings.FixedLines.Dialysis : 10;
+            return Math.Max(vm.DialysisRecords.Count, fixedLines);
+        }
+
+        public override int PaintedRows(HemosheetReportViewModel vm, int budget) =>
+            Math.Max(vm.DialysisRecords.Count, Math.Max(1, budget));
+
+        public override void ComposeDialysis(QuestPDF.Infrastructure.IContainer c, HemosheetReportViewModel vm, int rows, IReadOnlyList<string>? headers) { }
+
+        public override void ComposeSection(QuestPDF.Infrastructure.IContainer c, string widget, HemosheetReportViewModel vm) { }
+    }
 }
