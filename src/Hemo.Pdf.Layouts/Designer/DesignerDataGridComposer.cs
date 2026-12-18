@@ -58,8 +58,6 @@ public static class DesignerDataGridComposer
             .FontSize(fontSize);
         var headerStyle = bodyStyle.SemiBold();
         var widths = CellWidthsMm(weights, columnCount, boxWidthMm);
-        var headerSlots = widths.Select(w => FitSlot.FromMm(headerH, fontSize, w, bold: true)).ToArray();
-        var bodySlots = widths.Select(w => FitSlot.FromMm(rowH, fontSize, w)).ToArray();
 
         var rows = grid.Rows.ToList();
         var visible = rows.Count;
@@ -72,10 +70,29 @@ public static class DesignerDataGridComposer
             hidden = rows.Count - visible;
         }
 
+        // Studio sets the <table> to the full box height and gives the header and every row the same
+        // rowHeightMm, so the browser shares any extra box height equally: scale header and rows by the
+        // same factor to fill the box (grid kept its authored box.hMm because all rows fit).
+        var drawHeaderH = headerH;
+        var drawRowH = rowH;
+        if (hidden == 0 && boxHeightMm is > 0 && rows.Count > 0)
+        {
+            var naturalH = headerH + rows.Count * rowH;
+            if (boxHeightMm.Value > naturalH + 0.01f && naturalH > 0)
+            {
+                var k = boxHeightMm.Value / naturalH;
+                drawHeaderH = headerH * k;
+                drawRowH = rowH * k;
+            }
+        }
+
+        var headerSlots = widths.Select(w => FitSlot.FromMm(drawHeaderH, fontSize, w, bold: true)).ToArray();
+        var bodySlots = widths.Select(w => FitSlot.FromMm(drawRowH, fontSize, w)).ToArray();
+
         container.Column(col =>
         {
             col.Item()
-                .Height(headerH, Mm)
+                .Height(drawHeaderH, Mm)
                 .Element(c => DrawRow(c, grid.Columns, grid.Columns, weights, border, headerFill, headerStyle, headerSlots, 0, element, rowLabel: "header"));
 
             for (var r = 0; r < visible; r++)
@@ -87,7 +104,7 @@ public static class DesignerDataGridComposer
 
                 var rowLabel = (rowOffset + r + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
                 col.Item()
-                    .Height(rowH, Mm)
+                    .Height(drawRowH, Mm)
                     .Element(c => DrawRow(c, cells, grid.Columns, weights, border, background: null, bodyStyle, bodySlots, maxLines, element, rowLabel));
             }
 

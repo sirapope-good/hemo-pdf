@@ -35,8 +35,11 @@ public static class ConfigurableBoxTextComposer
         // HEM-1074 (G): chrome.grow — MinHeight box (C# Default fluid summary cells): text wraps, never clamps.
         var grow = chrome?.Grow == true;
         var framed = container
-            .Border(bw)
-            .Background(fill);
+            .Border(bw);
+        // Balance spacers (chrome.spacer) paint no background: an opaque white fill covered the
+        // neighbouring column border (ThaiUR footer divider beside the right spacer).
+        if (chrome?.Spacer != true)
+            framed = framed.Background(fill);
         var box = grow
             ? framed.MinHeight(Math.Max(3f, element.Box.HMm), Mm)
             : framed.Height(Math.Max(3f, element.Box.HMm), Mm);
@@ -105,15 +108,34 @@ public static class ConfigurableBoxTextComposer
             var bytes = DecodeImage(data is JsonElement imgRoot && imgRoot.ValueKind == JsonValueKind.Object && !string.IsNullOrWhiteSpace(element.Bind)
                 ? ReadBind(imgRoot, element.Bind)
                 : null);
-            if (bytes is null)
-                return;
-            try
+            if (bytes is not null)
             {
-                box.Width(imageWMm, Mm).Height(imageHMm, Mm).Image(bytes).FitArea();
+                try
+                {
+                    AlignContainer(box.Width(imageWMm, Mm).Height(imageHMm, Mm), align).Image(bytes).FitArea();
+                    return;
+                }
+                catch (Exception)
+                {
+                    // Not a decodable image: fall through to the fallback / nothing.
+                }
             }
-            catch (Exception)
+
+            // fallbackBind: no image -> print the fallback text (ThaiUR logo cell: unit name, like the C# header).
+            if (!string.IsNullOrWhiteSpace(element.FallbackBind))
             {
-                // Not a decodable image: print nothing, like the C# header logo.
+                var fallback = data is JsonElement fbRoot && fbRoot.ValueKind == JsonValueKind.Object
+                    ? ReadBind(fbRoot, element.FallbackBind)
+                    : null;
+                if (!string.IsNullOrWhiteSpace(fallback))
+                    box.Text(t =>
+                {
+                    // ThaiUR centres the block (AlignCenter container) but keeps wrapped lines left-aligned,
+                    // like the C# logo cell and the field-row this cell replaced.
+                    if (thaiur && align == "center")
+                        t.AlignLeft();
+                    t.Span(fallback).Style(labelStyle);
+                });
             }
 
             return;

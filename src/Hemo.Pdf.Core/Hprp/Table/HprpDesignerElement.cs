@@ -192,6 +192,14 @@ public sealed class HprpDesignerElement
     [JsonPropertyName("format")]
     public string? Format { get; init; }
 
+    /// <summary>
+    /// box-text with <c>format</c> <c>image:WxH</c>: bind path of the text printed instead when the image bind is
+    /// empty or not an image (ThaiUR header logo cell prints the unit name when there is no logo, like the C# form).
+    /// </summary>
+    [JsonPropertyName("fallbackBind")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FallbackBind { get; init; }
+
 
     /// <summary>
     /// HEM-1074 Phase 3: text printed before the resolved value (e.g. "BP "). Applied only when the value is
@@ -335,6 +343,7 @@ public sealed class HprpDesignerElement
         Text = Text,
         Bind = Bind,
         Format = Format,
+        FallbackBind = FallbackBind,
         Prefix = Prefix,
         Suffix = Suffix,
         Items = Items,

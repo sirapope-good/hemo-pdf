@@ -104,6 +104,127 @@ public class Clinical06DesignerParityTests
         Assert.EndsWith("clinical-06-medication.hprp", packed[0].OutputPath, StringComparison.OrdinalIgnoreCase);
     }
 
+    // ---------- QE-12: data-grid keeps its authored box height and stretches rows (Studio parity) ----------
+
+    [Theory]
+    [InlineData(246f)]
+    [InlineData(247f)] // saved DB revision clinical-06-medication/default/global#1
+    public async Task Clinical06_GridKeepsSavedBoxHeight_AndStretchesRowsToFillIt(float gridHMm)
+    {
+        var templatesRoot = HprpTestAssets.TemplatesRoot();
+        var package = LoadClinical06Package(templatesRoot);
+        var layoutNode = System.Text.Json.Nodes.JsonNode.Parse(
+            File.ReadAllText(Path.Combine(templatesRoot, "reports", ClinicalReportCatalog.Medication, "layout.json")))!.AsObject();
+        var gridNode = layoutNode["elements"]!.AsArray().Select(n => n!.AsObject())
+            .Single(n => n["type"]?.GetValue<string>() == "data-grid");
+        gridNode["box"]!["hMm"] = gridHMm;
+        package = new HprpPackage
+        {
+            Manifest = package.Manifest,
+            Layout = JsonSerializer.Deserialize<HprpLayout>(layoutNode.ToJsonString(), HprpJson.Options)!,
+            LabelsByLanguage = package.LabelsByLanguage,
+        };
+
+        var sample = HprpStudioSamplePayloads.TryLoad(templatesRoot, ClinicalReportCatalog.Medication);
+        Assert.NotNull(sample);
+
+        var canvas = Hemo.Pdf.Core.Models.DesignerCanvasViewModel.FromPackage(package, sample);
+        Assert.Equal(1, canvas.PageCount);
+        var page0 = canvas.Pages[0].Elements;
+        var grid = page0.Single(e => string.Equals(e.Type, HprpDesignerElementTypes.DataGrid, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(24, grid.Chrome?.RowCount);
+        Assert.Equal(gridHMm, grid.Box.HMm, 2);
+        var note = page0.Single(e => e.Id == "review-note");
+        Assert.True(note.Box.YMm >= grid.Box.YMm + gridHMm - 0.01f, "review note follows the full-height grid");
+        Assert.True(note.Box.YMm + note.Box.HMm <= canvas.GuideTopMm + canvas.ContentFlowHeightMm + 60f, "review note stays on page 1");
+
+        var bytes = await RenderClinical06Async(templatesRoot, package, sample.Value);
+        var rules = HorizontalRules(bytes);
+        // 1 header + 24 rows => 26 horizontal borders, evenly spaced over the box.
+        var gridRules = rules.Where(y => y >= grid.Box.YMm - 0.6 && y <= grid.Box.YMm + gridHMm + 0.6).ToList();
+        Assert.True(gridRules.Count >= 26, $"expected >= 26 grid rules, got {gridRules.Count}: {string.Join(",", gridRules)}");
+        var top = gridRules.First();
+        var bottom = gridRules.Last();
+        Assert.InRange(bottom - top, gridHMm - 1.0, gridHMm + 1.0);
+        var expectedStep = gridHMm / 25.0;
+        for (var i = 1; i < gridRules.Count; i++)
+            Assert.InRange(gridRules[i] - gridRules[i - 1], expectedStep - 0.6, expectedStep + 0.6);
+    }
+
+    [Fact]
+    public void DataGridSplit_OverflowStillSlicesAndContinuationKeepsContentHeight()
+    {
+        var element = new HprpDesignerElement
+        {
+            Id = "grid",
+            Type = HprpDesignerElementTypes.DataGrid,
+            BindRows = "$.rows",
+            Box = new HprpDesignerBox { WMm = 281, HMm = 200 },
+            Chrome = new HprpChrome { RowHeightMm = 6.5f, HeaderHeightMm = 8f },
+        };
+        var rows = Enumerable.Range(0, 40).Select(i => new[] { i.ToString() }).ToArray();
+        var data = JsonSerializer.SerializeToElement(new { rows });
+
+        var (fitted, leftover) = HprpDesignerDataGridSplit.Fit(element, data, 8f + 6.5f * 10 + 0.2f);
+        Assert.Equal(10, fitted.Chrome!.RowCount);
+        Assert.Equal(8f + 65f, fitted.Box.HMm, 2);
+        Assert.NotNull(leftover);
+        Assert.Equal(10, leftover!.Chrome!.RowFrom);
+        Assert.Equal(30, leftover.Chrome.RowCount);
+
+        // Few rows, tall box: keep the box height, but never beyond the space left on the page.
+        var few = JsonSerializer.SerializeToElement(new { rows = rows.Take(3).ToArray() });
+        var (kept, none) = HprpDesignerDataGridSplit.Fit(element, few, 250f);
+        Assert.Null(none);
+        Assert.Equal(200f, kept.Box.HMm, 2);
+        var (capped, _) = HprpDesignerDataGridSplit.Fit(element, few, 150f);
+        Assert.Equal(150f, capped.Box.HMm, 2);
+    }
+
+    private async Task<byte[]> RenderClinical06Async(string templatesRoot, HprpPackage package, JsonElement sample)
+    {
+        var options = Options.Create(new HprpTemplateOptions
+        {
+            RootPath = templatesRoot,
+            PackagesRootPath = Path.Combine(templatesRoot, "_no-packages"),
+        });
+        var store = new FileHprpTemplateStore(options);
+        var presets = new HprpTablePresetCatalog(new HprpTablePresetStore(options));
+        var headers = new HprpHeaderPresetCatalog(new HprpHeaderPresetStore(options));
+        var renderer = CreateDesignerRenderer(store, presets, headers);
+        var context = new PdfReportContext
+        {
+            ReportTemplateId = ClinicalReportCatalog.Medication,
+            TenantCode = "local",
+            Metadata = new ReportMetadata { Title = package.Manifest.DisplayName },
+            Data = sample.Clone(),
+            LayoutPackage = package,
+        };
+        return await renderer.RenderReportAsync(context, CancellationToken.None);
+    }
+
+    /// <summary>Distinct y positions (mm from top of page 1) of wide horizontal rules.</summary>
+    private static List<double> HorizontalRules(byte[] pdf)
+    {
+        using var doc = UglyToad.PdfPig.PdfDocument.Open(pdf);
+        var page = doc.GetPage(1);
+        var ys = new List<double>();
+        foreach (var path in page.Paths)
+        {
+            foreach (var sub in path)
+            {
+                var r = sub.GetBoundingRectangle();
+                if (r is null)
+                    continue;
+                var rect = r.Value;
+                if (rect.Height < 1.5 && rect.Width > 20)
+                    ys.Add(Math.Round((page.Height - rect.Top) * 25.4 / 72.0, 1));
+            }
+        }
+
+        return ys.Distinct().OrderBy(v => v).ToList();
+    }
+
     private static string FindRepoPackagesRoot(string templatesRoot)
     {
         var dir = new DirectoryInfo(templatesRoot);

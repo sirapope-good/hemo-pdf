@@ -13,7 +13,7 @@
   "elements": [
     {
       "id": "el-hdr-logo",
-      "type": "field-row",
+      "type": "box-text",
       "band": "content",
       "place": "below",
       "manualWidth": true,
@@ -24,19 +24,15 @@
         "hMm": 21.6
       },
       "chrome": {
+        "headerFill": "#FFFFFF",
         "border": "thin",
         "style": "thaiur",
         "fontSize": 7.5
       },
-      "segments": [
-        {
-          "kind": "text",
-          "bind": "unit.fullName",
-          "flex": 1,
-          "blankLine": false,
-          "align": "center"
-        }
-      ]
+      "bind": "defaultForm.header.logo",
+      "format": "image:47x21.6",
+      "fallbackBind": "unit.fullName",
+      "align": "center"
     },
     {
       "id": "el-hdr-title",

@@ -52,9 +52,19 @@ public static class HprpDesignerDataGridSplit
             fitCount = Math.Min(remainingRows, Math.Max(1, (int)Math.Floor((availForRows + 0.01f) / rowH)));
 
         var fittedH = headerH + fitCount * rowH;
-        var fitted = WithWindow(element, from, fitCount, fittedH);
         if (fitCount >= remainingRows)
-            return (fitted, null);
+        {
+            // All remaining rows fit: keep the authored box height (capped at the space left on the page)
+            // instead of shrinking to the rows, so preview/print matches Studio, which draws the grid at box.hMm
+            // and stretches the rows to fill it (clinical-06 Medication Record).
+            // (never below the rows themselves when the page is already too short for them).
+            var keptH = remainingMm > fittedH
+                ? Math.Min(remainingMm, Math.Max(fittedH, element.Box.HMm))
+                : fittedH;
+            return (WithWindow(element, from, fitCount, keptH), null);
+        }
+
+        var fitted = WithWindow(element, from, fitCount, fittedH);
 
         var leftCount = remainingRows - fitCount;
         var leftoverH = headerH + leftCount * rowH;

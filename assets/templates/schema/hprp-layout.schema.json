@@ -222,6 +222,10 @@
           "type": "string",
           "description": "Optional display format for bind / items / segments, e.g. date:be or date:ce:d MMMM yyyy (HprpBindFormat)."
         },
+        "fallbackBind": {
+          "type": "string",
+          "description": "box-text with format image:WxH: bind path of the text printed instead when the image bind is empty or not an image (ThaiUR logo cell: unit.fullName)."
+        },
         "prefix": {
           "type": "string",
           "description": "HEM-1074 Phase 3: text before a non-empty bound value (never on an empty value / emptyText)."

@@ -649,6 +649,11 @@ internal static class HemosheetDesignerEngine
                         .Element(x => ComposeElement(spec, x, kidItem, vm, package, dialysisRows, designerVm, context, h));
                     offset += h;
                 }
+
+                // Column group frame painted again after its children: children (field-rows / box-text) paint a
+                // white background over the frame, which erased the left/right borders of bordered column
+                // groups (ThaiUR footer: divider between Nursing management and Health education).
+                layers.Layer().Element(frame => DesignerPageComposer.ComposeFlowElement(frame, e, designerVm.Value, context));
             });
             return;
         }
