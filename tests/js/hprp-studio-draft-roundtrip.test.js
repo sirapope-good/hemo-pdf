@@ -102,13 +102,14 @@ test("edit of one element only changes that element (hd-title text)", () => {
   const state = openInDesigner(loadVariant("default-designer"));
   global.TableDesigner.renderAll();
   const before = JSON.parse(JSON.stringify(state.draft));
-  const title = state.draft.layout.elements.find((e) => e.id === "hd-header").children.find((c) => c.id === "hd-title");
+  const findById = (list, id) => { for (const x of list || []) { if (x.id === id) return x; const hit = findById(x.children, id); if (hit) return hit; } return null; };
+  const title = findById(state.draft.layout.elements, "hd-title");
   title.text = "Hemodialysis Record - QA Clinic";
   delete title.bind; // Inspector text edit clears the bind (bug 2 fix)
   global.TableDesigner.renderAll();
   global.TableDesigner.prepareForPreview();
   const expected = JSON.parse(JSON.stringify(before));
-  const et = expected.layout.elements.find((e) => e.id === "hd-header").children.find((c) => c.id === "hd-title");
+  const et = findById(expected.layout.elements, "hd-title");
   et.text = "Hemodialysis Record - QA Clinic";
   delete et.bind;
   assert.deepStrictEqual(state.draft, expected);
