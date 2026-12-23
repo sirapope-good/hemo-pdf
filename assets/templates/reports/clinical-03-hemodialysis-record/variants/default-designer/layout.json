@@ -45,7 +45,8 @@
             "grow": true,
             "padLeftPt": 2,
             "padRightPt": 2,
-            "padTopPt": 1
+            "padTopPt": 1,
+            "borderBottom": "none"
           },
           "children": [
             {
@@ -110,7 +111,9 @@
             "grow": true,
             "padLeftPt": 2,
             "padRightPt": 2,
-            "padTopPt": 1
+            "padTopPt": 1,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "children": [
             {
@@ -405,7 +408,8 @@
         "hMm": 70.5
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "borderBottom": "none"
       },
       "children": [
         {
@@ -440,10 +444,12 @@
               "text": "Topic",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7.2
+                "fontSize": 7.2,
+                "borderRight": "thin",
+                "borderBottom": "thin"
               }
             },
             {
@@ -461,10 +467,12 @@
               "text": "Assessment",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7.2
+                "fontSize": 7.2,
+                "borderRight": "thin",
+                "borderBottom": "thin"
               }
             },
             {
@@ -482,10 +490,11 @@
               "text": "Volume Assessment",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7.2
+                "fontSize": 7.2,
+                "borderBottom": "thin"
               }
             }
           ]
@@ -536,9 +545,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -562,9 +573,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -588,9 +601,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -614,9 +629,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -640,9 +657,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -666,9 +685,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -692,9 +713,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -718,9 +741,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -744,9 +769,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -770,9 +797,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -796,9 +825,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -822,9 +853,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -848,9 +881,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -874,9 +909,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -900,9 +937,10 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin"
                   },
                   "segments": [
                     {
@@ -945,9 +983,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -984,9 +1024,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1023,9 +1065,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1062,9 +1106,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1101,9 +1147,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1140,9 +1188,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1179,9 +1229,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1218,9 +1270,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1257,9 +1311,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1296,9 +1352,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1335,9 +1393,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1374,9 +1434,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1413,9 +1475,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1452,9 +1516,11 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin",
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -1491,9 +1557,10 @@
                     "hMm": 4.4
                   },
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderRight": "thin"
                   },
                   "segments": [
                     {
@@ -1534,7 +1601,7 @@
                 "hMm": 66
               },
               "chrome": {
-                "border": "thin"
+                "border": "none"
               },
               "children": [
                 {
@@ -1790,10 +1857,12 @@
                   "text": "Outcome",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderTop": "thin",
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -1844,7 +1913,8 @@
                   "chrome": {
                     "border": "none",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderBottom": "thin"
                   },
                   "segments": [
                     {
@@ -2074,7 +2144,9 @@
         "hMm": 70.5
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "borderLeft": "none",
+        "borderBottom": "none"
       },
       "children": [
         {
@@ -2089,10 +2161,11 @@
             "hMm": 4.5
           },
           "chrome": {
-            "border": "thin",
+            "border": "none",
             "style": "thaiur",
             "fontSize": 6.8,
-            "headerFill": "$branding.sectionHeaderBackground"
+            "headerFill": "$branding.sectionHeaderBackground",
+            "borderBottom": "thin"
           },
           "segments": [
             {
@@ -2170,7 +2243,8 @@
                 "hMm": 61.5
               },
               "chrome": {
-                "border": "thin"
+                "border": "none",
+                "borderRight": "thin"
               },
               "children": [
                 {
@@ -2354,10 +2428,12 @@
                   "text": "Anticoagulant",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderTop": "thin",
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -2522,10 +2598,12 @@
                   "text": "Vascular Access",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderTop": "thin",
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -2653,7 +2731,7 @@
                 "hMm": 61.5
               },
               "chrome": {
-                "border": "thin"
+                "border": "none"
               },
               "children": [
                 {
@@ -2671,10 +2749,11 @@
                   "text": "Dialysate",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -2947,10 +3026,12 @@
                   "text": "Time Dialysis",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 6.8
+                    "fontSize": 6.8,
+                    "borderTop": "thin",
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -3071,9 +3152,10 @@
             "hMm": 4.5
           },
           "chrome": {
-            "border": "thin",
+            "border": "none",
             "style": "thaiur",
-            "fontSize": 5.5
+            "fontSize": 5.5,
+            "borderTop": "thin"
           },
           "segments": [
             {
@@ -3275,7 +3357,8 @@
         "cellVAlign": "middle",
         "padLeftPt": 1,
         "padRightPt": 1,
-        "ellipsisByDesign": true
+        "ellipsisByDesign": true,
+        "grow": true
       }
     },
     {
@@ -3484,7 +3567,8 @@
         "cellVAlign": "middle",
         "padLeftPt": 1,
         "padRightPt": 1,
-        "ellipsisByDesign": true
+        "ellipsisByDesign": true,
+        "grow": true
       }
     },
     {
@@ -3501,7 +3585,9 @@
       "chrome": {
         "border": "thin",
         "style": "thaiur",
-        "fontSize": 7
+        "fontSize": 7,
+        "borderTop": "none",
+        "borderBottom": "none"
       },
       "segments": [
         {
@@ -3525,7 +3611,7 @@
           "boldLabel": true,
           "regular": true,
           "padLeftPt": 2,
-          "dividerLeft": true
+          "dividerBefore": true
         }
       ]
     },
@@ -3565,7 +3651,8 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderBottom": "none"
           },
           "text": "HD FLUID"
         },
@@ -3587,7 +3674,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3614,7 +3703,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3641,7 +3732,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3668,7 +3761,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3695,7 +3790,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3722,7 +3819,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3769,7 +3868,8 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderBottom": "none"
           },
           "text": "HD FLUID"
         },
@@ -3791,7 +3891,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3818,7 +3920,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3845,7 +3949,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3872,7 +3978,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3899,7 +4007,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3926,7 +4036,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3953,7 +4065,9 @@
             "headerFill": "#FFFFFF",
             "style": "thaiur",
             "fontSize": 6.5,
-            "grow": true
+            "grow": true,
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "items": [
             {
@@ -3995,7 +4109,8 @@
             "hMm": 70.2
           },
           "chrome": {
-            "border": "thin"
+            "border": "thin",
+            "borderBottom": "none"
           },
           "children": [
             {
@@ -4013,10 +4128,11 @@
               "text": "Complication",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7
+                "fontSize": 7,
+                "borderBottom": "thin"
               }
             },
             {
@@ -4419,10 +4535,12 @@
               "text": "Technical Complication",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7
+                "fontSize": 7,
+                "borderTop": "thin",
+                "borderBottom": "thin"
               }
             },
             {
@@ -4616,7 +4734,9 @@
             "hMm": 70.2
           },
           "chrome": {
-            "border": "thin"
+            "border": "thin",
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "children": [
             {
@@ -4634,10 +4754,11 @@
               "text": "Nursing Intervention",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7
+                "fontSize": 7,
+                "borderBottom": "thin"
               }
             },
             {
@@ -5270,7 +5391,9 @@
             "hMm": 70.2
           },
           "chrome": {
-            "border": "thin"
+            "border": "thin",
+            "borderLeft": "none",
+            "borderBottom": "none"
           },
           "children": [
             {
@@ -5288,10 +5411,11 @@
               "text": "Health Education",
               "align": "center",
               "chrome": {
-                "border": "thin",
+                "border": "none",
                 "headerFill": "$branding.sectionHeaderBackground",
                 "style": "thaiur",
-                "fontSize": 7
+                "fontSize": 7,
+                "borderBottom": "thin"
               }
             },
             {
@@ -5591,7 +5715,9 @@
               },
               "chrome": {
                 "border": "thin",
-                "grow": true
+                "grow": true,
+                "borderLeft": "none",
+                "borderBottom": "none"
               },
               "children": [
                 {
@@ -5609,7 +5735,7 @@
                   "text": "Medication During Hemodialysis",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
                     "fontSize": 7
@@ -5742,7 +5868,9 @@
               },
               "chrome": {
                 "border": "thin",
-                "grow": true
+                "grow": true,
+                "borderLeft": "none",
+                "borderBottom": "none"
               },
               "children": [
                 {
@@ -5760,10 +5888,11 @@
                   "text": "Physician's Note",
                   "align": "center",
                   "chrome": {
-                    "border": "thin",
+                    "border": "none",
                     "headerFill": "$branding.sectionHeaderBackground",
                     "style": "thaiur",
-                    "fontSize": 7
+                    "fontSize": 7,
+                    "borderBottom": "thin"
                   }
                 },
                 {
@@ -5776,7 +5905,7 @@
                     "xMm": 113,
                     "yMm": 258.9,
                     "wMm": 92.9,
-                    "hMm": 28
+                    "hMm": 29
                   },
                   "bind": "defaultForm.footer.physicianNote",
                   "align": "left",

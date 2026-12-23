@@ -185,8 +185,9 @@ public class Qe11DesignerPrimitiveTests
             s.Remove("labelAuto");
         var without = Render(layout, "thaiur");
         // PdfPig joins "BP" and "133/67" into one word when they touch; compare letter origins of the value.
-        var v0 = Letter(with, '1', left: 270, bottom: 88);
-        var v1 = Letter(without, '1', left: 270, bottom: 88);
+        var pvY = Word(with, "Vital").Bottom;
+        var v0 = Letter(with, '1', left: 270, bottom: pvY);
+        var v1 = Letter(without, '1', left: 270, bottom: pvY);
         Assert.True(v1 - v0 > 1.0, $"single run value {v1} should start after the label space vs {v0}");
     }
 

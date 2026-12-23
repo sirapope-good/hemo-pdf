@@ -197,6 +197,9 @@ public sealed class HemosheetMedicineRecordViewModel
     public string? MedicineName { get; init; }
     public string? Route { get; init; }
     public float? Quantity { get; init; }
+    public string? CreatorName { get; init; }
+    public string? AdministratorName { get; init; }
+    public string? VerifiedByName { get; init; }
 }
 
 public sealed class HemosheetLabsViewModel

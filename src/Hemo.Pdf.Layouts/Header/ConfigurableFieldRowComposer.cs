@@ -27,8 +27,10 @@ public static class ConfigurableFieldRowComposer
         HprpDesignerElement element,
         JsonElement? data)
     {
-        // qe11: chrome.borderBottom — bottom rule drawn as an overlay so the row content does not move.
-        var bottom = RuleWidth(element.Chrome?.BorderBottom, element.Chrome);
+        // qe11: chrome.borderBottom (without other side overrides) — bottom rule drawn as an overlay so
+        // the row content does not move (keeps ThaiUR byte-identical).
+        var hasOtherSides = HprpChrome.HasNonBottomSideBorderOverrides(element.Chrome);
+        var bottom = hasOtherSides ? 0f : RuleWidth(element.Chrome?.BorderBottom, element.Chrome);
         if (bottom <= 0)
         {
             ComposeCore(container, element, data);
@@ -69,9 +71,17 @@ public static class ConfigurableFieldRowComposer
         var fill = HprpChrome.FileHeaderFillOrNull(chrome) ?? Colors.White;
 
         var grow = chrome?.Grow == true;
-        var framed = container
-            .Border(bw)
-            .Background(fill);
+        var thinW = thaiur ? HemosheetThaiUrStyle.BorderWidth : 0.5f;
+        IContainer framed;
+        if (HprpChrome.HasNonBottomSideBorderOverrides(chrome))
+        {
+            var s = HprpChrome.ResolveSideBorderWidths(chrome, bw, thinW);
+            framed = container.BorderTop(s.Top).BorderRight(s.Right).BorderBottom(s.Bottom).BorderLeft(s.Left).Background(fill);
+        }
+        else
+        {
+            framed = container.Border(bw).Background(fill);
+        }
         // HEM-1074 (G): chrome.grow — MinHeight row (C# Default header meta lines): long text wraps and grows the row.
         var box = grow
             ? framed.MinHeight(Math.Max(3f, element.Box.HMm), Mm)

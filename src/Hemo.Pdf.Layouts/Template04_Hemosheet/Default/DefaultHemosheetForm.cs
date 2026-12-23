@@ -55,7 +55,7 @@ internal sealed class DefaultHemosheetForm
                 });
                 page.Item().Element(c => PrePostVitalsRow(c, vm));
                 page.Item().Element(c => FluidSummaryRow(c, vm));
-                page.Item().Element(c => DefaultHemosheetFooter.ComposeBand(c, vm));
+                page.Item().ExtendVertical().AlignBottom().Element(c => DefaultHemosheetFooter.ComposeBand(c, vm));
             });
     }
 
@@ -178,17 +178,12 @@ internal sealed class DefaultHemosheetForm
             maxRowsBySpace = 1;
 
         var dataRows = vm.DialysisRecords.Count;
-        var desired = Math.Max(
-            vm.LayoutContext.ReportSettings.FixedLines.Dialysis,
-            dataRows + 1);
-        if (desired <= 0)
-            desired = 8;
-
-        // Must paint every real record (may multi-page). Otherwise clamp to page budget.
+        // Must paint every real record (may multi-page). Otherwise fill leftover page space
+        // so the footer sits flush at the bottom of page 1.
         if (dataRows > maxRowsBySpace)
             return dataRows;
 
-        return Math.Min(desired, maxRowsBySpace);
+        return maxRowsBySpace;
     }
 
     private const float PrePostVitalsHeightMm = 6.5f;

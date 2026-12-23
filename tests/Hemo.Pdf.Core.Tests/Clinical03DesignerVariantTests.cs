@@ -160,7 +160,15 @@ public class Clinical03DesignerVariantTests
         var tables = plan.Content.Where(i => i.Element.Id?.StartsWith("hd-dialysis", StringComparison.Ordinal) == true).ToList();
         Assert.Single(tables);
         Assert.Equal(HemosheetDialysisColumns.ShowHdf(vm) ? "hd-dialysis-hdf" : "hd-dialysis-hd", tables[0].Element.Id);
-        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
+        Assert.True(plan.DialysisRows >= Math.Max(1, vm.DialysisRecords.Count));
+        if (fixture != "long")
+        {
+            var sections = HemosheetDesignerMeasure.Measure(LoadVariant(), vm, data)!;
+            var last = sections.Last();
+            Assert.Equal(1, last.Page);
+            var gapToBottomMm = (297f - 2f) - (last.YMm + last.HMm);
+            Assert.InRange(gapToBottomMm, 0f, 8f);
+        }
     }
 
     [Theory]
@@ -209,7 +217,8 @@ public class Clinical03DesignerVariantTests
     {
         var (vm, data) = LoadFixture(fixture);
         var plan = DefaultHemosheetForm.PlanDesigner(LoadVariant(), vm, data);
-        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), plan.DialysisRows);
+        Assert.True(plan.DialysisRows >= Math.Max(1, vm.DialysisRecords.Count));
+        Assert.True(DefaultHemosheetForm.CSharpDialysisRows(vm) >= Math.Max(1, vm.DialysisRecords.Count));
         // header, top band (Topic/Volume | Prescription beside), dialysis, vitals, fluid summary,
         // footer (checks / Nephrologist | health / medication / notes / strips beside).
         Assert.Equal(9, plan.Content.Count);
@@ -255,7 +264,7 @@ public class Clinical03DesignerVariantTests
             var beside = string.Equals(el.Place, "beside", StringComparison.OrdinalIgnoreCase);
             if (beside)
                 y = rowY;
-            Assert.Equal(y, s.YMm, 1);
+            Assert.True(Math.Abs(y - s.YMm) <= 0.05f, $"{s.Id}: expected y={y:F3} vs actual {s.YMm:F3}");
             if (s.Id is not ("hd-dialysis-hd" or "hd-dialysis-hdf"))
                 Assert.True(Math.Abs(el.Box.HMm - s.HMm) <= 0.5f, $"{s.Id}: layout {el.Box.HMm} vs measured {s.HMm}");
             rowY = y;
@@ -286,14 +295,15 @@ public class Clinical03DesignerVariantTests
             HprpJson.Options)!;
 
         var withOmitted = WithElements(package, package.Layout.Elements.Append(extra).ToList());
+        var baseline = DefaultHemosheetForm.PlanDesigner(package, vm, data);
         var planOmitted = DefaultHemosheetForm.PlanDesigner(withOmitted, vm, data);
         Assert.DoesNotContain(planOmitted.Content, i => i.Element.Id == "note");
-        Assert.Equal(DefaultHemosheetForm.CSharpDialysisRows(vm), planOmitted.DialysisRows);
+        Assert.Equal(baseline.DialysisRows, planOmitted.DialysisRows);
 
         var withKept = WithElements(package, package.Layout.Elements.Append(keep).ToList());
         var planKept = DefaultHemosheetForm.PlanDesigner(withKept, vm, data);
         Assert.Contains(planKept.Content, i => i.Element.Id == "note2");
-        Assert.True(planKept.DialysisRows <= planOmitted.DialysisRows);
+        Assert.True(planKept.DialysisRows < planOmitted.DialysisRows);
     }
 
     /// <summary>

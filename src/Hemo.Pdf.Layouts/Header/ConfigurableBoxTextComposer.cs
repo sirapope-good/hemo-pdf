@@ -34,8 +34,17 @@ public static class ConfigurableBoxTextComposer
 
         // HEM-1074 (G): chrome.grow — MinHeight box (C# Default fluid summary cells): text wraps, never clamps.
         var grow = chrome?.Grow == true;
-        var framed = container
-            .Border(bw);
+        var thinW = thaiur ? HemosheetThaiUrStyle.BorderWidth : 0.5f;
+        IContainer framed;
+        if (HprpChrome.HasSideBorderOverrides(chrome))
+        {
+            var s = HprpChrome.ResolveSideBorderWidths(chrome, bw, thinW);
+            framed = container.BorderTop(s.Top).BorderRight(s.Right).BorderBottom(s.Bottom).BorderLeft(s.Left);
+        }
+        else
+        {
+            framed = container.Border(bw);
+        }
         // Balance spacers (chrome.spacer) paint no background: an opaque white fill covered the
         // neighbouring column border (ThaiUR footer divider beside the right spacer).
         if (chrome?.Spacer != true)

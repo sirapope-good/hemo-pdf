@@ -10,6 +10,7 @@ using Hemo.Pdf.Layouts.Hprp;
 using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Hemosheet;
 using Hemo.Pdf.Sections.ThaiUr;
+using QuestPDF.Elements;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
@@ -107,16 +108,65 @@ internal static class HemosheetDesignerEngine
                 // qe11 Phase 2: with an element dialysis (fill) table the C# form does not push the footer to
                 // the page bottom — leftover space stays under the footer (HDF sample). Same rule as Measure.
                 var hasFill = units.Any(u => u.Items.Any(i => Is(i.Widget, spec.DialysisWidget) || IsFillTable(spec, i)));
+                // Bottom pin: a layout whose dialysis fill table has chrome.grow (default-designer) keeps its
+                // bottom block flush with the bottom of the content band (see BottomPinComponent).
+                var pinFill = contentBand && items.Any(i => IsFillTable(spec, i) && i.Element.Chrome?.Grow == true);
+                var pinFrom = pinFill ? BottomBlockStart(units) : -1;
+                var unitIndex = -1;
                 foreach (var unit in units)
                 {
-                    // qe11: chrome.vAlign=bottom on the first element-based block pushes it (and the
-                    // blocks after it) to the bottom of the content band.
-                    if (contentBand && !snapped && !hasFill && IsSnapBottomUnit(spec, unit))
+                    unitIndex++;
+                    if (unitIndex == pinFrom)
                     {
-                        var gap = plan.ContentHeightMm - used;
-                        if (gap > 0.01f)
-                            col.Item().Height(gap, Unit.Millimetre);
+                        var tail = units.Skip(pinFrom).ToList();
+                        var head = tail.Take(tail.Count - 1).ToList();
+                        var last = tail[^1];
+                        col.Item().Dynamic(new BottomPinComponent(
+                            x =>
+                            {
+                                foreach (var t in head)
+                                {
+                                    if (t.Row)
+                                        x.Item().ShowEntire().Element(y => ComposeRow(spec, y, t, vm, package, plan, lazyVm, context));
+                                    else
+                                        x.Item().ShowEntire().Element(y => ComposeItem(spec, y, t.Items[0], vm, package, plan.DialysisRows, lazyVm, context));
+                                }
+                            },
+                            (c, extraMm) =>
+                            {
+                                if (last.Row)
+                                    ComposeRow(spec, c, last, vm, package, plan, lazyVm, context);
+                                else
+                                    ComposeItem(spec, c, last.Items[0], vm, package, plan.DialysisRows, lazyVm, context, extraMm);
+                            },
+                            tail.Sum(t => t.HeightMm),
+                            plan.ContentHeightMm));
+                        continue;
+                    }
+
+                    if (pinFrom >= 0 && unitIndex > pinFrom)
+                        continue;
+
+                    // qe11 / qe18: chrome.vAlign=bottom pins this block (and any trailing units) to the
+                    // bottom of its page's content band, working on both single-page and multi-page flows.
+                    if (contentBand && !pinFill && !snapped && IsSnapBottomUnit(spec, unit))
+                    {
+                        var tail = units.Skip(unitIndex).ToList();
+                        col.Item().ExtendVertical().AlignBottom().Element(c =>
+                            c.ShowEntire().Column(tailCol =>
+                            {
+                                if (plan.Gaps.BelowMm > 0.01f)
+                                    tailCol.Spacing(plan.Gaps.BelowMm, Unit.Millimetre);
+                                foreach (var t in tail)
+                                {
+                                    if (t.Row)
+                                        tailCol.Item().Element(x => ComposeRow(spec, x, t, vm, package, plan, lazyVm, context));
+                                    else
+                                        tailCol.Item().Element(x => ComposeItem(spec, x, t.Items[0], vm, package, plan.DialysisRows, lazyVm, context));
+                                }
+                            }));
                         snapped = true;
+                        break;
                     }
 
                     if (unit.Row)
@@ -166,7 +216,8 @@ internal static class HemosheetDesignerEngine
         var elements = HprpDesignerOmit.FilterForFlow(package.Layout.Elements, omitData, vm);
         // qe11 Phase 2: data-driven sizes (chrome.rowsFromBind tables, ThaiUR note rows, footer spacers).
         elements = ApplyDataDrivenSizes(elements, data, vm);
-        if (!HasFooterBand(elements))
+        var pageNumberNone = string.Equals(package.Layout.Page?.PageNumber?.Trim(), "none", StringComparison.OrdinalIgnoreCase);
+        if (!HasFooterBand(elements) && !pageNumberNone)
             plan.ContentHeightMm -= spec.PageNumberFooterMm;
         foreach (var e in elements)
         {
@@ -210,9 +261,12 @@ internal static class HemosheetDesignerEngine
                 // Element layouts declare it with chrome.budgetSlackMm on the element(s) above the table.
                 above += plan.Content.Take(fillAt).Sum(i => Math.Max(0f, i.Element.Chrome?.BudgetSlackMm ?? 0f));
                 var below = plan.Footer.Sum(i => i.EstimateMm) + BelowMm(spec, plan.Content, fillAt);
-                var rows = spec.PaintedRows(vm, spec.BudgetDialysisRows(vm, above, below));
-                var headerMm = Math.Max(0f, plan.Content[fillAt].Element.Chrome?.HeaderHeightMm ?? spec.RowHeightMm * 2f);
-                var rowMm = plan.Content[fillAt].Element.Chrome?.RowHeightMm ?? spec.RowHeightMm;
+                var fillEl = plan.Content[fillAt].Element;
+                var headerMm = Math.Max(0f, fillEl.Chrome?.HeaderHeightMm ?? spec.RowHeightMm * 2f);
+                var rowMm = fillEl.Chrome?.RowHeightMm ?? spec.RowHeightMm;
+                var rows = fillEl.Chrome?.Grow == true
+                    ? BudgetFillRowsForPage(vm, plan.ContentHeightMm, above, below, headerMm, rowMm)
+                    : spec.PaintedRows(vm, spec.BudgetDialysisRows(vm, above, below));
                 plan.DialysisRows = rows;
                 plan.Content[fillAt] = plan.Content[fillAt] with { EstimateMm = headerMm + rows * rowMm };
             }
@@ -259,9 +313,9 @@ internal static class HemosheetDesignerEngine
             return elements;
         var enriched = EnrichedData(data, vm);
         var sized = elements.Select(e => SizeElement(e, enriched)).ToList();
-        sized = BalanceColumns(sized, enriched);
-        // Spacers follow the C# estimate (above); the note rows themselves then take their real height.
+        // Grow wrapped note rows first so BalanceColumns aligns column bottoms to actual rendered height.
         sized = sized.Select(e => GrowWrapRows(e, enriched)).ToList();
+        sized = BalanceColumns(sized, enriched);
         return sized;
     }
 
@@ -401,7 +455,7 @@ internal static class HemosheetDesignerEngine
 
         static bool IsSpacer(HprpDesignerElement k) => k.Chrome?.Spacer == true;
         float Natural(HprpDesignerElement col) =>
-            (col.Children ?? []).Where(k => !IsSpacer(k)).Sum(ElementHeight) + WrapReserveMm(col, data);
+            (col.Children ?? []).Where(k => !IsSpacer(k)).Sum(ElementHeight);
 
         var target = cols.Max(x => Natural(x.e));
         foreach (var (col, index) in cols)
@@ -456,6 +510,107 @@ internal static class HemosheetDesignerEngine
         string.Equals(e.Type, HprpDesignerElementTypes.Group, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Element-based dialysis table: a non-dense config-table bound to <c>dialysisRecords</c>.</summary>
+    /// <summary>
+    /// Fills leftover page-1 height with blank dialysis rows when the layout's fill table has
+    /// <c>chrome.grow: true</c>, pinning the bottom section flush to the page bottom. When real
+    /// records exceed page 1, returns all real records so later pages paginate cleanly without overlap.
+    /// </summary>
+    private static int BudgetFillRowsForPage(
+        HemosheetReportViewModel vm,
+        float contentHeightMm,
+        float aboveMm,
+        float belowMm,
+        float headerMm,
+        float rowMm)
+    {
+        const float pageFillSafetyMm = 0.6f;
+        var available = contentHeightMm - pageFillSafetyMm - aboveMm - belowMm - headerMm;
+        var maxRows = rowMm > 0.1f ? (int)Math.Floor(available / rowMm) : 1;
+        if (maxRows < 1)
+            maxRows = 1;
+        var dataRows = vm.DialysisRecords.Count;
+        return dataRows > maxRows ? dataRows : maxRows;
+    }
+
+    /// <summary>Index of the bottom block: the last unit, plus the beside row right above it.</summary>
+    private static int BottomBlockStart(IReadOnlyList<DesignerUnit> units)
+    {
+        if (units.Count == 0)
+            return -1;
+        var start = units.Count - 1;
+        if (start > 0 && units[start - 1].Row)
+            start--;
+        return start;
+    }
+
+    /// <summary>
+    /// Bottom pin for grow-fill layouts. Page-aware: reads the space left on the page under the
+    /// preceding content. A block that starts at the top of a continuation page is pushed down so its
+    /// bottom edge lands on the bottom of the content band; a block that follows content on the same
+    /// page is stretched: the closing section (chrome.grow column) gets the leftover fraction as extra
+    /// height, so its frame reaches the bottom of the content band. When the block does not fit in the
+    /// space left, nothing is drawn and the block moves to the next page.
+    /// The natural height comes from the plan estimates (QuestPDF cannot measure Layers content on an
+    /// infinite canvas), corrected by <see cref="EstimateAdjustMm"/> measured from renders.
+    /// </summary>
+    private sealed class BottomPinComponent : IDynamicComponent
+    {
+        private const float PtToMm = 25.4f / 72f;
+        private const float ContinuationGapMm = 40f;
+        private const float EpsilonMm = 0.0f;
+
+        private readonly Action<ColumnDescriptor> _composeHead;
+        private readonly Action<IContainer, float> _composeLast;
+        private readonly float _estimateMm;
+        private readonly float _contentHeightMm;
+        public BottomPinComponent(
+            Action<ColumnDescriptor> composeHead,
+            Action<IContainer, float> composeLast,
+            float estimateMm,
+            float contentHeightMm)
+        {
+            _composeHead = composeHead;
+            _composeLast = composeLast;
+            _estimateMm = estimateMm;
+            _contentHeightMm = contentHeightMm;
+        }
+
+        private void Natural(ColumnDescriptor col, float extraLastMm)
+        {
+            _composeHead(col);
+            col.Item().Element(c => _composeLast(c, extraLastMm));
+        }
+
+        public DynamicComponentComposeResult Compose(DynamicContext context)
+        {
+            var natural = _estimateMm;
+            var avail = context.AvailableSize.Height * PtToMm;
+            var free = avail - natural;
+            var atPageTop = avail >= _contentHeightMm - 1f;
+
+            if (free < -0.05f && !atPageTop)
+            {
+                return new DynamicComponentComposeResult
+                {
+                    Content = context.CreateElement(_ => { }),
+                    HasMoreContent = true,
+                };
+            }
+
+            var content = context.CreateElement(c =>
+            {
+                if (free <= 0.2f)
+                    c.Column(col => Natural(col, 0f));
+                else if (atPageTop && free > ContinuationGapMm)
+                    c.PaddingTop(free - EpsilonMm, Unit.Millimetre).Column(col => Natural(col, 0f));
+                else
+                    c.Column(col => Natural(col, free - EpsilonMm));
+            });
+
+            return new DynamicComponentComposeResult { Content = content, HasMoreContent = false };
+        }
+    }
+
     internal static bool IsFillTable(HemosheetDesignerFormSpec spec, DesignerItem item) =>
         !IsOwned(spec, item)
         && string.Equals(item.Element.Type, HprpDesignerElementTypes.ConfigTable, StringComparison.OrdinalIgnoreCase)
@@ -962,7 +1117,8 @@ internal static class HemosheetDesignerEngine
         HprpPackage package,
         int dialysisRows,
         Lazy<DesignerCanvasViewModel> designerVm,
-        PdfReportContext context)
+        PdfReportContext context,
+        float extraMm = 0f)
     {
         var w = item.Widget;
         if (Is(w, spec.DialysisWidget))
@@ -990,7 +1146,7 @@ internal static class HemosheetDesignerEngine
             var target = c;
             if (item.Element.ManualWidth && item.Element.Box.WMm > 0)
                 target = target.AlignLeft().Width(item.Element.Box.WMm, Unit.Millimetre);
-            var h = IsFillTable(spec, item) ? item.EstimateMm : HeightOf(item);
+            var h = (IsFillTable(spec, item) ? item.EstimateMm : HeightOf(item)) + Math.Max(0f, extraMm);
             // HEM-1074 (G): a chrome.grow row group is a C# MinHeight table row (Default fluid summary).
             if (IsRowGroup(item.Element) && item.Element.Chrome?.Grow == true)
                 target = target.MinHeight(Math.Max(1f, h), Unit.Millimetre);

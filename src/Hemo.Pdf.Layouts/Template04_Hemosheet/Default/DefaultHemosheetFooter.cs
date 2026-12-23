@@ -19,19 +19,6 @@ internal static class DefaultHemosheetFooter
     /// <summary>Base height for one nurse-note row (one text line + padding).</summary>
     private const float NoteRowHeightMm = 5.5f;
 
-    /// <summary>
-    /// Extra wrapped lines are tighter than the first row box (padding already in
-    /// <see cref="NoteRowHeightMm"/>). Used for spacer / page-budget estimates.
-    /// </summary>
-    private const float NoteWrappedLineMm = 3.4f;
-
-    /// <summary>
-    /// Approx. characters per nurse-note content cell (right column minus signer).
-    /// Tuned to QuestPDF wrap at ThaiUR content width — too low overestimates height
-    /// and desyncs the left spacer (strips look “floated”).
-    /// </summary>
-    private const int NoteCharsPerLine = 56;
-
     public const int MinNurseNoteSlots = 2;
     public const int MaxNurseNoteSlots = 4;
 
@@ -48,7 +35,7 @@ internal static class DefaultHemosheetFooter
     public const float PageNumberFooterMm = 9f;
 
     /// <summary>Headroom so wrap / border / font metrics do not push footer to page 2.</summary>
-    public const float LayoutSafetyMm = 14f;
+    public const float LayoutSafetyMm = 4f;
 
     /// <summary>Post Vital + AVF + Dialysis Nurse + Dialysis NA (right column only).</summary>
     public static float RightStripBandHeightMm => 4f * HemosheetDefaultStyle.PostStripRowHeightMm;
@@ -182,24 +169,16 @@ internal static class DefaultHemosheetFooter
         return total;
     }
 
-    /// <summary>Estimated rendered height for one nurse-note slot (matches MinHeight + wrap).</summary>
+    /// <summary>
+    /// Rendered height of one nurse-note slot. Default note rows are ClampLines(2) inside a
+    /// 5.5 mm MinHeight box, and a two-line note still fits that box (measured: every long-fixture
+    /// note row renders 5.5 mm). The earlier estimate added 3.4 mm per wrapped line, which
+    /// overestimated the right column, so the left spacer pushed the Nephrologist cell below the
+    /// band when the footer started a continuation page (long fixture, page 2).
+    /// </summary>
     internal static float EstimateNoteRowHeightMm(string display)
     {
-        var lines = EstimateNoteLines(display);
-        if (lines <= 1)
-            return NoteRowHeightMm;
-        return NoteRowHeightMm + (lines - 1) * NoteWrappedLineMm;
-    }
-
-    /// <summary>How many wrapped lines a nurse-note display string needs (1..<see cref="HemosheetDefaultStyle.NurseNoteMaxLines"/>).</summary>
-    internal static int EstimateNoteLines(string display)
-    {
-        if (string.IsNullOrWhiteSpace(display) || display == "-")
-            return 1;
-
-        var length = display.Trim().Length;
-        var lines = (int)Math.Ceiling(length / (double)NoteCharsPerLine);
-        return Math.Clamp(lines, 1, HemosheetDefaultStyle.NurseNoteMaxLines);
+        return NoteRowHeightMm;
     }
 
     internal static string FormatNoteDisplay(string label, string? content)

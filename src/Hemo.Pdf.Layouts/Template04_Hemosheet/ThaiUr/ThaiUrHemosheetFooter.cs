@@ -1,5 +1,6 @@
 using Hemo.Pdf.Core.Models.Hemosheet;
 using Hemo.Pdf.Core.Rendering;
+using Hemo.Pdf.Rendering;
 using Hemo.Pdf.Sections.Helpers;
 using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
@@ -20,11 +21,7 @@ internal static class ThaiUrHemosheetFooter
     /// <summary>Base height for one nurse-note row (one text line + padding).</summary>
     private const float NoteRowHeightMm = 5.5f;
 
-    /// <summary>
-    /// Extra wrapped lines are tighter than the first row box (padding already in
-    /// <see cref="NoteRowHeightMm"/>). Used for spacer / page-budget estimates.
-    /// </summary>
-    private const float NoteWrappedLineMm = 3.4f;
+    private const float PtPerMm = 72f / 25.4f;
 
     /// <summary>
     /// Approx. characters per nurse-note content cell (right column minus signer).
@@ -49,7 +46,7 @@ internal static class ThaiUrHemosheetFooter
     public const float PageNumberFooterMm = 7f;
 
     /// <summary>Headroom so slight wrap / border / page-footer error does not push content to page 2.</summary>
-    public const float LayoutSafetyMm = 10f;
+    public const float LayoutSafetyMm = 2f;
 
     /// <summary>Post Vital + AVF + Dialysis Nurse + Dialysis NA (right column only).</summary>
     public static float RightStripBandHeightMm => 4f * HemosheetThaiUrStyle.PostStripRowHeightMm;
@@ -208,10 +205,17 @@ internal static class ThaiUrHemosheetFooter
     /// <summary>Estimated rendered height for one nurse-note slot (matches MinHeight + wrap).</summary>
     internal static float EstimateNoteRowHeightMm(string display)
     {
-        var lines = EstimateNoteLines(display);
+        if (string.IsNullOrWhiteSpace(display) || display == "-")
+            return NoteRowHeightMm;
+        var widthPt = (RightColumnMm - 28f) * PtPerMm - 2f;
+        var lines = Math.Clamp(
+            TextWidthEstimator.EstimateLines(display.Trim(), widthPt, HemosheetThaiUrStyle.BaseFontSize),
+            1,
+            HemosheetThaiUrStyle.NurseNoteMaxLines);
         if (lines <= 1)
             return NoteRowHeightMm;
-        return NoteRowHeightMm + (lines - 1) * NoteWrappedLineMm;
+        var renderedMm = (lines * HemosheetThaiUrStyle.BaseFontSize + 0.8f) / PtPerMm;
+        return Math.Max(NoteRowHeightMm, renderedMm);
     }
 
     /// <summary>How many wrapped lines a nurse-note display string needs (1..<see cref="HemosheetThaiUrStyle.NurseNoteMaxLines"/>).</summary>

@@ -51,10 +51,14 @@ public static class DefaultDesignerFields
         footer["hemodialysisNurses"] = string.IsNullOrWhiteSpace(vm.NursesInShift) ? "-" : vm.NursesInShift!;
         if (footer["medicines"] is JsonArray meds)
         {
-            foreach (var node in meds)
+            for (var i = 0; i < meds.Count; i++)
             {
-                if (node is JsonObject mo && mo["sign"] is null)
-                    mo["sign"] = "";
+                if (meds[i] is not JsonObject mo)
+                    continue;
+                var existing = mo["sign"]?.GetValue<string>();
+                if (!string.IsNullOrWhiteSpace(existing))
+                    continue;
+                mo["sign"] = i < vm.MedicineRecords.Count ? MedicineSign(vm.MedicineRecords[i]) : "";
             }
         }
 
@@ -511,5 +515,29 @@ public static class DefaultDesignerFields
         yield return ("defaultForm.topBand.duration", "ระยะเวลาฟอก (Hours)");
         yield return ("defaultForm.topBand.durationTrdp", "ระยะเวลาฟอก (hour(s))");
         yield return ("defaultForm.topBand.timeOff", "เวลาสิ้นสุดฟอก HH:mm");
+    }
+
+    /// <summary>RN's Signature 1 / 2: ผู้ให้ยา (administrator, else creator) and ผู้เตรียม/ยืนยัน.</summary>
+    private static string MedicineSign(HemosheetMedicineRecordViewModel m)
+    {
+        var first = FirstNonEmpty(m.AdministratorName, m.CreatorName);
+        var second = FirstNonEmpty(m.VerifiedByName);
+        if (first is null && second is null)
+            return "";
+        if (second is null)
+            return first!;
+        if (first is null)
+            return second;
+        return first + " / " + second;
+    }
+
+    private static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+                return value.Trim();
+        }
+        return null;
     }
 }

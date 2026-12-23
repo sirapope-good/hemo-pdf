@@ -59,11 +59,9 @@ internal sealed class ThaiUrHemosheetForm
                     using (ReportSectionHeaderChrome.Begin(dialysisFill))
                         DialysisTable(c, vm, Math.Max(dialysisRows, vm.DialysisRecords.Count), dialysisHeaders);
                 });
-                page.Item().Border(Bw).Column(mid =>
-                {
-                    mid.Item().Element(c => FluidSummaryRow(c, vm));
-                    mid.Item().Element(c => ThaiUrHemosheetFooter.ComposeBand(c, vm));
-                });
+                page.Item().Element(c => FluidSummaryRow(c, vm));
+                page.Item().ExtendVertical().AlignBottom().Element(c =>
+                    c.Border(Bw).Element(x => ThaiUrHemosheetFooter.ComposeBand(x, vm)));
             });
     }
 
@@ -143,7 +141,7 @@ internal sealed class ThaiUrHemosheetForm
     }
 
     // PreVital / filled cells can render taller than fixed-Rh estimates (QuestPDF table growth).
-    private const float TopBandContentSlackMm = 12f;
+    private const float TopBandContentSlackMm = 0f;
 
     private static float HeaderEstimateMm() =>
         HemosheetThaiUrStyle.TitleHeightMm + HemosheetThaiUrStyle.MetaRowHeightMm;
@@ -184,9 +182,7 @@ internal sealed class ThaiUrHemosheetForm
         }
 
         var nursingMm = HemosheetThaiUrStyle.HeaderBarHeightMm + nursingBodyMm;
-        // PreVital / filled cells can render taller than fixed-Rh estimates (QuestPDF table growth).
-        const float topBandContentSlackMm = 12f;
-        return headerMm + topMm + nursingMm + topBandContentSlackMm;
+        return headerMm + topMm + nursingMm + TopBandContentSlackMm;
     }
 
     private static int EstimateWrappedLines(string? text)
@@ -218,25 +214,17 @@ internal sealed class ThaiUrHemosheetForm
             - aboveDialysisMm
             - bottomFloorMm;
 
-        // Negative / zero space → no blank padding rows (still paint real records below).
         var maxRowsBySpace = (int)Math.Floor((availableForDialysisMm - dialysisHeaderMm) / Rh);
-        if (maxRowsBySpace < 0)
-            maxRowsBySpace = 0;
+        if (maxRowsBySpace < 1)
+            maxRowsBySpace = 1;
 
         var dataRows = vm.DialysisRecords.Count;
-        // Prefer one trailing blank when space allows; never invent blanks that shove the footer
-        // to page 2 (Studio sample + PreVital used to tip over with a forced blank row).
-        var desired = Math.Max(
-            vm.LayoutContext.ReportSettings.FixedLines.Dialysis,
-            dataRows == 0 ? 0 : dataRows + 1);
-        if (desired <= 0)
-            desired = dataRows > 0 ? dataRows : Math.Min(8, maxRowsBySpace);
-
-        // Paint every real record even when that needs a 2nd page; otherwise clamp to page budget.
+        // Paint every real record even when that needs a 2nd page; otherwise fill leftover page
+        // space so the footer sits flush at the bottom of page 1.
         if (dataRows > maxRowsBySpace)
             return dataRows;
 
-        return Math.Min(desired, maxRowsBySpace);
+        return maxRowsBySpace;
     }
 
     // Every row in this band is a fixed-length checklist (same count for every patient), so each

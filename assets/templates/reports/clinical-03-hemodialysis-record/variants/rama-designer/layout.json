@@ -46,10 +46,11 @@
           "bind": "rama.header.clinicInfo",
           "align": "left",
           "chrome": {
-            "border": "thin",
+            "border": "none",
             "fontSize": 7.5,
             "style": "thaiur",
-            "headerFill": "#FFFFFF"
+            "headerFill": "#FFFFFF",
+            "borderRight": "thin"
           }
         },
         {
@@ -66,9 +67,10 @@
           "text": "Hemodialysis Record",
           "align": "center",
           "chrome": {
-            "border": "thin",
+            "border": "none",
             "fontSize": 11,
-            "headerFill": "#FFFFFF"
+            "headerFill": "#FFFFFF",
+            "borderRight": "thin"
           }
         },
         {
@@ -84,7 +86,7 @@
             "hMm": 22
           },
           "chrome": {
-            "border": "thin"
+            "border": "none"
           },
           "children": [
             {
@@ -3400,7 +3402,8 @@
         "hMm": 18
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -3505,7 +3508,8 @@
         "hMm": 13.4
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -3620,7 +3624,8 @@
         "hMm": 9.2
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -3724,7 +3729,8 @@
         "hMm": 16
       },
       "chrome": {
-        "border": "thin"
+        "border": "thin",
+        "vAlign": "bottom"
       },
       "children": [
         {
@@ -3846,7 +3852,8 @@
       "chrome": {
         "border": "none",
         "fontSize": 10,
-        "headerFill": "#FFFFFF"
+        "headerFill": "#FFFFFF",
+        "vAlign": "bottom"
       }
     },
     {

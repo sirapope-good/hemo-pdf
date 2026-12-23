@@ -178,17 +178,25 @@ public static class DesignerPageComposer
         var bw = string.IsNullOrWhiteSpace(element.Chrome?.Border)
             ? 0f
             : HprpChrome.ResolveBorderWidth(element.Chrome);
+        var hasSides = HprpChrome.HasSideBorderOverrides(element.Chrome);
+        var sides = hasSides
+            ? HprpChrome.ResolveSideBorderWidths(element.Chrome, bw, 0.5f)
+            : (Top: bw, Right: bw, Bottom: bw, Left: bw);
+        var anyBorder = sides.Top > 0 || sides.Right > 0 || sides.Bottom > 0 || sides.Left > 0;
         var splitMm = HprpChrome.ResolveSplitAtMm(element.Chrome);
-        if (bw <= 0 && splitMm <= 0)
+        if (!anyBorder && splitMm <= 0)
             return;
 
         container.Layers(layers =>
         {
             layers.PrimaryLayer().Element(c =>
             {
-                if (bw > 0)
+                if (anyBorder)
                 {
-                    c.Border(bw)
+                    IContainer bordered = hasSides
+                        ? c.BorderTop(sides.Top).BorderRight(sides.Right).BorderBottom(sides.Bottom).BorderLeft(sides.Left)
+                        : c.Border(bw);
+                    bordered
                         .BorderColor(Colors.Black)
                         .ExtendHorizontal()
                         .ExtendVertical();

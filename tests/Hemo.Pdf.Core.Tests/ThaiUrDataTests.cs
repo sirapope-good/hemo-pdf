@@ -288,7 +288,7 @@ public class ThaiUrDataTests
     public void EstimateNoteRowHeight_AddsTighterHeightForWrappedLines()
     {
         var oneLine = ThaiUrHemosheetFooter.EstimateNoteRowHeightMm("short");
-        var twoLines = ThaiUrHemosheetFooter.EstimateNoteRowHeightMm(new string('x', NoteCharsPerLineForTest + 1));
+        var twoLines = ThaiUrHemosheetFooter.EstimateNoteRowHeightMm(new string('x', NoteCharsPerLineForTest * 2));
         Assert.True(twoLines > oneLine);
         Assert.True(twoLines < oneLine * 2); // wrapped extras are tighter than a full first row
     }

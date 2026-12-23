@@ -203,8 +203,17 @@ public sealed class HprpChrome
     /// qe11: field-row — draw a bottom rule ("thin" / "medium") under the row without a full box border
     /// (ThaiUR draws one under the Pain score row). Unset / "none" draws nothing.
     /// </summary>
+    [JsonPropertyName("borderTop")]
+    public string? BorderTop { get; init; }
+
+    [JsonPropertyName("borderRight")]
+    public string? BorderRight { get; init; }
+
     [JsonPropertyName("borderBottom")]
     public string? BorderBottom { get; init; }
+
+    [JsonPropertyName("borderLeft")]
+    public string? BorderLeft { get; init; }
 
     /// <summary>
     /// qe11: config-table — "vertical" draws only the left/right rules of body cells (no horizontal rules
@@ -276,7 +285,10 @@ public sealed class HprpChrome
         Balance = o.Balance;
         Spacer = o.Spacer;
         BudgetSlackMm = o.BudgetSlackMm;
+        BorderTop = o.BorderTop;
+        BorderRight = o.BorderRight;
         BorderBottom = o.BorderBottom;
+        BorderLeft = o.BorderLeft;
         RowBorders = o.RowBorders;
         CellVAlign = o.CellVAlign;
         TextVAlign = o.TextVAlign;
@@ -364,6 +376,39 @@ public sealed class HprpChrome
             _ => 0.5f,
         };
 
+    public static bool HasSideBorderOverrides(HprpChrome? chrome) =>
+        !string.IsNullOrWhiteSpace(chrome?.BorderTop)
+        || !string.IsNullOrWhiteSpace(chrome?.BorderRight)
+        || !string.IsNullOrWhiteSpace(chrome?.BorderBottom)
+        || !string.IsNullOrWhiteSpace(chrome?.BorderLeft);
+
+    public static bool HasNonBottomSideBorderOverrides(HprpChrome? chrome) =>
+        !string.IsNullOrWhiteSpace(chrome?.BorderTop)
+        || !string.IsNullOrWhiteSpace(chrome?.BorderRight)
+        || !string.IsNullOrWhiteSpace(chrome?.BorderLeft);
+
+    private static float ResolveSideWidth(string? token, float fallback, float thinWidth) =>
+        string.IsNullOrWhiteSpace(token)
+            ? fallback
+            : token.Trim().ToLowerInvariant() switch
+            {
+                "none" => 0f,
+                "thin" => thinWidth,
+                "medium" => 1f,
+                _ => fallback,
+            };
+
+    public static (float Top, float Right, float Bottom, float Left) ResolveSideBorderWidths(
+        HprpChrome? chrome,
+        float baseWidth,
+        float thinWidth = 0.5f) =>
+        (
+            ResolveSideWidth(chrome?.BorderTop, baseWidth, thinWidth),
+            ResolveSideWidth(chrome?.BorderRight, baseWidth, thinWidth),
+            ResolveSideWidth(chrome?.BorderBottom, baseWidth, thinWidth),
+            ResolveSideWidth(chrome?.BorderLeft, baseWidth, thinWidth)
+        );
+
     /// <summary>Omitted / unknown / <c>none</c> → 0 (no inner split).</summary>
     public static float ResolveSegmentBorderWidth(HprpChrome? chrome) =>
         chrome?.SegmentBorder?.Trim().ToLowerInvariant() switch
@@ -437,11 +482,20 @@ public sealed class HprpChrome
             errors.Add($"{path}.segmentBorder must be none, thin, or medium.");
         }
 
-        var borderBottom = chrome.BorderBottom?.Trim().ToLowerInvariant();
-        if (!string.IsNullOrWhiteSpace(borderBottom)
-            && borderBottom is not ("none" or "thin" or "medium"))
+        foreach (var (sideName, sideRaw) in new[]
         {
-            errors.Add($"{path}.borderBottom must be none, thin, or medium.");
+            ("borderTop", chrome.BorderTop),
+            ("borderRight", chrome.BorderRight),
+            ("borderBottom", chrome.BorderBottom),
+            ("borderLeft", chrome.BorderLeft),
+        })
+        {
+            var side = sideRaw?.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(side)
+                && side is not ("none" or "thin" or "medium"))
+            {
+                errors.Add($"{path}.{sideName} must be none, thin, or medium.");
+            }
         }
 
         var rowBorders = chrome.RowBorders?.Trim().ToLowerInvariant();

@@ -215,18 +215,52 @@ public sealed class HemosheetComposer : BaseReportComposer<HemosheetReportViewMo
             footer: footer.Count > 0 ? c => Stack(c, footer, spaced: false) : null);
     }
 
+    private static bool IsRamaBottomPinSection(HemosheetSectionId id) =>
+        id is HemosheetSectionId.FooterChecklists
+            or HemosheetSectionId.PrePostHdNotes
+            or HemosheetSectionId.PostVitals
+            or HemosheetSectionId.AvfAssessment
+            or HemosheetSectionId.Consent;
+
     protected override void ComposeContent(
         IContainer container,
         HemosheetReportViewModel viewModel,
         PdfReportContext context)
     {
+        var plans = _planner.Plan(viewModel, context.LayoutPackage);
+        var tailStart = -1;
+        for (var i = 0; i < plans.Count; i++)
+        {
+            if (IsRamaBottomPinSection(plans[i].SectionId))
+            {
+                tailStart = i;
+                break;
+            }
+        }
+
         container.Column(col =>
         {
             col.Spacing(PdfSectionMetrics.BlockSpacing);
 
-            foreach (var plan in _planner.Plan(viewModel, context.LayoutPackage))
+            var headCount = tailStart >= 0 ? tailStart : plans.Count;
+            for (var i = 0; i < headCount; i++)
             {
+                var plan = plans[i];
                 col.Item().Element(c => _renderers.ComposePdf(c, plan, viewModel, context));
+            }
+
+            if (tailStart >= 0)
+            {
+                col.Item().ExtendVertical().AlignBottom().Element(c =>
+                    c.ShowEntire().Column(tail =>
+                    {
+                        tail.Spacing(PdfSectionMetrics.BlockSpacing);
+                        for (var i = tailStart; i < plans.Count; i++)
+                        {
+                            var plan = plans[i];
+                            tail.Item().Element(x => _renderers.ComposePdf(x, plan, viewModel, context));
+                        }
+                    }));
             }
         });
     }
