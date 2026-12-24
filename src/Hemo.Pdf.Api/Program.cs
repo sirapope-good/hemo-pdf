@@ -3,6 +3,7 @@ using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Api.Swagger;
 using Hemo.Pdf.Api.Middleware;
 using Hemo.Pdf.Core.Exceptions;
+using Hemo.Pdf.Core.Hprp;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Features;
@@ -25,7 +26,7 @@ public sealed class Program
 
         builder.Services.AddHemoPdf(builder.Configuration);
         builder.Services.AddHttpContextAccessor();
-        builder.Services.AddControllers();
+        builder.Services.AddControllers().AddJsonOptions(json => HprpJson.ApplyTo(json.JsonSerializerOptions));
         builder.Services.Configure<FormOptions>(options =>
         {
             options.MultipartBodyLengthLimit = MaxRequestBodyBytes;
@@ -71,10 +72,17 @@ public sealed class Program
 
         JwtTokenValidation.EnsureProductionReady(hemoPdfOptions, builder.Environment.IsDevelopment());
         ConfigureAuthentication(builder, hemoPdfOptions);
+        builder.Services.AddHprpStudioAuthorization(hemoPdfOptions);
         ConfigureCors(builder, hemoPdfOptions);
         ConfigureRateLimiting(builder.Services);
 
         var app = builder.Build();
+
+        // Template DB schema: additive, idempotent migrations (no-op when Provider = None).
+        if (hemoPdfOptions.TemplateDb.Enabled && hemoPdfOptions.TemplateDb.AutoMigrate)
+        {
+            app.Services.GetRequiredService<Hemo.Pdf.Application.Hprp.Store.HprpTemplateDbMigrator>().Migrate();
+        }
 
         app.UseExceptionHandler(errorApp =>
         {
@@ -97,11 +105,7 @@ public sealed class Program
                     return;
                 }
 
-                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-                var message = context.Request.Path.StartsWithSegments("/api/report")
-                    ? "An unexpected error occurred while building the report preview."
-                    : "An unexpected error occurred while generating the PDF.";
-                await context.Response.WriteAsync(message);
+                await PrintProblems.WriteAsync(context, exception);
             });
         });
 
@@ -122,6 +126,26 @@ public sealed class Program
         });
 
         app.UseCors();
+        // Rewrite /hprp-studio/ in-place so the browser URL stays under /hprp-studio/ and
+        // relative ./studio.css + ./studio.js resolve. Rewriting "/" to index.html leaves the
+        // URL at / so those assets 404 as /studio.css. Redirect / instead (MapGet loops).
+        app.Use(async (context, next) =>
+        {
+            var path = context.Request.Path.Value ?? "";
+            if (path is "/" or "/hprp-studio")
+            {
+                context.Response.Redirect("/hprp-studio/");
+                return;
+            }
+
+            if (path is "/hprp-studio/")
+            {
+                context.Request.Path = "/hprp-studio/index.html";
+            }
+
+            await next();
+        });
+        app.UseStaticFiles();
         app.UseAuthentication();
         app.UseAuthorization();
         app.UseMiddleware<TenantMiddleware>();
@@ -142,6 +166,7 @@ public sealed class Program
             authBuilder.AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, MockAuthHandler>(
                 JwtBearerDefaults.AuthenticationScheme,
                 _ => { });
+            authBuilder.AddHemoAdminJwt(options.HemoAdminJwt);
             return;
         }
 
@@ -151,6 +176,9 @@ public sealed class Program
             jwtOptions.TokenValidationParameters = validationParameters;
             jwtOptions.MapInboundClaims = false;
         });
+
+        // Second scheme: HemoAdmin platform-admin tokens (system admin). Not registered when unconfigured.
+        authBuilder.AddHemoAdminJwt(options.HemoAdminJwt);
     }
 
     private static void ConfigureCors(WebApplicationBuilder builder, HemoPdfOptions options)
@@ -159,16 +187,22 @@ public sealed class Program
         {
             cors.AddDefaultPolicy(policy =>
             {
-                var origins = options.CorsOrigins;
+                var origins = options.CorsOrigins?
+                    .Where(origin => !string.IsNullOrWhiteSpace(origin))
+                    .Select(origin => origin.Trim())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray() ?? [];
+
                 if (origins.Length == 0)
                 {
-                    policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
-                    return;
+                    throw new InvalidOperationException(
+                        "HemoPdf:CorsOrigins must contain at least one origin (e.g. http://localhost:4200). AllowAnyOrigin is not permitted.");
                 }
 
                 policy.WithOrigins(origins)
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    .WithExposedHeaders(RenderWarningHeaders.Count, RenderWarningHeaders.List);
             });
         });
     }
@@ -182,7 +216,7 @@ public sealed class Program
             rateLimiterOptions.AddPolicy("PdfGeneration", context =>
             {
                 var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous";
-                var tenant = context.Items[Application.Mock.MockTenantContextAccessor.HttpContextItemKey] as string
+                var tenant = context.Items[Application.TenantContextAccessor.HttpContextItemKey] as string
                     ?? context.Request.Headers["X-Tenant-Code"].ToString();
                 if (string.IsNullOrWhiteSpace(tenant))
                     tenant = "unknown-tenant";

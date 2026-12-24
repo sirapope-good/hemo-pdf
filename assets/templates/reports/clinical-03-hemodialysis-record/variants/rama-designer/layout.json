@@ -1,0 +1,3982 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "margin": {
+      "top": 4,
+      "right": 4,
+      "bottom": 4,
+      "left": 4
+    },
+    "spacingMode": "custom",
+    "spacingMm": 1.5,
+    "spacingBelowMm": 1.5,
+    "spacingBesideMm": 0,
+    "border": "none",
+    "pageNumber": "none"
+  },
+  "elements": [
+    {
+      "id": "ra-page-header",
+      "type": "group",
+      "direction": "row",
+      "band": "header",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 22
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-hdr-clinic",
+          "type": "box-text",
+          "band": "header",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 52,
+            "hMm": 22
+          },
+          "bind": "rama.header.clinicInfo",
+          "align": "left",
+          "chrome": {
+            "border": "none",
+            "fontSize": 7.5,
+            "style": "thaiur",
+            "headerFill": "#FFFFFF",
+            "borderRight": "thin"
+          }
+        },
+        {
+          "id": "ra-hdr-title",
+          "type": "box-text",
+          "band": "header",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 86,
+            "hMm": 22
+          },
+          "text": "Hemodialysis Record",
+          "align": "center",
+          "chrome": {
+            "border": "none",
+            "fontSize": 11,
+            "headerFill": "#FFFFFF",
+            "borderRight": "thin"
+          }
+        },
+        {
+          "id": "ra-hdr-meta",
+          "type": "group",
+          "direction": "column",
+          "band": "header",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 64,
+            "hMm": 22
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "ra-hdr-name",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 3.6
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "ชื่อ-สกุล :",
+                  "bind": "rama.header.patientName",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-hdr-hn",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 3.6
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "HN :",
+                  "bind": "rama.header.hn",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-hdr-agesex",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 3.6
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "อายุ :",
+                  "bind": "rama.header.age",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                },
+                {
+                  "kind": "text",
+                  "label": "เพศ :",
+                  "bind": "rama.header.sex",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-hdr-cov",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 3.6
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "สิทธิ์ :",
+                  "bind": "rama.header.coverage",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-hdr-allergy",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 3.6
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "แพ้ยา :",
+                  "bind": "rama.header.allergies",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-hdr-unit",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 64,
+                "hMm": 4
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "หน่วย :",
+                  "bind": "rama.header.unit",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "align": "right"
+                }
+              ],
+              "chrome": {
+                "border": "none",
+                "segmentBorder": "none",
+                "fontSize": 6.5,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ra-sub-header-bar",
+      "type": "field-row",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 5.5
+      },
+      "segments": [
+        {
+          "kind": "text",
+          "label": "Diagnosis:",
+          "bind": "rama.subHeader.diagnosis",
+          "flex": 1,
+          "blankLine": false,
+          "regular": true,
+          "bold": true
+        },
+        {
+          "kind": "text",
+          "label": "Drug Allergy:",
+          "bind": "rama.subHeader.drugAllergy",
+          "flex": 1,
+          "blankLine": false,
+          "regular": true,
+          "bold": true,
+          "dividerBefore": true
+        }
+      ],
+      "chrome": {
+        "border": "thin",
+        "segmentBorder": "none",
+        "fontSize": 8,
+        "style": "thaiur",
+        "padLeftPt": 1.5
+      },
+      "omitWhenEmpty": "rama.show.subHeader"
+    },
+    {
+      "id": "ra-patient",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 34.4
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-patient-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "ข้อมูลผู้ป่วย",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-pt-r1",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "ชื่อ-สกุล :",
+              "bind": "rama.patient.name",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "แพทย์ :",
+              "bind": "rama.patient.doctor",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r2",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "HN :",
+              "bind": "rama.patient.hn",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "แพ้ยา :",
+              "bind": "rama.patient.allergies",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r3",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "เลขบัตรประชาชน :",
+              "bind": "rama.patient.identityNumber",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "สิทธิ์ :",
+              "bind": "rama.patient.coverage",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r4",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "วันเกิด :",
+              "bind": "rama.patient.birthDate",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Diagnosis :",
+              "bind": "rama.patient.diagnosis",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r5",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "อายุ :",
+              "bind": "rama.patient.age",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Underlying :",
+              "bind": "rama.patient.underlying",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r6",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "เพศ :",
+              "bind": "rama.patient.sex",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "หน่วย :",
+              "bind": "rama.patient.unit",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-pt-r7",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "",
+              "bind": "thaiur.__blank",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "HD/สัปดาห์ :",
+              "bind": "rama.patient.hdPerWeek",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-session-meta",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 17.6
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-session-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "ข้อมูลรอบฟอก",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-sm-r1",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Ward :",
+              "bind": "rama.session.ward",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Bed :",
+              "bind": "rama.session.bed",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "Treatment No. :",
+              "bind": "rama.session.treatmentNo",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "เริ่มฟอก :",
+              "bind": "rama.session.startTime",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-sm-r2",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "สิ้นสุด :",
+              "bind": "rama.session.endTime",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Complete :",
+              "bind": "rama.session.completedTime",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "Kt/V :",
+              "bind": "rama.session.ktv",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "URR :",
+              "bind": "rama.session.urr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-sm-r3",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "PRR :",
+              "bind": "rama.session.prr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Recirc :",
+              "bind": "rama.session.recirc",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "ผู้สร้าง :",
+              "bind": "rama.session.creatorName",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "",
+              "bind": "thaiur.__blank",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-predialysis",
+      "type": "group",
+      "direction": "row",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 30.2
+      },
+      "chrome": {
+        "border": "none"
+      },
+      "children": [
+        {
+          "id": "ra-dehydration",
+          "type": "group",
+          "direction": "column",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 96,
+            "hMm": 30.2
+          },
+          "chrome": {
+            "border": "thin"
+          },
+          "children": [
+            {
+              "id": "ra-dehyd-title",
+              "type": "box-text",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 96,
+                "hMm": 5
+              },
+              "text": "น้ำหนัก / Dehydration",
+              "align": "left",
+              "chrome": {
+                "border": "thin",
+                "headerFill": "$branding.sectionHeaderBackground",
+                "fontSize": 7.5,
+                "style": "thaiur"
+              }
+            },
+            {
+              "id": "ra-dehyd-r1",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 96,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Pre Weight :",
+                  "bind": "rama.dehydration.preWeight",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Post Weight :",
+                  "bind": "rama.dehydration.postWeight",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Last Post :",
+                  "bind": "rama.dehydration.lastPostWeight",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-dehyd-r2",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 96,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Food Intake :",
+                  "bind": "rama.dehydration.foodIntake",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Extra Fluid :",
+                  "bind": "rama.dehydration.extraFluid",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Blood Transfusion :",
+                  "bind": "rama.dehydration.bloodTransfusion",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-dehyd-r3",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 96,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "UF Net :",
+                  "bind": "rama.dehydration.ufNet",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Total UF :",
+                  "bind": "rama.dehydration.totalUf",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "UF Estimate :",
+                  "bind": "rama.dehydration.ufEstimate",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-dehyd-r4",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 96,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "UF Goal :",
+                  "bind": "rama.dehydration.ufGoal",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Flush NSS :",
+                  "bind": "rama.dehydration.flushNss",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Flush NSS Total :",
+                  "bind": "rama.dehydration.flushNssTotal",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ra-prescription",
+          "type": "group",
+          "direction": "column",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 106,
+            "hMm": 30.2
+          },
+          "chrome": {
+            "border": "thin"
+          },
+          "children": [
+            {
+              "id": "ra-rx-title",
+              "type": "box-text",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 5
+              },
+              "text": "คำสั่งการฟอก",
+              "align": "left",
+              "chrome": {
+                "border": "thin",
+                "headerFill": "$branding.sectionHeaderBackground",
+                "fontSize": 7.5,
+                "style": "thaiur"
+              }
+            },
+            {
+              "id": "ra-rx-r1",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Mode :",
+                  "bind": "rama.prescription.mode",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Route :",
+                  "bind": "rama.prescription.route",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Dry Weight :",
+                  "bind": "rama.prescription.dryWeight",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-rx-r2",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Duration (hr) :",
+                  "bind": "rama.prescription.durationHours",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Duration (min) :",
+                  "bind": "rama.prescription.durationMinutes",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Anticoagulant :",
+                  "bind": "rama.prescription.anticoagulant",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-rx-r3",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Initial :",
+                  "bind": "rama.prescription.initial",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Maintain :",
+                  "bind": "rama.prescription.maintain",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "AC/Session :",
+                  "bind": "rama.prescription.acSession",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-rx-r4",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Dialyzer :",
+                  "bind": "rama.prescription.dialyzer",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Surface Area :",
+                  "bind": "rama.prescription.surfaceArea",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Blood Flow :",
+                  "bind": "rama.prescription.bloodFlow",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-rx-r5",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "Dialysate K :",
+                  "bind": "rama.prescription.dialysateK",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Dialysate Ca :",
+                  "bind": "rama.prescription.dialysateCa",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Na :",
+                  "bind": "rama.prescription.dialysateNa",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            },
+            {
+              "id": "ra-rx-r6",
+              "type": "field-row",
+              "band": "content",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 106,
+                "hMm": 4.2
+              },
+              "segments": [
+                {
+                  "kind": "text",
+                  "label": "HCO3 :",
+                  "bind": "rama.prescription.dialysateHco3",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Dialysate Temp :",
+                  "bind": "rama.prescription.dialysateTemp",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                },
+                {
+                  "kind": "text",
+                  "label": "Dialysate Flow :",
+                  "bind": "rama.prescription.dialysateFlow",
+                  "flex": 1,
+                  "blankLine": false,
+                  "regular": true,
+                  "dividerBefore": true
+                }
+              ],
+              "chrome": {
+                "border": "thin",
+                "segmentBorder": "none",
+                "fontSize": 7,
+                "style": "thaiur",
+                "padLeftPt": 1.5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ra-pre-vitals",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.preVitals",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 9.2
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-prevital-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Predialysis Assessment",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-prevital-row",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "BP :",
+              "bind": "rama.preVitals.bp",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "PR :",
+              "bind": "rama.preVitals.pr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "RR :",
+              "bind": "rama.preVitals.rr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "BT :",
+              "bind": "rama.preVitals.bt",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "Sat :",
+              "bind": "rama.preVitals.sat",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-vascular-av",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.avPanel",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 13.4
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-va-av-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Vascular Access (AV Fistula)",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-va-av-r1",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Site :",
+              "bind": "rama.vascular.site",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Route :",
+              "bind": "rama.vascular.route",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-va-av-r2",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "A Needle :",
+              "bind": "rama.vascular.aNeedle",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "V Needle :",
+              "bind": "rama.vascular.vNeedle",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-vascular-cath",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.cathPanel",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 13.4
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-va-cath-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Vascular Access (Perm Cath)",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-va-cath-r1",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Site :",
+              "bind": "rama.vascular.site",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Route :",
+              "bind": "rama.vascular.route",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-va-cath-r2",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Catheter Length :",
+              "bind": "rama.vascular.catheterLength",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Catheter Type :",
+              "bind": "rama.vascular.catheterType",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-assessment-pre-re",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.assessmentPreRe",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 18
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-assess-prere-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Pre / Re Assessment",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-assess-prere-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 12.9
+          },
+          "tablePreset": {
+            "id": "ra-assess-prere-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "topic",
+                "labelKey": "topic",
+                "title": "Topic",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col1",
+                "labelKey": "col1",
+                "title": "Pre",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col2",
+                "labelKey": "col2",
+                "title": "Re",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.2
+            }
+          },
+          "bindRows": "rama.assessments.preRe",
+          "bindings": [
+            {
+              "path": "rama.assessments.preRe[].topic",
+              "column": "topic",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.preRe[].col1",
+              "column": "col1",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.preRe[].col2",
+              "column": "col2",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.2,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.assessments.preRe"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-assessment-post",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.assessmentPost",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 14
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-assess-post-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Post Assessment",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-assess-post-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 12.9
+          },
+          "tablePreset": {
+            "id": "ra-assess-post-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "topic",
+                "labelKey": "topic",
+                "title": "Topic",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col1",
+                "labelKey": "col1",
+                "title": "Status",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col2",
+                "labelKey": "col2",
+                "title": "Note",
+                "weight": 2,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.2
+            }
+          },
+          "bindRows": "rama.assessments.post",
+          "bindings": [
+            {
+              "path": "rama.assessments.post[].topic",
+              "column": "topic",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.post[].col1",
+              "column": "col1",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.post[].col2",
+              "column": "col2",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.2,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.assessments.post"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-nursing-care-plan",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.nursingCarePlan",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 14
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-ncp-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Nursing Care Plan",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-ncp-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 9
+          },
+          "tablePreset": {
+            "id": "ra-ncp-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 1,
+            "columns": [
+              {
+                "id": "diagnosis",
+                "labelKey": "diagnosis",
+                "title": "Nursing Diagnosis",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "intervention",
+                "labelKey": "intervention",
+                "title": "Nursing Intervention",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "outcome",
+                "labelKey": "outcome",
+                "title": "Expected Outcomes",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.5
+            }
+          },
+          "bindRows": "rama.assessments.carePlan",
+          "bindings": [
+            {
+              "path": "rama.assessments.carePlan[].diagnosis",
+              "column": "diagnosis",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.carePlan[].intervention",
+              "column": "intervention",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.carePlan[].outcome",
+              "column": "outcome",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.5,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.assessments.carePlan"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-assessment-other",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.assessmentOther",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 14
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-assess-other-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Other Assessment",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-assess-other-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 12.9
+          },
+          "tablePreset": {
+            "id": "ra-assess-other-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "topic",
+                "labelKey": "topic",
+                "title": "Topic",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col1",
+                "labelKey": "col1",
+                "title": "Status",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col2",
+                "labelKey": "col2",
+                "title": "Note",
+                "weight": 2,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.2
+            }
+          },
+          "bindRows": "rama.assessments.other",
+          "bindings": [
+            {
+              "path": "rama.assessments.other[].topic",
+              "column": "topic",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.other[].col1",
+              "column": "col1",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.assessments.other[].col2",
+              "column": "col2",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.2,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.assessments.other"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-labs",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.labs",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 20
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-labs-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Lab",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-labs-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 17.1
+          },
+          "tablePreset": {
+            "id": "ra-labs-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 3,
+            "columns": [
+              {
+                "id": "name",
+                "labelKey": "name",
+                "title": "Lab",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "value",
+                "labelKey": "value",
+                "title": "Result",
+                "weight": 2,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.2
+            }
+          },
+          "bindRows": "rama.labs.rows",
+          "bindings": [
+            {
+              "path": "rama.labs.rows[].name",
+              "column": "name",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.labs.rows[].value",
+              "column": "value",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.2,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.labs.rows"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-dialysis-hd",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.dialysis.showHd",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 51.4
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-dialysis-hd-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "บันทึกระหว่างฟอก",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-dialysis-hd-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 46.4
+          },
+          "tablePreset": {
+            "id": "ra-dialysis-hd-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 9,
+            "columns": [
+              {
+                "id": "time",
+                "labelKey": "time",
+                "title": "เวลา",
+                "weight": 1.2,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "bp",
+                "labelKey": "bp",
+                "title": "BP",
+                "weight": 1.2,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "hr",
+                "labelKey": "hr",
+                "title": "HR",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "rr",
+                "labelKey": "rr",
+                "title": "RR",
+                "weight": 0.7,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "bfr",
+                "labelKey": "bfr",
+                "title": "BFR",
+                "weight": 0.9,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "vp",
+                "labelKey": "vp",
+                "title": "VP",
+                "weight": 0.9,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "tmp",
+                "labelKey": "tmp",
+                "title": "TMP",
+                "weight": 0.9,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "dc",
+                "labelKey": "dc",
+                "title": "DC",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "nss",
+                "labelKey": "nss",
+                "title": "NSS",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "ufr",
+                "labelKey": "ufr",
+                "title": "UF Rate",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "totalUf",
+                "labelKey": "totalUf",
+                "title": "Total",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "note",
+                "labelKey": "note",
+                "title": "หมายเหตุ",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 5,
+              "rowHeightMm": 4.6
+            }
+          },
+          "bindRows": "rama.dialysis.hdRows",
+          "bindings": [
+            {
+              "path": "rama.dialysis.hdRows[].time",
+              "column": "time",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].bp",
+              "column": "bp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].hr",
+              "column": "hr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].rr",
+              "column": "rr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].bfr",
+              "column": "bfr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].vp",
+              "column": "vp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].tmp",
+              "column": "tmp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].dc",
+              "column": "dc",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].nss",
+              "column": "nss",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].ufr",
+              "column": "ufr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].totalUf",
+              "column": "totalUf",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdRows[].note",
+              "column": "note",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 5,
+            "rowHeightMm": 4.6,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.dialysis.hdRows"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-dialysis-hdf",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.dialysis.showHdf",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 51.4
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-dialysis-hdf-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "บันทึกระหว่างฟอก (HDF)",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-dialysis-hdf-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 46.4
+          },
+          "tablePreset": {
+            "id": "ra-dialysis-hdf-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 9,
+            "columns": [
+              {
+                "id": "time",
+                "labelKey": "time",
+                "title": "เวลา",
+                "weight": 1.1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "bp",
+                "labelKey": "bp",
+                "title": "BP",
+                "weight": 1.1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "hr",
+                "labelKey": "hr",
+                "title": "HR",
+                "weight": 0.7,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "rr",
+                "labelKey": "rr",
+                "title": "RR",
+                "weight": 0.7,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "bfr",
+                "labelKey": "bfr",
+                "title": "BFR",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "vp",
+                "labelKey": "vp",
+                "title": "VP",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "subTotal",
+                "labelKey": "subTotal",
+                "title": "Sub Total",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "subRate",
+                "labelKey": "subRate",
+                "title": "Sub Rate",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "tmp",
+                "labelKey": "tmp",
+                "title": "TMP",
+                "weight": 0.8,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "dc",
+                "labelKey": "dc",
+                "title": "DC",
+                "weight": 0.7,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "nss",
+                "labelKey": "nss",
+                "title": "NSS",
+                "weight": 0.7,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "ufr",
+                "labelKey": "ufr",
+                "title": "UF Rate",
+                "weight": 0.9,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "totalUf",
+                "labelKey": "totalUf",
+                "title": "Total",
+                "weight": 0.9,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "note",
+                "labelKey": "note",
+                "title": "หมายเหตุ",
+                "weight": 2.6,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 5,
+              "rowHeightMm": 4.6
+            }
+          },
+          "bindRows": "rama.dialysis.hdfRows",
+          "bindings": [
+            {
+              "path": "rama.dialysis.hdfRows[].time",
+              "column": "time",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].bp",
+              "column": "bp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].hr",
+              "column": "hr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].rr",
+              "column": "rr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].bfr",
+              "column": "bfr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].vp",
+              "column": "vp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].subTotal",
+              "column": "subTotal",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].subRate",
+              "column": "subRate",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].tmp",
+              "column": "tmp",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].dc",
+              "column": "dc",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].nss",
+              "column": "nss",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].ufr",
+              "column": "ufr",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].totalUf",
+              "column": "totalUf",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.dialysis.hdfRows[].note",
+              "column": "note",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 5,
+            "rowHeightMm": 4.6,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.dialysis.hdfRows"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-uf-summary",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 9.2
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-uf-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "สรุปน้ำ",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-uf-row",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "NSS :",
+              "bind": "rama.ufSummary.nss",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Extra-fluid :",
+              "bind": "rama.ufSummary.extraFluid",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "Total UF :",
+              "bind": "rama.ufSummary.totalUf",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-nurse-records",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 27.6
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-nurse-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "บันทึกพยาบาล",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-nurse-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 22.6
+          },
+          "tablePreset": {
+            "id": "ra-nurse-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 4,
+            "columns": [
+              {
+                "id": "time",
+                "labelKey": "time",
+                "title": "เวลา",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "content",
+                "labelKey": "content",
+                "title": "รายละเอียด",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.6,
+              "rowHeightMm": 4.5
+            }
+          },
+          "bindRows": "rama.nurseRecords",
+          "bindings": [
+            {
+              "path": "rama.nurseRecords[].time",
+              "column": "time",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.nurseRecords[].content",
+              "column": "content",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.6,
+            "rowHeightMm": 4.5,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.nurseRecords"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-doctor-records",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 18.6
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-doctor-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "บันทึกแพทย์",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-doctor-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 13.6
+          },
+          "tablePreset": {
+            "id": "ra-doctor-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "time",
+                "labelKey": "time",
+                "title": "เวลา",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "content",
+                "labelKey": "content",
+                "title": "รายละเอียด",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.6,
+              "rowHeightMm": 4.5
+            }
+          },
+          "bindRows": "rama.doctorRecords",
+          "bindings": [
+            {
+              "path": "rama.doctorRecords[].time",
+              "column": "time",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.doctorRecords[].content",
+              "column": "content",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.6,
+            "rowHeightMm": 4.5,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.doctorRecords"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-medicine-records",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 27.6
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-med-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "ยา",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-med-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 22.6
+          },
+          "tablePreset": {
+            "id": "ra-med-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 4,
+            "columns": [
+              {
+                "id": "time",
+                "labelKey": "time",
+                "title": "เวลา",
+                "weight": 1.5,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "name",
+                "labelKey": "name",
+                "title": "ชื่อยา",
+                "weight": 3,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "route",
+                "labelKey": "route",
+                "title": "Route",
+                "weight": 1.2,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "quantity",
+                "labelKey": "quantity",
+                "title": "จำนวน",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.6,
+              "rowHeightMm": 4.5
+            }
+          },
+          "bindRows": "rama.medicineRecords",
+          "bindings": [
+            {
+              "path": "rama.medicineRecords[].time",
+              "column": "time",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.medicineRecords[].name",
+              "column": "name",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.medicineRecords[].route",
+              "column": "route",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.medicineRecords[].quantity",
+              "column": "quantity",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.6,
+            "rowHeightMm": 4.5,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.medicineRecords"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-progress-notes",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.progressNotes",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 22.6
+      },
+      "chrome": {
+        "border": "thin"
+      },
+      "children": [
+        {
+          "id": "ra-pn-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Progress Note",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-pn-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 18.1
+          },
+          "tablePreset": {
+            "id": "ra-pn-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 3,
+            "columns": [
+              {
+                "id": "focus",
+                "labelKey": "focus",
+                "title": "Focus",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "a",
+                "labelKey": "a",
+                "title": "A",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "i",
+                "labelKey": "i",
+                "title": "I",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "e",
+                "labelKey": "e",
+                "title": "E",
+                "weight": 1,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.6,
+              "rowHeightMm": 4.5
+            }
+          },
+          "bindRows": "rama.progressNotes",
+          "bindings": [
+            {
+              "path": "rama.progressNotes[].focus",
+              "column": "focus",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.progressNotes[].a",
+              "column": "a",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.progressNotes[].i",
+              "column": "i",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.progressNotes[].e",
+              "column": "e",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.6,
+            "rowHeightMm": 4.5,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.progressNotes"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-footer-checklists",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.footerChecklists",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 18
+      },
+      "chrome": {
+        "border": "thin",
+        "vAlign": "bottom"
+      },
+      "children": [
+        {
+          "id": "ra-fc-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Post-HD Checklists",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-fc-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 13.3
+          },
+          "tablePreset": {
+            "id": "ra-fc-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "group",
+                "labelKey": "group",
+                "title": "หัวข้อ",
+                "weight": 1.5,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "items",
+                "labelKey": "items",
+                "title": "รายการ",
+                "weight": 3.5,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.4
+            }
+          },
+          "bindRows": "rama.footerChecklists",
+          "bindings": [
+            {
+              "path": "rama.footerChecklists[].group",
+              "column": "group",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.footerChecklists[].items",
+              "column": "items",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.4,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.footerChecklists"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-pre-post-hd-notes",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.prePostNotes",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 13.4
+      },
+      "chrome": {
+        "border": "thin",
+        "vAlign": "bottom"
+      },
+      "children": [
+        {
+          "id": "ra-ppn-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Pre / Post HD Notes",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-ppn-pre",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Pre HD :",
+              "bind": "rama.prePostNotes.pre",
+              "flex": 3,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Sign :",
+              "bind": "rama.prePostNotes.preSigner",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        },
+        {
+          "id": "ra-ppn-post",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "Post HD :",
+              "bind": "rama.prePostNotes.post",
+              "flex": 3,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "Sign :",
+              "bind": "rama.prePostNotes.postSigner",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-post-vitals",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.postVitals",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 9.2
+      },
+      "chrome": {
+        "border": "thin",
+        "vAlign": "bottom"
+      },
+      "children": [
+        {
+          "id": "ra-postvital-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "Post Vital",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-postvital-row",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 4.2
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "BP :",
+              "bind": "rama.postVitals.bp",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            },
+            {
+              "kind": "text",
+              "label": "PR :",
+              "bind": "rama.postVitals.pr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "RR :",
+              "bind": "rama.postVitals.rr",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "BT :",
+              "bind": "rama.postVitals.bt",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            },
+            {
+              "kind": "text",
+              "label": "Sat :",
+              "bind": "rama.postVitals.sat",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "dividerBefore": true
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "segmentBorder": "none",
+            "fontSize": 7,
+            "style": "thaiur",
+            "padLeftPt": 1.5
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-avf-assessment",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.avfAssessment",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 16
+      },
+      "chrome": {
+        "border": "thin",
+        "vAlign": "bottom"
+      },
+      "children": [
+        {
+          "id": "ra-avf-title",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "text": "AVF/AVG",
+          "align": "left",
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 7.5,
+            "style": "thaiur"
+          }
+        },
+        {
+          "id": "ra-avf-tbl",
+          "type": "config-table",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 12.9
+          },
+          "tablePreset": {
+            "id": "ra-avf-tbl-preset",
+            "rowMode": "freedom",
+            "freedomRowCount": 2,
+            "columns": [
+              {
+                "id": "topic",
+                "labelKey": "topic",
+                "title": "Topic",
+                "weight": 2,
+                "center": false,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col1",
+                "labelKey": "col1",
+                "title": "Yes",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              },
+              {
+                "id": "col2",
+                "labelKey": "col2",
+                "title": "No",
+                "weight": 1,
+                "center": true,
+                "isLab": false,
+                "cellKind": "text"
+              }
+            ],
+            "chrome": {
+              "border": "thin",
+              "headerFill": "$branding.sectionHeaderBackground",
+              "fontSize": 6.8,
+              "headerHeightMm": 4.5,
+              "rowHeightMm": 4.2
+            }
+          },
+          "bindRows": "rama.avf.rows",
+          "bindings": [
+            {
+              "path": "rama.avf.rows[].topic",
+              "column": "topic",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.avf.rows[].col1",
+              "column": "col1",
+              "context": "freedom-row"
+            },
+            {
+              "path": "rama.avf.rows[].col2",
+              "column": "col2",
+              "context": "freedom-row"
+            }
+          ],
+          "chrome": {
+            "border": "thin",
+            "headerFill": "$branding.sectionHeaderBackground",
+            "fontSize": 6.8,
+            "headerHeightMm": 4.5,
+            "rowHeightMm": 4.2,
+            "cellVAlign": "middle",
+            "rowsFromBind": "rama.avf.rows"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ra-consent",
+      "type": "box-text",
+      "band": "content",
+      "place": "below",
+      "omitWhenEmpty": "rama.show.consent",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 8
+      },
+      "bind": "rama.consent.text",
+      "align": "left",
+      "chrome": {
+        "border": "none",
+        "fontSize": 10,
+        "headerFill": "#FFFFFF",
+        "vAlign": "bottom"
+      }
+    },
+    {
+      "id": "ra-page-footer",
+      "type": "group",
+      "direction": "column",
+      "band": "footer",
+      "place": "below",
+      "box": {
+        "xMm": 0,
+        "yMm": 0,
+        "wMm": 202,
+        "hMm": 13
+      },
+      "chrome": {
+        "border": "none"
+      },
+      "children": [
+        {
+          "id": "ra-ftr-sig",
+          "type": "field-row",
+          "band": "content",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 7
+          },
+          "segments": [
+            {
+              "kind": "text",
+              "label": "",
+              "bind": "rama.footer.doctorRole",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true,
+              "bold": true,
+              "align": "left"
+            },
+            {
+              "kind": "text",
+              "label": "",
+              "bind": "rama.footer.doctorName",
+              "flex": 2,
+              "blankLine": false,
+              "regular": true,
+              "align": "center"
+            },
+            {
+              "kind": "text",
+              "label": "",
+              "bind": "thaiur.__blank",
+              "flex": 1,
+              "blankLine": false,
+              "regular": true
+            }
+          ],
+          "chrome": {
+            "border": "none",
+            "segmentBorder": "none",
+            "fontSize": 7.5,
+            "style": "thaiur",
+            "padLeftPt": 1.5,
+            "borderBottom": "thin"
+          }
+        },
+        {
+          "id": "ra-ftr-bottom",
+          "type": "group",
+          "direction": "row",
+          "band": "footer",
+          "place": "below",
+          "box": {
+            "xMm": 0,
+            "yMm": 0,
+            "wMm": 202,
+            "hMm": 5
+          },
+          "chrome": {
+            "border": "none"
+          },
+          "children": [
+            {
+              "id": "ra-ftr-sys",
+              "type": "box-text",
+              "band": "footer",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 150,
+                "hMm": 5
+              },
+              "bind": "rama.footer.systemNote",
+              "align": "left",
+              "chrome": {
+                "border": "none",
+                "fontSize": 6.5,
+                "headerFill": "#FFFFFF"
+              }
+            },
+            {
+              "id": "ra-ftr-pageof",
+              "type": "page-of",
+              "band": "footer",
+              "place": "below",
+              "box": {
+                "xMm": 0,
+                "yMm": 0,
+                "wMm": 52,
+                "hMm": 5
+              },
+              "text": "หน้า {current} / {total}",
+              "align": "right",
+              "chrome": {
+                "border": "none",
+                "fontSize": 6.5
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

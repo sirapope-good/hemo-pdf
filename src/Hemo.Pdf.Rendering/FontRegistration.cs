@@ -10,6 +10,7 @@ public static class FontRegistration
 
     public static void EnsureRegistered(ILogger? logger = null)
     {
+        NarrativeSplitMeasure.Register();
         if (_fontsRegistered)
             return;
 
@@ -18,15 +19,8 @@ public static class FontRegistration
             if (_fontsRegistered)
                 return;
 
-            var baseDir = AppContext.BaseDirectory;
-            var fontsDirCandidates = new[]
-            {
-                Path.Combine(baseDir, "Fonts", "sarabun"),
-                Path.Combine(baseDir, "assets", "fonts", "sarabun"),
-                Path.GetFullPath(Path.Combine(baseDir, "../../assets/fonts/sarabun"))
-            };
-
-            var fontsDir = fontsDirCandidates.FirstOrDefault(Directory.Exists);
+            var fontsDirCandidates = FontsDirCandidates();
+            var fontsDir = FontsDirectory;
             if (fontsDir is not null)
             {
                 var fontFiles = Directory
@@ -73,5 +67,19 @@ public static class FontRegistration
 
             _fontsRegistered = true;
         }
+    }
+
+    /// <summary>Directory holding the Sarabun TTFs, or null when none of the candidates exist.</summary>
+    public static string? FontsDirectory => FontsDirCandidates().FirstOrDefault(Directory.Exists);
+
+    private static string[] FontsDirCandidates()
+    {
+        var baseDir = AppContext.BaseDirectory;
+        return new[]
+        {
+            Path.Combine(baseDir, "Fonts", "sarabun"),
+            Path.Combine(baseDir, "assets", "fonts", "sarabun"),
+            Path.GetFullPath(Path.Combine(baseDir, "../../assets/fonts/sarabun"))
+        };
     }
 }

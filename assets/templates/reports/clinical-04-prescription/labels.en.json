@@ -1,0 +1,14 @@
+{
+  "colDateTime": "Date / Time",
+  "colPrescription": "Prescription / Review of Treatment",
+  "colValue": " ",
+  "colPhysiciansOrder": "Physicians Order",
+  "sectionMedPresc": "Medication",
+  "sectionMedHist": "Medication History",
+  "doctorSignatureBlank": "(MD/ ........................................)",
+  "doctorSignatureNamed": "(MD/ {0})",
+  "sectionHemo": "Hemodialysis Prescription",
+  "sectionDoctorInfo": "Doctor Prescription Info",
+  "doctorName": "Doctor Name:",
+  "doctorUpdated": "Updated:"
+}

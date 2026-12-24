@@ -1,5 +1,4 @@
 using Hemo.Pdf.Application;
-using Hemo.Pdf.Application.Mock;
 using Hemo.Pdf.Core.Exceptions;
 
 namespace Hemo.Pdf.Api.Middleware;
@@ -20,15 +19,17 @@ public sealed class TenantMiddleware
         _options = options.Value;
     }
 
-    public async Task InvokeAsync(HttpContext context, MockTenantContextAccessor tenantContextAccessor)
+    public async Task InvokeAsync(HttpContext context, TenantContextAccessor tenantContextAccessor)
     {
         context.Request.Headers.TryGetValue("X-Tenant-Code", out var tenantHeader);
 
         // Mock auth (Development + UseMockServices) has no tenant_code claim → trust header.
-        // Real JWT path requires tenant_code and rejects header mismatch.
+        // HemoAdmin platform-admin tokens are cross-tenant (no tenant_code) → header selects the tenant.
+        // Hemopro JWT path requires tenant_code and rejects header mismatch.
         var isMockAuthPath = _environment.IsDevelopment() && _options.UseMockServices;
         var requireTenantClaim = !isMockAuthPath
-            && context.User.Identity?.IsAuthenticated == true;
+            && context.User.Identity?.IsAuthenticated == true
+            && !Auth.HemoAdminJwt.IsHemoAdminIdentity(context.User);
 
         var effectiveTenant = TenantRequestResolver.ResolveEffectiveTenant(
             context.User,
@@ -38,7 +39,7 @@ public sealed class TenantMiddleware
         if (!string.IsNullOrWhiteSpace(effectiveTenant))
         {
             tenantContextAccessor.SetTenantCode(effectiveTenant);
-            context.Items[MockTenantContextAccessor.HttpContextItemKey] = effectiveTenant;
+            context.Items[TenantContextAccessor.HttpContextItemKey] = effectiveTenant;
         }
 
         await _next(context);

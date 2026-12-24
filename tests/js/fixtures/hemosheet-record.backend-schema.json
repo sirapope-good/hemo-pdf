@@ -1,0 +1,1884 @@
+{
+  "adapterId": "hemosheet-record",
+  "dataAdapter": "hemosheet-record",
+  "displayName": "Clinical-03 Hemodialysis record (HemoPro report-data)",
+  "schemaVersion": "2e8e5bd82ebb",
+  "generatedFrom": "Wasenshi.HemoDialysisPro.Report.Contracts.Hemosheet.HemosheetReportDto@1.0.0.0",
+  "generatedAtUtc": "2026-12-17T00:00:00Z",
+  "source": "backend-live",
+  "fields": [
+    {
+      "path": "id",
+      "label": "รหัสใบบันทึกการฟอก (Hemosheet id)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": false
+    },
+    {
+      "path": "patientId",
+      "label": "รหัสผู้ป่วย (Patient id)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "ward",
+      "label": "หอผู้ป่วย (Ward)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "bed",
+      "label": "เตียง (Bed)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "treatmentNo",
+      "label": "ครั้งที่ฟอก (Treatment no.)",
+      "type": "number",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "cycleStartTime",
+      "label": "เวลาเริ่มฟอก (Start time)",
+      "type": "date",
+      "kind": "date",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "cycleEndTime",
+      "label": "เวลาสิ้นสุดการฟอก (End time)",
+      "type": "date",
+      "kind": "date",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "completedTime",
+      "label": "เวลาปิดใบบันทึก (Completed time)",
+      "type": "date",
+      "kind": "date",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "ktv",
+      "label": "Kt/V",
+      "type": "number",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "urr",
+      "label": "URR (%)",
+      "type": "number",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "prr",
+      "label": "PRR",
+      "type": "number",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "recir",
+      "label": "Recirculation (%)",
+      "type": "number",
+      "kind": "scalar",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "isAcNotUsed",
+      "label": "ไม่ใช้ยาต้านการแข็งตัวของเลือด (No anticoagulant)",
+      "type": "boolean",
+      "kind": "boolean",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": false
+    },
+    {
+      "path": "isConsent",
+      "label": "ลงนามยินยอมแล้ว (Consent signed)",
+      "type": "boolean",
+      "kind": "boolean",
+      "group": "ข้อมูลการฟอก (Session)",
+      "origin": "backend",
+      "nullable": false
+    },
+    {
+      "path": "creatorName",
+      "label": "ผู้สร้างใบบันทึก (Created by)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ผู้ลงนาม (Signatures)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "nursesInShift",
+      "label": "พยาบาลในเวร (Nurses in shift)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ผู้ลงนาม (Signatures)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "nursesInShiftNonPn",
+      "label": "พยาบาลในเวร ไม่รวม PN (Nurses in shift, non-PN)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ผู้ลงนาม (Signatures)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "logoBase64",
+      "label": "โลโก้หน่วยงาน (Logo image)",
+      "type": "string",
+      "kind": "image",
+      "group": "รูปภาพ (Images)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "doctorSignatureBase64",
+      "label": "ลายเซ็นแพทย์ (Doctor signature image)",
+      "type": "string",
+      "kind": "image",
+      "group": "รูปภาพ (Images)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "doctorName",
+      "label": "แพทย์ผู้ดูแล (Doctor name)",
+      "type": "string",
+      "kind": "scalar",
+      "group": "ผู้ลงนาม (Signatures)",
+      "origin": "backend",
+      "nullable": true
+    },
+    {
+      "path": "patient",
+      "label": "ข้อมูลผู้ป่วย (Patient)",
+      "type": "object",
+      "kind": "object",
+      "group": "ข้อมูลผู้ป่วย (Patient)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "patient.name",
+          "label": "ชื่อผู้ป่วย (Patient name)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.hn",
+          "label": "HN",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.identityNumber",
+          "label": "เลขบัตรประชาชน (ID no.)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.birthDate",
+          "label": "วันเกิด (Birth date)",
+          "type": "date",
+          "kind": "date",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.sex",
+          "label": "เพศ (Sex)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.age",
+          "label": "อายุ (Age)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.doctorName",
+          "label": "แพทย์เจ้าของไข้ (Physician)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.allergies",
+          "label": "ประวัติแพ้ยา (Allergies)",
+          "type": "array",
+          "kind": "array",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true,
+          "itemPath": "patient.allergies[]",
+          "itemType": "string"
+        },
+        {
+          "path": "patient.coverage",
+          "label": "สิทธิการรักษา (Coverage)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.diagnosis",
+          "label": "การวินิจฉัย (Diagnosis)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.underlying",
+          "label": "โรคประจำตัว (Underlying disease)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "patient.hdPerWeek",
+          "label": "จำนวนครั้งฟอกต่อสัปดาห์ (HD / week)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ข้อมูลผู้ป่วย (Patient)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "unit",
+      "label": "หน่วยไตเทียม (Unit)",
+      "type": "object",
+      "kind": "object",
+      "group": "หน่วยไตเทียม (Unit)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "unit.id",
+          "label": "รหัสหน่วย (Unit id)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "หน่วยไตเทียม (Unit)",
+          "origin": "backend",
+          "nullable": false
+        },
+        {
+          "path": "unit.fullName",
+          "label": "ชื่อหน่วยไตเทียม (Unit name)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "หน่วยไตเทียม (Unit)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "dehydration",
+      "label": "น้ำหนัก / UF (Dehydration)",
+      "type": "object",
+      "kind": "object",
+      "group": "น้ำหนัก / UF (Dehydration)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "dehydration.preWeight",
+          "label": "น้ำหนักก่อนฟอก kg (Pre weight)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.postWeight",
+          "label": "น้ำหนักหลังฟอก kg (Post weight)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.lastPostWeight",
+          "label": "น้ำหนักหลังฟอกครั้งก่อน kg (Last post weight)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.foodIntakeWeight",
+          "label": "อาหาร/น้ำระหว่างฟอก (Food intake)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.extraFluid",
+          "label": "สารน้ำเพิ่มเติม (Extra fluid)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.bloodTransfusion",
+          "label": "ให้เลือด (Blood transfusion)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.ufNet",
+          "label": "UF net",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.totalUf",
+          "label": "UF รวม (Total UF)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.ufEstimate",
+          "label": "UF ประมาณการ (UF estimate)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.ufGoal",
+          "label": "เป้าหมาย UF (UF goal)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.flushNss",
+          "label": "NSS flush",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dehydration.flushNssTotal",
+          "label": "NSS flush รวม (Total NSS flush)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "น้ำหนัก / UF (Dehydration)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "dialysisPrescription",
+      "label": "ใบสั่งการฟอก (Dialysis prescription)",
+      "type": "object",
+      "kind": "object",
+      "group": "ใบสั่งการฟอก (Dialysis prescription)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "dialysisPrescription.mode",
+          "label": "โหมดการฟอก HD/HDF (Mode)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.bloodAccessRoute",
+          "label": "ทางเข้าหลอดเลือด (Blood access route)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.hdfType",
+          "label": "ชนิด HDF (HDF type)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.durationHours",
+          "label": "ระยะเวลาฟอก ชม. (Duration hours)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.durationMinutes",
+          "label": "ระยะเวลาฟอก นาที (Duration minutes)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.anticoagulant",
+          "label": "ยาต้านการแข็งตัวของเลือด (Anticoagulant)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dryWeight",
+          "label": "น้ำหนักแห้ง kg (Dry weight)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.bloodFlow",
+          "label": "อัตราการไหลของเลือด (Blood flow)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialyzer",
+          "label": "ตัวกรอง (Dialyzer)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialyzerSurfaceArea",
+          "label": "พื้นที่ผิวตัวกรอง (Dialyzer SA)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateK",
+          "label": "Dialysate K",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateCa",
+          "label": "Dialysate Ca",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateNa",
+          "label": "Dialysate Na",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateHco3",
+          "label": "Dialysate HCO3",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateTemperature",
+          "label": "อุณหภูมิน้ำยา (Dialysate temp.)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.dialysateFlowRate",
+          "label": "อัตราไหลน้ำยา (Dialysate flow)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.initialAmount",
+          "label": "Heparin loading (unit)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.initialAmountMl",
+          "label": "Heparin loading (ml)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.maintainAmount",
+          "label": "Heparin maintenance (unit)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.maintainAmountMl",
+          "label": "Heparin maintenance (ml)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.acPerSession",
+          "label": "ยาต้านการแข็งตัวต่อครั้ง (AC per session)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.acPerSessionMl",
+          "label": "ยาต้านการแข็งตัวต่อครั้ง ml (AC per session ml)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.reasonForRefraining",
+          "label": "เหตุผลที่งดยา (Reason for refraining)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "dialysisPrescription.note",
+          "label": "หมายเหตุใบสั่ง (Prescription note)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ใบสั่งการฟอก (Dialysis prescription)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "avShunt",
+      "label": "เส้นฟอกเลือด (AV shunt)",
+      "type": "object",
+      "kind": "object",
+      "group": "เส้นฟอกเลือด (AV shunt / access)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "avShunt.avShuntId",
+          "label": "รหัสเส้นฟอก (AV shunt id)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "avShunt.catheterType",
+          "label": "ชนิดสาย (Catheter type)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "avShunt.shuntSite",
+          "label": "ตำแหน่งเส้นฟอก (Shunt site)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "avShunt.aNeedleSize",
+          "label": "ขนาดเข็ม A (A needle)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "avShunt.vNeedleSize",
+          "label": "ขนาดเข็ม V (V needle)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "avShunt.catheterLength",
+          "label": "ความยาวสาย (Catheter length)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "เส้นฟอกเลือด (AV shunt / access)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "assessments",
+      "label": "การประเมิน (Assessments)",
+      "type": "object",
+      "kind": "object",
+      "group": "การประเมิน (Assessments)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "assessments.pre",
+          "label": "ประเมินก่อนฟอก (Pre-HD) — เลือกด้วย [name=...]",
+          "type": "array",
+          "kind": "array",
+          "group": "การประเมิน (Assessments)",
+          "origin": "backend",
+          "nullable": true,
+          "itemPath": "assessments.pre[]",
+          "dynamicKeys": [
+            "pale",
+            "edema",
+            "dyspnea"
+          ],
+          "dynamicKeySource": "assessment-master",
+          "dynamicKeysComplete": true,
+          "children": [
+            {
+              "path": "assessments.pre[].name",
+              "label": "ชื่อรายการประเมิน (Item key — ใช้กับ [name=...])",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.pre"
+            },
+            {
+              "path": "assessments.pre[].checked",
+              "label": "ติ๊กแล้ว (Checked)",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": false,
+              "arrayRoot": "assessments.pre"
+            },
+            {
+              "path": "assessments.pre[].text",
+              "label": "ข้อความเพิ่มเติม (Text)",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.pre"
+            },
+            {
+              "path": "assessments.pre[].selectedOptions",
+              "label": "ตัวเลือกที่เลือก (Selected options)",
+              "type": "array",
+              "kind": "array",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.pre",
+              "itemPath": "assessments.pre[].selectedOptions[]",
+              "itemType": "string"
+            }
+          ]
+        },
+        {
+          "path": "assessments.re",
+          "label": "ประเมินซ้ำ (Re-assessment) — เลือกด้วย [name=...]",
+          "type": "array",
+          "kind": "array",
+          "group": "การประเมิน (Assessments)",
+          "origin": "backend",
+          "nullable": true,
+          "itemPath": "assessments.re[]",
+          "children": [
+            {
+              "path": "assessments.re[].name",
+              "label": "ชื่อรายการประเมิน (Item key — ใช้กับ [name=...])",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.re"
+            },
+            {
+              "path": "assessments.re[].checked",
+              "label": "ติ๊กแล้ว (Checked)",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": false,
+              "arrayRoot": "assessments.re"
+            },
+            {
+              "path": "assessments.re[].text",
+              "label": "ข้อความเพิ่มเติม (Text)",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.re"
+            },
+            {
+              "path": "assessments.re[].selectedOptions",
+              "label": "ตัวเลือกที่เลือก (Selected options)",
+              "type": "array",
+              "kind": "array",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.re",
+              "itemPath": "assessments.re[].selectedOptions[]",
+              "itemType": "string"
+            }
+          ]
+        },
+        {
+          "path": "assessments.post",
+          "label": "ประเมินหลังฟอก (Post-HD) — เลือกด้วย [name=...]",
+          "type": "array",
+          "kind": "array",
+          "group": "การประเมิน (Assessments)",
+          "origin": "backend",
+          "nullable": true,
+          "itemPath": "assessments.post[]",
+          "children": [
+            {
+              "path": "assessments.post[].name",
+              "label": "ชื่อรายการประเมิน (Item key — ใช้กับ [name=...])",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.post"
+            },
+            {
+              "path": "assessments.post[].checked",
+              "label": "ติ๊กแล้ว (Checked)",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": false,
+              "arrayRoot": "assessments.post"
+            },
+            {
+              "path": "assessments.post[].text",
+              "label": "ข้อความเพิ่มเติม (Text)",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.post"
+            },
+            {
+              "path": "assessments.post[].selectedOptions",
+              "label": "ตัวเลือกที่เลือก (Selected options)",
+              "type": "array",
+              "kind": "array",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.post",
+              "itemPath": "assessments.post[].selectedOptions[]",
+              "itemType": "string"
+            }
+          ]
+        },
+        {
+          "path": "assessments.other",
+          "label": "ประเมินอื่น ๆ (Other) — เลือกด้วย [name=...]",
+          "type": "array",
+          "kind": "array",
+          "group": "การประเมิน (Assessments)",
+          "origin": "backend",
+          "nullable": true,
+          "itemPath": "assessments.other[]",
+          "children": [
+            {
+              "path": "assessments.other[].name",
+              "label": "ชื่อรายการประเมิน (Item key — ใช้กับ [name=...])",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.other"
+            },
+            {
+              "path": "assessments.other[].checked",
+              "label": "ติ๊กแล้ว (Checked)",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": false,
+              "arrayRoot": "assessments.other"
+            },
+            {
+              "path": "assessments.other[].text",
+              "label": "ข้อความเพิ่มเติม (Text)",
+              "type": "string",
+              "kind": "scalar",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.other"
+            },
+            {
+              "path": "assessments.other[].selectedOptions",
+              "label": "ตัวเลือกที่เลือก (Selected options)",
+              "type": "array",
+              "kind": "array",
+              "group": "การประเมิน (Assessments)",
+              "origin": "backend",
+              "nullable": true,
+              "arrayRoot": "assessments.other",
+              "itemPath": "assessments.other[].selectedOptions[]",
+              "itemType": "string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "dialysisRecords",
+      "label": "บันทึกระหว่างฟอก (Dialysis records)",
+      "type": "array",
+      "kind": "array",
+      "group": "บันทึกระหว่างฟอก (Dialysis records)",
+      "origin": "backend",
+      "nullable": true,
+      "itemPath": "dialysisRecords[]",
+      "children": [
+        {
+          "path": "dialysisRecords[].timestamp",
+          "label": "เวลา (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].bps",
+          "label": "BP systolic",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].bpd",
+          "label": "BP diastolic",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].hr",
+          "label": "HR",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].rr",
+          "label": "RR",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].bfr",
+          "label": "QB / BFR",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].ap",
+          "label": "AP",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].vp",
+          "label": "VP",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].tmp",
+          "label": "TMP",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].dc",
+          "label": "Dialysate conductivity (DC)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].nss",
+          "label": "NSS",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].ufRate",
+          "label": "UF rate",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].hdfVolume",
+          "label": "ปริมาณสารทดแทน L (Substitution volume)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].hdfRate",
+          "label": "อัตราสารทดแทน L/hr (Substitution rate)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].ufTotal",
+          "label": "UF รวม (UF total)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        },
+        {
+          "path": "dialysisRecords[].note",
+          "label": "หมายเหตุ (Note)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "บันทึกระหว่างฟอก (Dialysis records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "dialysisRecords"
+        }
+      ]
+    },
+    {
+      "path": "nurseRecords",
+      "label": "บันทึกพยาบาล (Nurse records)",
+      "type": "array",
+      "kind": "array",
+      "group": "บันทึกพยาบาล (Nurse records)",
+      "origin": "backend",
+      "nullable": true,
+      "itemPath": "nurseRecords[]",
+      "children": [
+        {
+          "path": "nurseRecords[].timestamp",
+          "label": "เวลา (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "บันทึกพยาบาล (Nurse records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "nurseRecords"
+        },
+        {
+          "path": "nurseRecords[].content",
+          "label": "ข้อความบันทึก (Content)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "บันทึกพยาบาล (Nurse records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "nurseRecords"
+        },
+        {
+          "path": "nurseRecords[].creatorName",
+          "label": "พยาบาลผู้บันทึก (Nurse)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "บันทึกพยาบาล (Nurse records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "nurseRecords"
+        }
+      ]
+    },
+    {
+      "path": "doctorRecords",
+      "label": "บันทึกแพทย์ (Doctor records)",
+      "type": "array",
+      "kind": "array",
+      "group": "บันทึกแพทย์ (Doctor records)",
+      "origin": "backend",
+      "nullable": true,
+      "itemPath": "doctorRecords[]",
+      "children": [
+        {
+          "path": "doctorRecords[].timestamp",
+          "label": "เวลา (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "บันทึกแพทย์ (Doctor records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "doctorRecords"
+        },
+        {
+          "path": "doctorRecords[].content",
+          "label": "ข้อความบันทึก (Content)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "บันทึกแพทย์ (Doctor records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "doctorRecords"
+        }
+      ]
+    },
+    {
+      "path": "progressNotes",
+      "label": "Progress notes (Focus / A-I-E)",
+      "type": "array",
+      "kind": "array",
+      "group": "Progress note (Focus / A-I-E)",
+      "origin": "backend",
+      "nullable": true,
+      "itemPath": "progressNotes[]",
+      "children": [
+        {
+          "path": "progressNotes[].focus",
+          "label": "Focus / ข้อวินิจฉัยการพยาบาล",
+          "type": "string",
+          "kind": "scalar",
+          "group": "Progress note (Focus / A-I-E)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "progressNotes"
+        },
+        {
+          "path": "progressNotes[].a",
+          "label": "Assessment (A)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "Progress note (Focus / A-I-E)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "progressNotes"
+        },
+        {
+          "path": "progressNotes[].i",
+          "label": "Intervention (I)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "Progress note (Focus / A-I-E)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "progressNotes"
+        },
+        {
+          "path": "progressNotes[].e",
+          "label": "Evaluation (E)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "Progress note (Focus / A-I-E)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "progressNotes"
+        }
+      ]
+    },
+    {
+      "path": "medicineRecords",
+      "label": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+      "type": "array",
+      "kind": "array",
+      "group": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+      "origin": "backend",
+      "nullable": true,
+      "itemPath": "medicineRecords[]",
+      "children": [
+        {
+          "path": "medicineRecords[].timestamp",
+          "label": "เวลา (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "medicineRecords"
+        },
+        {
+          "path": "medicineRecords[].medicineName",
+          "label": "ชื่อยา (Medicine)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "medicineRecords"
+        },
+        {
+          "path": "medicineRecords[].route",
+          "label": "วิธีให้ (Route)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "medicineRecords"
+        },
+        {
+          "path": "medicineRecords[].quantity",
+          "label": "จำนวน (Quantity)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ยาที่ให้ระหว่างฟอก (Medicine records)",
+          "origin": "backend",
+          "nullable": true,
+          "arrayRoot": "medicineRecords"
+        }
+      ]
+    },
+    {
+      "path": "labs",
+      "label": "ผลแล็บ (Labs)",
+      "type": "object",
+      "kind": "object",
+      "group": "ผลแล็บ (Labs)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "labs.hct",
+          "label": "Hct (%)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.hb",
+          "label": "Hb",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.plt",
+          "label": "Platelet",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.wbc",
+          "label": "WBC",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.na",
+          "label": "NA",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.k",
+          "label": "K",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.cl",
+          "label": "CL",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.co2",
+          "label": "CO2",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.bun",
+          "label": "BUN",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.cr",
+          "label": "CR",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.alb",
+          "label": "Albumin",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.ca",
+          "label": "CA",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.p",
+          "label": "P",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.mg",
+          "label": "MG",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.hbsag",
+          "label": "HBsAg",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.antiHcv",
+          "label": "Anti-HCV",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "labs.antiHiv",
+          "label": "Anti-HIV",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ผลแล็บ (Labs)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "preVital",
+      "label": "สัญญาณชีพก่อนฟอก (Pre-HD vitals)",
+      "type": "object",
+      "kind": "object",
+      "group": "สัญญาณชีพ (Vital signs)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "preVital.timestamp",
+          "label": "เวลาวัด (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.bps",
+          "label": "ความดันตัวบน (BP systolic)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.bpd",
+          "label": "ความดันตัวล่าง (BP diastolic)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.hr",
+          "label": "ชีพจร (HR)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.rr",
+          "label": "อัตราการหายใจ (RR)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.temp",
+          "label": "อุณหภูมิ (Temp)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.spO2",
+          "label": "ออกซิเจนในเลือด (SpO2)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "preVital.posture",
+          "label": "ท่าที่วัด (Posture)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "postVital",
+      "label": "สัญญาณชีพหลังฟอก (Post-HD vitals)",
+      "type": "object",
+      "kind": "object",
+      "group": "สัญญาณชีพ (Vital signs)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "postVital.timestamp",
+          "label": "เวลาวัด (Time)",
+          "type": "date",
+          "kind": "date",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.bps",
+          "label": "ความดันตัวบน (BP systolic)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.bpd",
+          "label": "ความดันตัวล่าง (BP diastolic)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.hr",
+          "label": "ชีพจร (HR)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.rr",
+          "label": "อัตราการหายใจ (RR)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.temp",
+          "label": "อุณหภูมิ (Temp)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.spO2",
+          "label": "ออกซิเจนในเลือด (SpO2)",
+          "type": "number",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "postVital.posture",
+          "label": "ท่าที่วัด (Posture)",
+          "type": "string",
+          "kind": "scalar",
+          "group": "สัญญาณชีพ (Vital signs)",
+          "origin": "backend",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "path": "signatureNames",
+      "label": "ชื่อผู้ลงนามตามช่องลายเซ็น (Signature names by key)",
+      "type": "object",
+      "kind": "object",
+      "group": "ผู้ลงนาม (Signatures)",
+      "origin": "backend",
+      "nullable": true,
+      "itemType": "string",
+      "openKeys": true
+    },
+    {
+      "path": "layoutContext",
+      "label": "บริบทเลย์เอาต์ (Layout context)",
+      "type": "object",
+      "kind": "object",
+      "group": "ระบบ (System / layout)",
+      "origin": "backend",
+      "nullable": true,
+      "children": [
+        {
+          "path": "layoutContext.templateKey",
+          "label": "Template Key",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "layoutContext.hemoPdfTemplateId",
+          "label": "Hemo Pdf Template Id",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "layoutContext.layoutProfile",
+          "label": "Layout Profile",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": false,
+          "enumValues": [
+            "Default",
+            "Rama",
+            "ThaiUr"
+          ]
+        },
+        {
+          "path": "layoutContext.dialysisMode",
+          "label": "Dialysis Mode",
+          "type": "string",
+          "kind": "scalar",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": true
+        },
+        {
+          "path": "layoutContext.vascularAccess",
+          "label": "Vascular Access",
+          "type": "number",
+          "kind": "scalar",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": false,
+          "enumValues": [
+            "Unknown",
+            "AvFistula",
+            "PermCath"
+          ]
+        },
+        {
+          "path": "layoutContext.reportSettings",
+          "label": "Report Settings",
+          "type": "object",
+          "kind": "object",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": true,
+          "children": [
+            {
+              "path": "layoutContext.reportSettings.hemosheetTemplate",
+              "label": "Hemosheet Template",
+              "type": "string",
+              "kind": "scalar",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true
+            },
+            {
+              "path": "layoutContext.reportSettings.layoutProfile",
+              "label": "Layout Profile",
+              "type": "string",
+              "kind": "scalar",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true
+            },
+            {
+              "path": "layoutContext.reportSettings.pdfLayoutVariant",
+              "label": "Pdf Layout Variant",
+              "type": "string",
+              "kind": "scalar",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true
+            },
+            {
+              "path": "layoutContext.reportSettings.nurseInShiftEnabled",
+              "label": "Nurse In Shift Enabled",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": false
+            },
+            {
+              "path": "layoutContext.reportSettings.roleNis",
+              "label": "Role Nis",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true
+            },
+            {
+              "path": "layoutContext.reportSettings.surnameNis",
+              "label": "Surname Nis",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true
+            },
+            {
+              "path": "layoutContext.reportSettings.showDateAndHdNo",
+              "label": "Show Date And Hd No",
+              "type": "boolean",
+              "kind": "boolean",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": false
+            },
+            {
+              "path": "layoutContext.reportSettings.fixedLines",
+              "label": "Fixed Lines",
+              "type": "object",
+              "kind": "object",
+              "group": "ระบบ (System / layout)",
+              "origin": "backend",
+              "nullable": true,
+              "children": [
+                {
+                  "path": "layoutContext.reportSettings.fixedLines.dialysis",
+                  "label": "Dialysis",
+                  "type": "number",
+                  "kind": "scalar",
+                  "group": "ระบบ (System / layout)",
+                  "origin": "backend",
+                  "nullable": false
+                },
+                {
+                  "path": "layoutContext.reportSettings.fixedLines.nurse",
+                  "label": "Nurse",
+                  "type": "number",
+                  "kind": "scalar",
+                  "group": "ระบบ (System / layout)",
+                  "origin": "backend",
+                  "nullable": false
+                },
+                {
+                  "path": "layoutContext.reportSettings.fixedLines.medicine",
+                  "label": "Medicine",
+                  "type": "number",
+                  "kind": "scalar",
+                  "group": "ระบบ (System / layout)",
+                  "origin": "backend",
+                  "nullable": false
+                },
+                {
+                  "path": "layoutContext.reportSettings.fixedLines.doctor",
+                  "label": "Doctor",
+                  "type": "number",
+                  "kind": "scalar",
+                  "group": "ระบบ (System / layout)",
+                  "origin": "backend",
+                  "nullable": false
+                },
+                {
+                  "path": "layoutContext.reportSettings.fixedLines.progressNote",
+                  "label": "Progress Note",
+                  "type": "number",
+                  "kind": "scalar",
+                  "group": "ระบบ (System / layout)",
+                  "origin": "backend",
+                  "nullable": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "path": "layoutContext.features",
+          "label": "Features",
+          "type": "object",
+          "kind": "object",
+          "group": "ระบบ (System / layout)",
+          "origin": "backend",
+          "nullable": true,
+          "itemType": "boolean",
+          "openKeys": true
+        }
+      ]
+    }
+  ]
+}

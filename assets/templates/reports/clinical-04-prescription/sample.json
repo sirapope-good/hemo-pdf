@@ -1,0 +1,93 @@
+{
+  "title": "Hemodialysis Prescription",
+  "reportDate": "26/08/2026",
+  "orderDate": "26/08/2026",
+  "orderSubtitle": "Hemodialysis treatment order dated 26/08/2026",
+  "header": {
+    "patient": {
+      "name": "Sample Patient",
+      "hn": "6512620",
+      "identityNumber": "3101401131780",
+      "age": 55,
+      "allergies": ["ไม่มีแพ้ยา"],
+      "coverage": "สปสช.",
+      "diagnosis": "ESRD",
+      "underlying": "DM",
+      "hdPerWeek": "3"
+    },
+    "unit": { "id": -1, "fullName": "Hemodialysis Unit" },
+    "layoutContext": {
+      "reportSettings": { "showDateAndHdNo": false, "showHdPerWeek": false }
+    }
+  },
+  "dialysisFields": [
+    { "key": "hd", "label": "☐ HD", "value": "3 Time/Wks", "indent": 0, "dateLabel": "26/08/2026" },
+    { "key": "duration", "label": "Duration", "value": "4H 0M Hrs.", "indent": 0 },
+    { "key": "dialyzer", "label": "Dialyzer", "value": "FX80", "indent": 0 },
+    { "key": "vascularAccess", "label": "Vascular Access", "value": "", "indent": 0 },
+    { "key": "accessSide", "label": "● Lt    ○ Rt", "value": "Lt", "indent": 1 },
+    { "key": "accessType", "label": "(●) Avf  ( ) Avg  ( ) Double Lumen  ( ) Permanent Catheter", "value": "Avf", "indent": 2 },
+    { "key": "dialysateNa", "label": "Dialysate Na", "value": "138 mEq/L", "indent": 0 },
+    { "key": "dialysateK", "label": "Dialysate K", "value": "2 mEq/L", "indent": 0 },
+    { "key": "dialysateCa", "label": "Dialysate Ca", "value": "1.25 mEq/L", "indent": 0 },
+    { "key": "dialysateHco3", "label": "HCO3", "value": "32 mEq/L", "indent": 0 },
+    { "key": "bloodFlowRate", "label": "☐ Blood Flow Rate", "value": "300 ml/min", "indent": 0 },
+    { "key": "dialysateFlow", "label": "☐ Dialysate Flow", "value": "500 ml/min", "indent": 0 },
+    { "key": "dialysateTemp", "label": "☐ Dialysate Temp", "value": "36.5 C°", "indent": 0 },
+    { "key": "dryWeight", "label": "☐ Dry Weight", "value": "62.5 kg", "indent": 0 },
+    { "key": "uf", "label": "☐ UF", "value": "2.5 L", "indent": 0 },
+    { "key": "ns", "label": "☐ NS", "value": "200 ml", "indent": 0 },
+    { "key": "anticoagulant", "label": "☐ Anticoagulant", "value": "", "indent": 0 },
+    { "key": "heparinKind", "label": "( ) Non Heparin    (●) Heparin", "value": "Heparin", "indent": 1 },
+    { "key": "lmwh", "label": "1. LMWH", "value": "", "indent": 2 },
+    { "key": "heparinTotal", "label": "2. Heparin Total", "value": "Heparin", "indent": 2 },
+    { "key": "loading", "label": "Loading", "value": "1000 unit", "indent": 3 },
+    { "key": "maintenance", "label": "Maintenance", "value": "500 unit", "indent": 3 },
+    { "key": "note", "label": "Note", "value": "Sample prescription for Studio preview", "indent": 0 }
+  ],
+  "dialysis": {
+    "hd": { "key": "hd", "label": "☐ HD", "value": "3 Time/Wks", "indent": 0 },
+    "duration": { "key": "duration", "label": "Duration", "value": "4H 0M Hrs.", "indent": 0 },
+    "dialyzer": { "key": "dialyzer", "label": "Dialyzer", "value": "FX80", "indent": 0 },
+    "vascularAccess": { "key": "vascularAccess", "label": "Vascular Access", "value": "", "indent": 0 },
+    "accessSide": { "key": "accessSide", "label": "● Lt    ○ Rt", "value": "Lt", "indent": 1 },
+    "accessType": { "key": "accessType", "label": "(●) Avf  ( ) Avg  ( ) Double Lumen  ( ) Permanent Catheter", "value": "Avf", "indent": 2 },
+    "dialysateNa": { "key": "dialysateNa", "label": "Dialysate Na", "value": "138 mEq/L", "indent": 0 },
+    "dialysateK": { "key": "dialysateK", "label": "Dialysate K", "value": "2 mEq/L", "indent": 0 },
+    "dialysateCa": { "key": "dialysateCa", "label": "Dialysate Ca", "value": "1.25 mEq/L", "indent": 0 },
+    "dialysateHco3": { "key": "dialysateHco3", "label": "HCO3", "value": "32 mEq/L", "indent": 0 },
+    "bloodFlowRate": { "key": "bloodFlowRate", "label": "☐ Blood Flow Rate", "value": "300 ml/min", "indent": 0 },
+    "dialysateFlow": { "key": "dialysateFlow", "label": "☐ Dialysate Flow", "value": "500 ml/min", "indent": 0 },
+    "dialysateTemp": { "key": "dialysateTemp", "label": "☐ Dialysate Temp", "value": "36.5 C°", "indent": 0 },
+    "dryWeight": { "key": "dryWeight", "label": "☐ Dry Weight", "value": "62.5 kg", "indent": 0 },
+    "uf": { "key": "uf", "label": "☐ UF", "value": "2.5 L", "indent": 0 },
+    "ns": { "key": "ns", "label": "☐ NS", "value": "200 ml", "indent": 0 },
+    "anticoagulant": { "key": "anticoagulant", "label": "☐ Anticoagulant", "value": "", "indent": 0 },
+    "heparinKind": { "key": "heparinKind", "label": "( ) Non Heparin    (●) Heparin", "value": "Heparin", "indent": 1 },
+    "lmwh": { "key": "lmwh", "label": "1. LMWH", "value": "", "indent": 2 },
+    "heparinTotal": { "key": "heparinTotal", "label": "2. Heparin Total", "value": "Heparin", "indent": 2 },
+    "loading": { "key": "loading", "label": "Loading", "value": "1000 unit", "indent": 3 },
+    "maintenance": { "key": "maintenance", "label": "Maintenance", "value": "500 unit", "indent": 3 },
+    "note": { "key": "note", "label": "Note", "value": "Sample prescription for Studio preview", "indent": 0 }
+  },
+  "medicinePrescriptionLines": [
+    "Eprex (IU) : 4000 IU x 1 (= 4000 IU) (1 dose) within 1 week.",
+    "Iron sucrose (mg) : 100 mg x 1 (= 100 mg) (1 dose) within 1 session."
+  ],
+  "medHistoryLines": [
+    "ASA (mg) : 1 x OD (PC)",
+    "Folic Acid (mg) : 1 x OD (AC)"
+  ],
+  "physicianOrderLines": [
+    { "key": "med-section", "label": "Medication", "value": "", "indent": 0, "dateLabel": "26/08/2026" },
+    { "key": "med-0", "label": "☐  Eprex (IU) : 4000 IU x 1 (= 4000 IU) (1 dose) within 1 week.", "value": "", "indent": 0 },
+    { "key": "med-1", "label": "☐  Iron sucrose (mg) : 100 mg x 1 (= 100 mg) (1 dose) within 1 session.", "value": "", "indent": 0 },
+    { "key": "hist-gap", "label": "", "value": "", "indent": 0 },
+    { "key": "hist-section", "label": "Medication History", "value": "", "indent": 0 },
+    { "key": "hist-0", "label": "ASA (mg) : 1 x OD (PC)", "value": "", "indent": 0 },
+    { "key": "hist-1", "label": "Folic Acid (mg) : 1 x OD (AC)", "value": "", "indent": 0 }
+  ],
+  "isSigned": true,
+  "doctorName": "Dr. Sample",
+  "doctorUpdated": "26/08/2026 14:30"
+}

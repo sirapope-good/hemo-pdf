@@ -1,6 +1,8 @@
 using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
+using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Sections.Abstractions;
+using Hemo.Pdf.Sections.ThaiUr;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 
@@ -22,8 +24,13 @@ public sealed class DataGridSection : IContentSection
 
         var columnCount = grid.ColumnHeaders.Count;
         var weights = ResolveColumnWeights(grid, columnCount);
+        var chrome = grid.Chrome;
+        var border = HprpChrome.ResolveBorderWidth(chrome);
+        var headerFill = HprpChrome.ResolveHeaderFill(chrome, context, HemosheetThaiUrStyle.HeaderBackground);
+        var fontSize = HprpChrome.ResolveFontSize(chrome, context.DefaultFontSize ?? PdfStyleDefaults.Body.DataFontSize);
+        var rowHeightMm = chrome?.RowHeightMm;
 
-        container.Border(0.5f).Table(table =>
+        container.Border(border).Table(table =>
         {
             table.ColumnsDefinition(columns =>
             {
@@ -33,36 +40,60 @@ public sealed class DataGridSection : IContentSection
                 }
             });
 
-            if (!string.IsNullOrWhiteSpace(grid.Title))
+            table.Header(header =>
             {
-                table.Cell().ColumnSpan((uint)columnCount)
-                    .Background(PdfSectionMetrics.SectionHeaderBackground)
-                    .Border(0.5f)
-                    .Padding(PdfSectionMetrics.SectionTitlePadding)
-                    .Text(grid.Title)
-                    .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily)
-                    .FontSize(PdfStyleDefaults.Body.SectionTitleFontSize)
-                    .SemiBold();
-            }
+                if (!string.IsNullOrWhiteSpace(grid.Title))
+                {
+                    var title = header.Cell().ColumnSpan((uint)columnCount)
+                        .Background(headerFill)
+                        .Border(border)
+                        .Padding(PdfSectionMetrics.SectionTitlePadding);
+                    title.Text(grid.Title)
+                        .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily)
+                        .FontSize(PdfStyleDefaults.Body.SectionTitleFontSize)
+                        .SemiBold();
+                }
 
-            foreach (var header in grid.ColumnHeaders)
-            {
-                table.Cell().Border(0.5f).Background(PdfSectionMetrics.SectionHeaderBackground).Padding(PdfSectionMetrics.CellPadding)
-                    .Text(header)
-                    .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily)
-                    .FontSize(PdfStyleDefaults.Body.DataFontSize)
-                    .SemiBold();
-            }
+                foreach (var columnHeader in grid.ColumnHeaders)
+                {
+                    var headerCell = header.Cell().Border(border).Background(headerFill);
+                    if (rowHeightMm is > 0)
+                        headerCell = headerCell.Height(rowHeightMm.Value, Unit.Millimetre);
+                    headerCell.Padding(PdfSectionMetrics.CellPadding)
+                        .Text(columnHeader)
+                        .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
+                        .FontSize(fontSize)
+                        .SemiBold();
+                }
+            });
 
             foreach (var row in grid.Rows)
             {
+                var sectionBand = DataGridRows.IsSectionBand(row);
+                if (sectionBand)
+                {
+                    var bandCell = table.Cell().ColumnSpan((uint)columnCount).Border(border).Background(headerFill);
+                    if (rowHeightMm is > 0)
+                        bandCell = bandCell.Height(rowHeightMm.Value, Unit.Millimetre);
+                    bandCell.Padding(PdfSectionMetrics.CellPadding)
+                        .Text(row[0] ?? "")
+                        .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily)
+                        .FontSize(fontSize)
+                        .SemiBold();
+                    continue;
+                }
+
                 for (var i = 0; i < columnCount; i++)
                 {
                     var value = i < row.Count ? row[i] : null;
-                    table.Cell().Border(0.5f).Padding(PdfSectionMetrics.CellPadding)
-                        .Text(value ?? "—")
-                        .FontFamily(PdfStyleDefaults.Body.DataFontFamily)
-                        .FontSize(PdfStyleDefaults.Body.DataFontSize);
+                    var cell = table.Cell().Border(border);
+                    if (rowHeightMm is > 0)
+                        cell = cell.Height(rowHeightMm.Value, Unit.Millimetre);
+                    cell = cell.Padding(PdfSectionMetrics.CellPadding);
+
+                    var text = cell.Text(value is not null ? value : DataGridRows.DisplayCell(value));
+                    text.FontFamily(PdfStyleDefaults.Body.DataFontFamily)
+                        .FontSize(fontSize);
                 }
             }
         });
@@ -75,6 +106,6 @@ public sealed class DataGridSection : IContentSection
             return grid.ColumnWeights;
         }
 
-        return Enumerable.Repeat(1f, columnCount).ToList();
+        return HprpDataGridColumnPlan.Resolve(grid.Chrome?.ColumnWidths, columnCount);
     }
 }

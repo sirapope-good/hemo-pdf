@@ -28,7 +28,14 @@ public sealed class QuestPdfRenderer : IPdfRenderer
             {
                 container.Page(page =>
                 {
-                    page.Size(PageSizes.A4);
+                    if (questLayout.Landscape)
+                    {
+                        page.Size(PageSizes.A4.Landscape());
+                    }
+                    else
+                    {
+                        page.Size(PageSizes.A4);
+                    }
 
                     var marginTop = questLayout.MarginTop ?? questLayout.MarginMillimeters;
                     var marginBottom = questLayout.MarginBottom ?? questLayout.MarginMillimeters;
@@ -68,25 +75,44 @@ public sealed class QuestPdfRenderer : IPdfRenderer
             });
 
             cancellationToken.ThrowIfCancellationRequested();
-            return GeneratePdfAsync(document, cancellationToken);
+            return GeneratePdfAsync(document, questLayout.SectionHeaderBackground, cancellationToken);
         }
 
         if (layoutSchema is Action<IDocumentContainer> build)
         {
             cancellationToken.ThrowIfCancellationRequested();
             var document = Document.Create(build);
-            return GeneratePdfAsync(document, cancellationToken);
+            return GeneratePdfAsync(document, sectionHeaderBackground: null, cancellationToken);
         }
 
         throw new NotSupportedException(
             "layoutSchema must be QuestLayout or Action<IDocumentContainer> for QuestPdfRenderer");
     }
 
-    private Task<byte[]> GeneratePdfAsync(Document document, CancellationToken cancellationToken)
+    private Task<byte[]> GeneratePdfAsync(
+        Document document,
+        string? sectionHeaderBackground,
+        CancellationToken cancellationToken)
     {
         return Task.Run(() =>
         {
             cancellationToken.ThrowIfCancellationRequested();
+            using var chrome = ReportSectionHeaderChrome.Begin(sectionHeaderBackground);
+            var capture = Hemo.Pdf.Core.Rendering.PageImageCapture.Current;
+            if (capture is not null)
+            {
+                // Phase 6: Studio canvas overlay — PNG pages instead of a PDF.
+                capture.Pages = document
+                    .GenerateImages(new ImageGenerationSettings
+                    {
+                        ImageFormat = ImageFormat.Png,
+                        RasterDpi = capture.Dpi,
+                    })
+                    .ToList();
+                cancellationToken.ThrowIfCancellationRequested();
+                return capture.Pages.Count > 0 ? capture.Pages[0] : [];
+            }
+
             using var stream = new MemoryStream();
             document.GeneratePdf(stream);
             cancellationToken.ThrowIfCancellationRequested();

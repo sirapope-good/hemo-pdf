@@ -1,0 +1,32 @@
+{
+  "id": "clinical-16-adequacy-summary",
+  "version": "2.0.0",
+  "displayName": "Hemodialysis Adequacy Report",
+  "engineVersion": 1,
+  "layoutMode": "designer",
+  "dataAdapter": "flatten-dto",
+  "requiresSignature": false,
+  "language": "th",
+  "ui": {
+    "entryMode": "unitMonth",
+    "menuGroup": "clinical",
+    "sortOrder": 160,
+    "visibleInMenu": true,
+    "parameters": [
+      {
+        "name": "unitId",
+        "source": "route",
+        "routeKey": "unitId",
+        "required": true
+      },
+      {
+        "name": "month",
+        "source": "route",
+        "routeKey": "period",
+        "format": "yyyy-MM",
+        "required": true
+      }
+    ],
+    "reportDataPath": "api/Units/{unitId}/reports/{templateId}/report-data"
+  }
+}

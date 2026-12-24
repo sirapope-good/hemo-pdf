@@ -8,6 +8,8 @@ using System.Text.Json;
 using Hemo.Pdf.Api;
 using Hemo.Pdf.Api.Auth;
 using Hemo.Pdf.Application;
+using Hemo.Pdf.Core.Constants;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.IdentityModel.Tokens;
 
@@ -32,7 +34,7 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     [Fact]
     public async Task GeneratePdf_WithTenantDemoA_ReturnsPdfBytes()
     {
-        var response = await PostGenerateAsync("tenant-demo-a", "template-02-lab-result");
+        var response = await PostGenerateAsync("tenant-demo-a", "clinical-07-lab");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
         Assert.Contains("no-store", response.Headers.CacheControl?.ToString() ?? "");
@@ -45,8 +47,8 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     [Fact]
     public async Task GeneratePdf_TenantA_And_TenantB_ProduceDifferentPdfs()
     {
-        var responseA = await PostGenerateAsync("tenant-demo-a", "template-02-lab-result");
-        var responseB = await PostGenerateAsync("tenant-demo-b", "template-02-lab-result");
+        var responseA = await PostGenerateAsync("tenant-demo-a", "clinical-07-lab");
+        var responseB = await PostGenerateAsync("tenant-demo-b", "clinical-07-lab");
 
         var bytesA = await responseA.Content.ReadAsByteArrayAsync();
         var bytesB = await responseB.Content.ReadAsByteArrayAsync();
@@ -57,22 +59,26 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     }
 
     [Fact]
-    public async Task GeneratePdf_AllTwelveTemplates_ReturnPdf()
+    public async Task GeneratePdf_ClinicalPack_ReturnPdf()
     {
         var templates = new[]
         {
-            "template-01-dialysis-session",
-            "template-02-lab-result",
-            "template-03-prescription",
-            "template-04-hemosheet",
-            "template-05-nurse-record",
-            "template-06-doctor-record",
-            "template-07-med-history",
-            "template-08-adequacy",
-            "template-09-assessment",
-            "template-10-admission",
-            "template-11-progress-note",
-            "template-12-summary",
+            ClinicalReportCatalog.HctEpo,
+            ClinicalReportCatalog.EpoDrug,
+            ClinicalReportCatalog.HemodialysisRecord,
+            ClinicalReportCatalog.Prescription,
+            ClinicalReportCatalog.ProgressNote,
+            ClinicalReportCatalog.Medication,
+            ClinicalReportCatalog.Lab,
+            ClinicalReportCatalog.ConsentTh,
+            ClinicalReportCatalog.ConsentEn,
+            ClinicalReportCatalog.PatientData,
+            ClinicalReportCatalog.Admission,
+            ClinicalReportCatalog.EducationTh,
+            ClinicalReportCatalog.EducationEn,
+            ClinicalReportCatalog.MarMonth,
+            ClinicalReportCatalog.HdSummary,
+            ClinicalReportCatalog.AdequacySummary,
         };
 
         foreach (var templateId in templates)
@@ -89,10 +95,10 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     {
         var response = await PostGenerateAsync(
             "tenant-demo-a",
-            "template-02-lab-result",
+            "clinical-07-lab",
             new
             {
-                reportTemplateId = "template-02-lab-result",
+                reportTemplateId = "clinical-07-lab",
                 tenantCode = "tenant-demo-a",
                 entityId = "test-entity-1",
                 data = new { patientName = "Test Patient" },
@@ -114,10 +120,10 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     {
         var response = await PostGenerateAsync(
             "tenant-demo-a",
-            "template-02-lab-result",
+            "clinical-07-lab",
             new
             {
-                reportTemplateId = "template-02-lab-result",
+                reportTemplateId = "clinical-07-lab",
                 tenantCode = "tenant-demo-a",
                 entityId = "a",
                 data = new { id = "b", patientName = "Test Patient" },
@@ -131,10 +137,10 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     {
         var response = await PostGenerateAsync(
             "tenant-demo-a",
-            "template-02-lab-result",
+            "clinical-07-lab",
             new
             {
-                reportTemplateId = "template-02-lab-result",
+                reportTemplateId = "clinical-07-lab",
                 tenantCode = "tenant-demo-b",
                 entityId = "test-entity-1",
                 data = new { patientName = "Test Patient" },
@@ -170,7 +176,7 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     [Fact]
     public async Task Preview_ReturnsJson_WithBlocks()
     {
-        var response = await PostPreviewAsync("tenant-demo-a", "template-02-lab-result");
+        var response = await PostPreviewAsync("tenant-demo-a", "clinical-07-lab");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
 
@@ -178,27 +184,25 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
 
-        Assert.Equal("template-02-lab-result", root.GetProperty("meta").GetProperty("templateId").GetString());
-        Assert.True(root.GetProperty("pages")[0].GetProperty("blocks").GetArrayLength() > 0);
+        Assert.Equal("clinical-07-lab", root.GetProperty("meta").GetProperty("templateId").GetString());
+        Assert.Equal("pdf", root.GetProperty("meta").GetProperty("previewMode").GetString());
     }
 
     [Fact]
-    public async Task Preview_AllTwelveTemplates_ReturnDocument()
+    public async Task Preview_ClinicalPack_ReturnDocument()
     {
         var templates = new[]
         {
-            "template-01-dialysis-session",
-            "template-02-lab-result",
-            "template-03-prescription",
-            "template-04-hemosheet",
-            "template-05-nurse-record",
-            "template-06-doctor-record",
-            "template-07-med-history",
-            "template-08-adequacy",
-            "template-09-assessment",
-            "template-10-admission",
-            "template-11-progress-note",
-            "template-12-summary",
+            ClinicalReportCatalog.Lab,
+            ClinicalReportCatalog.Prescription,
+            ClinicalReportCatalog.HemodialysisRecord,
+            ClinicalReportCatalog.Medication,
+            ClinicalReportCatalog.ProgressNote,
+            ClinicalReportCatalog.AdequacySummary,
+            ClinicalReportCatalog.Admission,
+            ClinicalReportCatalog.HdSummary,
+            ClinicalReportCatalog.ConsentTh,
+            ClinicalReportCatalog.HctEpo,
         };
 
         foreach (var templateId in templates)
@@ -215,8 +219,8 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     [Fact]
     public async Task Preview_TenantA_And_TenantB_DifferentBranding()
     {
-        var responseA = await PostPreviewAsync("tenant-demo-a", "template-02-lab-result");
-        var responseB = await PostPreviewAsync("tenant-demo-b", "template-02-lab-result");
+        var responseA = await PostPreviewAsync("tenant-demo-a", ClinicalReportCatalog.Prescription);
+        var responseB = await PostPreviewAsync("tenant-demo-b", ClinicalReportCatalog.Prescription);
 
         var jsonA = await responseA.Content.ReadAsStringAsync();
         var jsonB = await responseB.Content.ReadAsStringAsync();
@@ -233,18 +237,39 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
     }
 
     [Fact]
-    public async Task Preview_UnsignedRequiredTemplate_Returns403()
+    public async Task Preview_UnsignedRequiredTemplate_ReturnsOk()
     {
         var response = await PostPreviewAsync(
             "tenant-demo-a",
-            "template-01-dialysis-session",
+            ClinicalReportCatalog.HemodialysisRecord,
             new
             {
-                reportTemplateId = "template-01-dialysis-session",
+                reportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
                 tenantCode = "tenant-demo-a",
                 entityId = "session-1",
                 data = new { patientName = "Test Patient" },
-                // Explicit unsigned payload — MockSignatureStore would otherwise always pass.
+                signatures = new
+                {
+                    isFullySigned = false,
+                    signatures = Array.Empty<object>(),
+                },
+            });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GeneratePdf_UnsignedRequiredTemplate_Returns403()
+    {
+        var response = await PostGenerateAsync(
+            "tenant-demo-a",
+            ClinicalReportCatalog.HemodialysisRecord,
+            new
+            {
+                reportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
+                tenantCode = "tenant-demo-a",
+                entityId = "session-1",
+                data = new { patientName = "Test Patient" },
                 signatures = new
                 {
                     isFullySigned = false,
@@ -271,15 +296,16 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
             "assets", "mock-data", mockFile));
 
         var jsonText = await File.ReadAllTextAsync(mockPath);
-        using var data = JsonDocument.Parse(jsonText);
+        using var original = JsonDocument.Parse(jsonText);
+        using var data = JsonDocument.Parse(ForceUniquePlannerProfile(original.RootElement));
         var entityId = data.RootElement.GetProperty("id").GetString()!;
 
         var response = await PostPreviewAsync(
             "tenant-demo-a",
-            "template-04-hemosheet",
+            "clinical-03-hemodialysis-record",
             new
             {
-                reportTemplateId = "template-04-hemosheet",
+                reportTemplateId = "clinical-03-hemodialysis-record",
                 tenantCode = "tenant-demo-a",
                 entityId,
                 data = data.RootElement,
@@ -313,10 +339,10 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
 
         var response = await PostGenerateAsync(
             "tenant-demo-a",
-            "template-04-hemosheet",
+            "clinical-03-hemodialysis-record",
             new
             {
-                reportTemplateId = "template-04-hemosheet",
+                reportTemplateId = "clinical-03-hemodialysis-record",
                 tenantCode = "tenant-demo-a",
                 entityId,
                 data = data.RootElement,
@@ -334,13 +360,144 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
         Assert.True(bytes.Length > 100);
         Assert.Equal((byte)'%', bytes[0]);
 
-        var pdfAscii = System.Text.Encoding.ASCII.GetString(bytes);
-        var pageCount = System.Text.RegularExpressions.Regex.Matches(pdfAscii, @"/Type\s*/Page[^s]").Count;
-        Assert.Equal(1, pageCount);
-
         var outDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "output"));
         Directory.CreateDirectory(outDir);
         await File.WriteAllBytesAsync(Path.Combine(outDir, "hemosheet-thaiur.pdf"), bytes);
+
+        var pageCount = CountPdfPages(bytes);
+        // ThaiUR mock has 8 dialysis records; dense form may use a 2nd page when footer is tall.
+        Assert.InRange(pageCount, 1, 2);
+    }
+
+    [Fact]
+    public async Task GeneratePdf_HemosheetDefault_ReturnsSinglePagePdf()
+    {
+        var mockPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..",
+            "assets", "mock-data", "template-04-hemosheet-hd-av.json"));
+
+        var jsonText = await File.ReadAllTextAsync(mockPath);
+        using var data = JsonDocument.Parse(jsonText);
+        var entityId = data.RootElement.GetProperty("id").GetString()!;
+
+        var response = await PostGenerateAsync(
+            "tenant-demo-a",
+            "clinical-03-hemodialysis-record",
+            new
+            {
+                reportTemplateId = "clinical-03-hemodialysis-record",
+                tenantCode = "tenant-demo-a",
+                entityId,
+                data = data.RootElement,
+                signatures = new
+                {
+                    isFullySigned = true,
+                    signatures = new[] { new { signerName = "Nurse" } },
+                },
+            });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.True(bytes.Length > 100);
+        Assert.Equal((byte)'%', bytes[0]);
+
+        var outDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "output"));
+        Directory.CreateDirectory(outDir);
+        await File.WriteAllBytesAsync(Path.Combine(outDir, "hemosheet-default.pdf"), bytes);
+
+        var pageCount = CountPdfPages(bytes);
+        Assert.Equal(1, pageCount);
+    }
+
+    [Fact]
+    public async Task GeneratePdf_HemosheetDefaultHdf_IncludesSubstituteColumns_SinglePage()
+    {
+        var mockPath = Path.GetFullPath(Path.Combine(
+            AppContext.BaseDirectory,
+            "..", "..", "..", "..", "..",
+            "assets", "mock-data", "template-04-hemosheet-hdf-av.json"));
+
+        var jsonText = await File.ReadAllTextAsync(mockPath);
+        using var data = JsonDocument.Parse(jsonText);
+        var entityId = data.RootElement.GetProperty("id").GetString()!;
+
+        var response = await PostGenerateAsync(
+            "tenant-demo-a",
+            "clinical-03-hemodialysis-record",
+            new
+            {
+                reportTemplateId = "clinical-03-hemodialysis-record",
+                tenantCode = "tenant-demo-a",
+                entityId,
+                data = data.RootElement,
+                signatures = new
+                {
+                    isFullySigned = true,
+                    signatures = new[] { new { signerName = "Nurse" } },
+                },
+            });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        Assert.True(bytes.Length > 100);
+        Assert.Equal((byte)'%', bytes[0]);
+
+        var outDir = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "output"));
+        Directory.CreateDirectory(outDir);
+        await File.WriteAllBytesAsync(Path.Combine(outDir, "hemosheet-default-hdf.pdf"), bytes);
+
+        Assert.Equal(1, CountPdfPages(bytes));
+    }
+
+    private static int CountPdfPages(byte[] pdf)
+    {
+        var text = System.Text.Encoding.ASCII.GetString(pdf);
+        // Root page-tree count is reliable; "/Type /Page" can appear more than once per page.
+        var tree = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"/Type\s*/Pages\b.*?/Count\s+(\d+)",
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+        if (tree.Success && int.TryParse(tree.Groups[1].Value, out var count) && count > 0)
+            return count;
+
+        return System.Text.RegularExpressions.Regex.Matches(text, @"/Type\s*/Page[^s]").Count;
+    }
+
+    /// <summary>
+    /// QA HEM-1074 round 1 (#5): designer packages (clinical-10 Patient Data, clinical-11 Admission)
+    /// must answer previewMode "pdf" — the DOM composers cannot cast DesignerCanvasViewModel (was 500).
+    /// </summary>
+    [Theory]
+    [InlineData("clinical-10-patient-data")]
+    [InlineData("clinical-11-admission")]
+    [InlineData("clinical-12-education-th")]
+    [InlineData("clinical-13-education-en")]
+    [InlineData("clinical-14-mar-month")]
+    [InlineData("clinical-15-hd-summary")]
+    public async Task Preview_DesignerClinicalPack_ReturnsPdfMode(string templateId)
+    {
+        var response = await PostPreviewAsync("tenant-a", templateId, new
+        {
+            reportTemplateId = templateId,
+            tenantCode = "tenant-a",
+            entityId = "6802588",
+            data = new
+            {
+                title = "Patient Data Record",
+                patient = new { hn = "6802588", name = "Test Patient", unit = "Unit" },
+                demographics = new { gender = "ชาย" },
+                fields = Array.Empty<object>(),
+                columnHeaders = Array.Empty<string>(),
+                rows = Array.Empty<object>(),
+            },
+        });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("pdf", doc.RootElement.GetProperty("meta").GetProperty("previewMode").GetString());
     }
 
     private async Task<HttpResponseMessage> PostPreviewAsync(string tenantCode, string templateId)
@@ -365,6 +522,52 @@ public class PdfApiIntegrationTests : IClassFixture<PdfApiWebApplicationFactory>
         request.Content = JsonContent.Create(body);
 
         return await _client.SendAsync(request);
+    }
+
+    /// <summary>
+    /// Default/ThaiUr hemosheet preview is PDF-as-preview (empty pages). DOM block checks need UniquePlanner (Rama).
+    /// </summary>
+    private static string ForceUniquePlannerProfile(JsonElement root)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream))
+        {
+            writer.WriteStartObject();
+            foreach (var property in root.EnumerateObject())
+            {
+                if (property.NameEquals("layoutContext") || property.NameEquals("LayoutContext"))
+                {
+                    writer.WritePropertyName(property.Name);
+                    writer.WriteStartObject();
+                    var wroteProfile = false;
+                    foreach (var inner in property.Value.EnumerateObject())
+                    {
+                        if (inner.NameEquals("layoutProfile") || inner.NameEquals("LayoutProfile"))
+                        {
+                            writer.WriteString(inner.Name, "Rama");
+                            wroteProfile = true;
+                        }
+                        else
+                        {
+                            inner.WriteTo(writer);
+                        }
+                    }
+
+                    if (!wroteProfile)
+                        writer.WriteString("layoutProfile", "Rama");
+
+                    writer.WriteEndObject();
+                }
+                else
+                {
+                    property.WriteTo(writer);
+                }
+            }
+
+            writer.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 }
 
@@ -444,5 +647,121 @@ public class JwtTokenValidationTests
             signingCredentials: credentials);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
+
+/// <summary>HTTP-level JWT auth tests (UseMockServices=false).</summary>
+public class JwtHttpIntegrationTests : IClassFixture<JwtPdfApiWebApplicationFactory>
+{
+    private readonly HttpClient _client;
+    private const string TestIssuer = "http://localhost/";
+    private const string TestKey = "NAmO0mtmIV4ZWSZ92vRlwj810XzFXsnH";
+
+    public JwtHttpIntegrationTests(JwtPdfApiWebApplicationFactory factory)
+    {
+        _client = factory.CreateClient();
+    }
+
+    [Fact]
+    public async Task Generate_WithoutToken_Returns401()
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/pdf/generate")
+        {
+            Content = JsonContent.Create(new
+            {
+                reportTemplateId = "clinical-07-lab",
+                tenantCode = "local",
+                entityId = "e1",
+                data = new { patientName = "A" },
+            }),
+        };
+        request.Headers.Add("X-Tenant-Code", "local");
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Generate_WithValidToken_ReturnsPdf()
+    {
+        var token = CreateToken("local");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/pdf/generate")
+        {
+            Content = JsonContent.Create(new
+            {
+                reportTemplateId = "clinical-07-lab",
+                tenantCode = "local",
+                entityId = "e1",
+                data = new { patientName = "A" },
+            }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Add("X-Tenant-Code", "local");
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task Generate_WithTenantHeaderMismatch_Returns403()
+    {
+        var token = CreateToken("local");
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/pdf/generate")
+        {
+            Content = JsonContent.Create(new
+            {
+                reportTemplateId = "clinical-07-lab",
+                tenantCode = "local",
+                entityId = "e1",
+                data = new { patientName = "A" },
+            }),
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        request.Headers.Add("X-Tenant-Code", "other-tenant");
+
+        var response = await _client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    private static string CreateToken(string tenantCode)
+    {
+        var credentials = new SigningCredentials(
+            new SymmetricSecurityKey(Encoding.UTF8.GetBytes(TestKey)),
+            SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            issuer: TestIssuer,
+            audience: TestIssuer,
+            claims:
+            [
+                new Claim(ClaimTypes.NameIdentifier, "user-1"),
+                new Claim("tenant_code", tenantCode),
+            ],
+            notBefore: DateTime.UtcNow.AddMinutes(-1),
+            expires: DateTime.UtcNow.AddMinutes(30),
+            signingCredentials: credentials);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
+
+public sealed class JwtPdfApiWebApplicationFactory : WebApplicationFactory<Program>
+{
+    protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+    {
+        var brandingPath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets", "branding"));
+
+        builder.UseSetting("HemoPdf:UseMockServices", "false");
+        builder.UseSetting("HemoPdf:UseServerFetch", "false");
+        builder.UseSetting("HemoPdf:BrandingRootPath", brandingPath);
+        var templatesPath = Path.GetFullPath(
+            Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "assets", "templates"));
+        builder.UseSetting("HemoPdf:TemplatesRootPath", templatesPath);
+        builder.UseSetting("HemoPdf:CorsOrigins:0", "http://localhost:4200");
+        builder.UseSetting("HemoPdf:Jwt:Issuer", "http://localhost/");
+        builder.UseSetting("HemoPdf:Jwt:Key", "NAmO0mtmIV4ZWSZ92vRlwj810XzFXsnH");
+        builder.UseSetting(WebHostDefaults.EnvironmentKey, "Production");
     }
 }

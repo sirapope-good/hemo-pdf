@@ -1,0 +1,65 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 1.2,
+    "spacingBesideMm": 0,
+    "border": "none"
+  },
+  "elements": [
+    {
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-thaiur",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
+    },
+    {
+      "id": "summary-1",
+      "type": "field-row",
+      "band": "content",
+      "place": "below",
+      "segments": [
+        { "kind": "text", "label": "เดือน", "bind": "$.period", "flex": 1, "blankLine": true, "align": "left" },
+        { "kind": "text", "label": "จำนวนครั้งที่นัด", "bind": "$.summary.sessions", "flex": 1, "blankLine": true, "align": "left" },
+        { "kind": "text", "label": "ฟอกเสร็จสิ้น", "bind": "$.summary.completed", "flex": 1, "blankLine": true, "align": "left" }
+      ],
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 7 },
+      "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 8 }
+    },
+    {
+      "id": "summary-2",
+      "type": "field-row",
+      "band": "content",
+      "place": "below",
+      "segments": [
+        { "kind": "text", "label": "UF goal เฉลี่ย (L)", "bind": "$.summary.avgUf", "flex": 1, "blankLine": true, "align": "left" },
+        { "kind": "text", "label": "ครั้งแรกของเดือน", "bind": "$.summary.firstSession", "flex": 1, "blankLine": true, "align": "left" },
+        { "kind": "text", "label": "ฟอกเสร็จล่าสุด", "bind": "$.summary.lastCompleted", "flex": 1, "blankLine": true, "align": "left" }
+      ],
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 7 },
+      "chrome": { "border": "none", "headerFill": "#ffffff", "fontSize": 8 }
+    },
+    {
+      "id": "grid",
+      "type": "data-grid",
+      "band": "content",
+      "place": "below",
+      "bindRows": "$.rows",
+      "columnHeadersBind": "$.columnHeaders",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 232 },
+      "chrome": {
+        "fontSize": 8,
+        "border": "thin",
+        "headerFill": "$branding.sectionHeaderBackground",
+        "rowHeightMm": 7,
+        "cellMaxLines": 2,
+        "columnWidths": ["1.3", "0.9", "1.2", "1.2", "1.1", "0.8"]
+      }
+    }
+  ]
+}

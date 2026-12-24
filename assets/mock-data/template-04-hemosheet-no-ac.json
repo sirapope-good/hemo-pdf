@@ -1,0 +1,268 @@
+{
+  "id": "5a1e0000-0000-4000-8000-00000000c032",
+  "ward": "Nephro A",
+  "bed": "32 (Nikkiso EXA ES)",
+  "treatmentNo": 12,
+  "cycleStartTime": "2026-07-06T08:00:00Z",
+  "cycleEndTime": "2026-07-06T12:00:00Z",
+  "completedTime": "2026-07-06T12:05:00Z",
+  "ktv": 1.45,
+  "urr": 72.5,
+  "prr": 65,
+  "recir": 8.2,
+  "isAcNotUsed": true,
+  "isConsent": false,
+  "nursesInShift": "RN Somchai, RN Malee",
+  "preVital": {
+    "bps": 138,
+    "bpd": 88,
+    "hr": 76,
+    "rr": 18,
+    "temp": 36.8,
+    "spO2": 98
+  },
+  "postVital": {
+    "bps": 128,
+    "bpd": 82,
+    "hr": 72,
+    "rr": 18,
+    "temp": 36.6,
+    "spO2": 99
+  },
+  "patient": {
+    "name": "เธชเธกเธเธฒเธข เนเธเธ”เธต",
+    "hn": "HN-001234",
+    "birthDate": "1968-03-15T00:00:00Z",
+    "sex": "Male",
+    "age": 58,
+    "doctorName": "เธเธ. เธงเธดเธเธฑเธข เธฃเธฑเธเธฉเนเธ”เธต",
+    "allergies": [
+      "heparin"
+    ],
+    "coverage": "UC",
+    "diagnosis": "CKD stage 5",
+    "underlying": "DM, HT"
+  },
+  "unit": {
+    "id": 1,
+    "fullName": "เธซเธเนเธงเธขเนเธ•เน€เธ—เธตเธขเธก เธเธฑเนเธ 3"
+  },
+  "dehydration": {
+    "preWeight": 68.5,
+    "postWeight": 66.2,
+    "lastPostWeight": 66,
+    "foodIntakeWeight": 0.25,
+    "extraFluid": 0.5,
+    "ufNet": 2.3,
+    "totalUf": 2.8,
+    "ufEstimate": 2.5,
+    "ufGoal": 2.3,
+    "flushNss": 100,
+    "flushNssTotal": 200
+  },
+  "dialysisPrescription": {
+    "mode": "HD",
+    "bloodAccessRoute": "AV Fistula L",
+    "durationHours": 4,
+    "durationMinutes": 0,
+    "anticoagulant": "No Heparin",
+    "dryWeight": 65,
+    "dialyzer": "FX80",
+    "dialysateK": 2,
+    "dialysateCa": 2.5,
+    "bloodFlow": 300,
+    "initialAmount": null,
+    "maintainAmount": null,
+    "acPerSession": null
+  },
+  "avShunt": {
+    "avShuntId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "catheterType": 0,
+    "shuntSite": "L forearm",
+    "aNeedleSize": 16,
+    "vNeedleSize": 16
+  },
+  "assessments": {
+    "pre": [
+      {
+        "name": "pain",
+        "checked": true,
+        "text": "mild",
+        "selectedOptions": []
+      },
+      {
+        "name": "chest",
+        "checked": false,
+        "text": "",
+        "selectedOptions": []
+      },
+      {
+        "name": "edema",
+        "checked": true,
+        "text": "",
+        "selectedOptions": []
+      }
+    ],
+    "re": [
+      {
+        "name": "pain",
+        "checked": false,
+        "text": "",
+        "selectedOptions": []
+      },
+      {
+        "name": "chest",
+        "checked": false,
+        "text": "",
+        "selectedOptions": []
+      }
+    ],
+    "post": [
+      {
+        "name": "complication",
+        "checked": true,
+        "text": "mild",
+        "selectedOptions": [
+          "Hypo-tension",
+          "Muscle cramp"
+        ]
+      },
+      {
+        "name": "nursing",
+        "checked": true,
+        "text": "",
+        "selectedOptions": [
+          "Skin assessment"
+        ]
+      },
+      {
+        "name": "health",
+        "checked": true,
+        "text": "",
+        "selectedOptions": [
+          "Fluid intake"
+        ]
+      },
+      {
+        "name": "thrill",
+        "checked": true,
+        "text": "",
+        "selectedOptions": []
+      },
+      {
+        "name": "bruit",
+        "checked": true,
+        "text": "",
+        "selectedOptions": []
+      },
+      {
+        "name": "hematoma",
+        "checked": false,
+        "text": "",
+        "selectedOptions": []
+      }
+    ],
+    "other": [
+      {
+        "name": "medication",
+        "checked": true,
+        "text": "4000 unit",
+        "selectedOptions": [
+          "EPO"
+        ]
+      },
+      {
+        "name": "nursing_diagnosis",
+        "checked": true,
+        "text": "Risk for fluid imbalance",
+        "selectedOptions": []
+      },
+      {
+        "name": "nursing_intervention",
+        "checked": true,
+        "text": "Monitor weight and UF",
+        "selectedOptions": []
+      },
+      {
+        "name": "expected_outcomes",
+        "checked": true,
+        "text": "Achieve dry weight",
+        "selectedOptions": []
+      }
+    ]
+  },
+  "dialysisRecords": [
+    {
+      "timestamp": "2026-07-06T08:30:00Z",
+      "bps": 130,
+      "bpd": 85,
+      "hr": 72,
+      "bfr": 300,
+      "ufRate": 500,
+      "ufTotal": 800,
+      "note": ""
+    },
+    {
+      "timestamp": "2026-07-06T10:00:00Z",
+      "bps": 125,
+      "bpd": 80,
+      "hr": 70,
+      "bfr": 300,
+      "ufRate": 600,
+      "ufTotal": 2000,
+      "note": "stable"
+    }
+  ],
+  "nurseRecords": [
+    {
+      "timestamp": "2026-07-06T08:15:00Z",
+      "content": "เน€เธฃเธดเนเธกเธเธญเธเธ•เธฒเธกเนเธเธ Pre HD note"
+    },
+    {
+      "timestamp": "2026-07-06T12:00:00Z",
+      "content": "เธเธญเธเน€เธชเธฃเนเธ Post HD note"
+    }
+  ],
+  "doctorRecords": [],
+  "medicineRecords": [
+    {
+      "timestamp": "2026-07-06T08:10:00Z",
+      "medicineName": "EPO",
+      "route": "SC",
+      "quantity": 4000
+    }
+  ],
+  "progressNotes": [],
+  "signatureNames": {
+    "Nurse": "RN Somchai",
+    "pre_hd": "RN Somchai",
+    "post_hd": "RN Malee"
+  },
+  "layoutContext": {
+    "layoutProfile": "Default",
+    "dialysisMode": "HD",
+    "vascularAccess": "AvFistula",
+    "reportSettings": {
+      "hemosheetTemplate": "Hemosheet.trdp",
+      "nurseInShiftEnabled": true,
+      "fixedLines": {
+        "dialysis": 8,
+        "nurse": 4,
+        "medicine": 4,
+        "doctor": 2,
+        "progressNote": 2
+      }
+    },
+    "features": {
+      "showHdfColumns": false,
+      "showAvPanel": true,
+      "showCathPanel": false,
+      "showAcFields": false,
+      "showDurationHours": true,
+      "showNurseInShift": true,
+      "showFlushNss": true,
+      "showCreatorName": true,
+      "showProgressNote": false
+    }
+  }
+}

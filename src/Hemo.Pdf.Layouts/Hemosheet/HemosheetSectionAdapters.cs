@@ -7,22 +7,11 @@ namespace Hemo.Pdf.Layouts.Hemosheet;
 
 internal static class HemosheetSectionAdapters
 {
-    internal sealed class PatientInfoAdapter(HemosheetReportViewModel vm) : IPatientInfoSource
-    {
-        public PatientInfoModel PatientInfo { get; } = new()
-        {
-            Name = vm.Patient.Name,
-            HospitalNumber = vm.Patient.Hn,
-            IdentityNumber = vm.Patient.IdentityNumber,
-            DateOfBirth = vm.Patient.BirthDate?.ToString("yyyy-MM-dd"),
-            Gender = vm.Patient.Sex,
-            Unit = vm.Unit.FullName,
-        };
-    }
-
     internal sealed class KeyValueRowsAdapter(string? title, IReadOnlyList<LabelValue> rows) : IKeyValueRowsSource
     {
         public string? SectionTitle => title;
+
+        public Hemo.Pdf.Core.Hprp.HprpChrome? Chrome => null;
 
         public IReadOnlyList<KeyValuePair<string, string?>> Rows =>
             rows.Select(r => new KeyValuePair<string, string?>(r.Label, r.Value)).ToList();
@@ -50,6 +39,7 @@ internal static class HemosheetSectionAdapters
             ColumnHeaders = block.Columns.ToList(),
             ColumnWeights = block.ColumnWeights.ToList(),
             Rows = block.Rows.Select(row => row.Select(v => (string?)v).ToList()).ToList(),
+            Chrome = block.Chrome,
         };
     }
 
@@ -65,6 +55,7 @@ internal static class HemosheetSectionAdapters
                 Value = f.Value,
                 ColumnSpan = f.ColumnSpan,
             }).ToList(),
+            Chrome = block.Chrome,
         };
     }
 }

@@ -2,7 +2,8 @@
 
 > **วัตถุประสงค์:** เอกสารกลางไว้ใช้ร่วมกันในทีม สรุปว่าปัจจุบันระบบออก PDF/Preview ทำงานอย่างไร
 > ตั้งแต่ต้นทางข้อมูลจนถึงการแสดงผลและ fallback รวมถึงแนวทางบำรุงรักษา template และการขึ้น template ใหม่
-> **สถานะ ณ วันที่เขียน:** อ้างอิงจากโค้ดจริง (ไม่ใช่แค่แผน) — Phase 6 เสร็จ, Phase 7 (Hemosheet parity) กำลังดำเนินการ
+> **สถานะ ณ วันที่เขียน:** อ้างอิงจากโค้ดจริง (ไม่ใช่แค่แผน) — Phase 6 เสร็จ, Phase 7 (Hemosheet parity) กำลังดำเนินการ  
+> **Checklist งานที่เหลือ (master):** [hemo-pdf_implementation plan](../plans/hemo-pdf_implementation_8969dd4f.plan.md) — อัปเดต 2026-07-23  
 > **ขอบเขต:** สรุปจากการอ่านโค้ดจริงในทั้ง 3 repo — ดู path ประกอบทุกหัวข้อ
 
 ---
@@ -38,9 +39,9 @@ repo เสริมที่เกี่ยวข้อง:
 
 ### หลักการออกแบบสำคัญ
 
-1. **แยกความรับผิดชอบ:** Hemo-PDF เป็น service แยก deploy ไม่ฝังใน business API และไม่ query DB ของ Hemopro โดยตรง — รับข้อมูลผ่าน DTO ใน request body (stateless)
+1. **แยกความรับผิดชอบ:** Hemo-PDF เป็น service แยก deploy ไม่ฝังใน business API และไม่ query DB ของ Hemopro โดยตรง — เมื่อ `UseServerFetch=true` จะดึง DTO จาก Web.Api (S2S + JWT forward) เอง; ปิด flag แล้วยังรับ `data` จาก client ได้ (เทส/legacy)
 2. **Dual output จาก pipeline เดียว (ฝั่ง server):** DTO ชุดเดียว → ออกได้ทั้ง PDF (`POST /api/pdf/generate`) และ ReportDocument JSON (`POST /api/report/preview`) โดยใช้ data provider + planner ตัวเดียวกัน
-3. **Hemopro preview = DOM จาก ReportDocument:** `hemo-report-viewer` render blocks เป็น HTML (ความรู้สึกใกล้ Telerik) — Print/Download ใช้ PDF จาก `POST /api/pdf/generate`
+3. **Hemopro preview = DOM จาก ReportDocument:** `hemo-report-viewer` render blocks เป็น HTML (ความรู้สึกใกล้ Telerik) — Print/Download ใช้ PDF จาก `POST /api/pdf/generate` (ThaiUr ใช้ PDF-as-preview ผ่าน `meta.previewMode`)
 
 ---
 
@@ -49,7 +50,7 @@ repo เสริมที่เกี่ยวข้อง:
 ```mermaid
 flowchart TB
     subgraph FE["Hemo-frontend (Angular :4200)"]
-        RP[reports.page / embedded-hemosheet-report / preview-modal]
+        RP[reports.page / embedded-hemosheet-report]
         PORT[HEMOSHEET_PREVIEW_PORT<br/>hemo-pdf.providers.ts]
         VIEW[hemo-report-viewer<br/>DOM blocks + toolbar]
         TELERIK[tr-viewer Telerik<br/>fallback]
@@ -73,12 +74,10 @@ flowchart TB
     end
 
     RP --> PORT
-    PORT -->|GET report-data| CTRL
+    PORT -->|POST /api/report/preview + /api/pdf/generate| API
+    API -->|S2S GET report-data when UseServerFetch| CTRL
     CTRL --> SVC --> RES
     SVC --> LAYRES
-    SVC -->|HemosheetReportDto + LayoutContext| PORT
-    PORT -->|POST /api/report/preview| API
-    PORT -->|print/download POST /api/pdf/generate| API
     API --> APP --> FAC --> PLAN --> REN
     REN --> QP
     REN --> DOC
@@ -106,10 +105,10 @@ GET /api/Hemodialysis/report-data/template?unitId=&templateMode=hd|hdf   // ฟ�
 - `HemosheetLayoutResolver` = **การ port กติกา `Visible` จาก Telerik `.trdp` มาเป็น C# ที่ test ได้** คำนวณ:
   - `DialysisMode` (HD/HDF จาก `Mode`)
   - `VascularAccess` (AvFistula / PermCath จาก `CatheterType` หรือ `BloodAccessRoute`)
-  - `LayoutProfile` (Default / Rama / ThaiUr — resolve จาก **ชื่อไฟล์ template** ใน per-tenant setting)
+  - `LayoutProfile` (Default / Rama / ThaiUr — จาก **`LayoutProfile` setting** เป็นหลัก; fallback ชื่อไฟล์ `.trdp` ใน `HemosheetTemplate` สำหรับ dual-stack Telerik)
   - `Features` dict (`showHdfColumns`, `showAvPanel`, `showCathPanel`, `showAcFields`, `showConsentBlock`, `showNurseInShiftNonPn`, ...)
 
-> **จุดสำคัญ:** "tenant profile" ไม่ได้ hardcode ตาม tenant code — มาจากค่า `GlobalSetting.Hemosheet.Report.HemosheetTemplate` (เก็บใน tenant DB) ที่ตั้งชื่อไฟล์ `.trdp` เช่น `Hemosheet-RAMA.trdp` → profile = Rama
+> **จุดสำคัญ:** tenant profile สำหรับ Hemo-PDF มาจาก `GlobalSetting.Hemosheet.Report.LayoutProfile` (Default/Rama/ThaiUr). ค่า `HemosheetTemplate` (ชื่อ `.trdp`) ยังใช้กับ Telerik และเป็น fallback เมื่อ `LayoutProfile` ว่าง — HemoAdmin normalize จะเติม `LayoutProfile` จาก `.trdp` ตอน save
 
 ### ขั้นที่ 2 — Frontend เรียก preview/generate (Hemo-frontend)
 
@@ -129,9 +128,14 @@ Request body ชุดเดียว (`GeneratePdfRequest`) เข้าได�
 | Endpoint | Service | Output |
 |----------|---------|--------|
 | `POST /api/pdf/generate` | `PdfGenerationService.GenerateAsync` | `application/pdf` (byte[]) |
-| `POST /api/report/preview` | `ReportPreviewService.PreviewAsync` | `ReportDocument` JSON |
+| `POST /api/report/preview` | `ReportPreviewService.PreviewAsync` | `ReportDocument` JSON (`meta.previewMode`: `dom` \| `pdf`) |
 
-ทั้งคู่ทำ pipeline เกือบเหมือนกัน:
+เมื่อ `HemoPdf:UseServerFetch=true` body เหลือ `reportTemplateId`, `tenantCode`, `entityId`, `parameters` — Hemo-PDF เรียก Web.Api report-data ด้วย JWT ที่ forward (short cache ~45s เพื่อลด ThaiUr preview→generate ซ้ำ)
+
+ทั้งคู่ทำ pipeline เกือบเหมือนกันผ่าน `ReportRequestPipeline` (validate → resolve data → re-validate):
+
+- Template (`parameters.template=true`): ข้าม `entityId == data.id` และข้าม signature guard
+- ThaiUr: preview คืน `meta.previewMode=pdf` (ไม่ build DOM); FE เรียก generate (ใช้ cache)
 
 ```
 GeneratePdfRequest
@@ -236,6 +240,41 @@ Data → ReportBlock ──┤
 - โหลดผ่าน `JsonFileBrandingStore` (alias `localhost`/`127.0.0.1` → `local`)
 - Template เดียวกัน + tenant ต่างกัน = เนื้อหาเหมือนกัน หัว/ท้ายต่างกัน
 
+### ระดับ 1.5 — แก้ `.hprp` composition (ไม่ rebuild engine) ✅
+
+ชั้น **Hemopro Report Package** — เอกสาร JSON/ZIP ที่บอก engine ว่าใช้ widget/block ไหน เรียงอย่างไร ป้ายอะไร bind ข้อมูลอย่างไร
+
+| อยู่ใน engine (C#, rebuild เมื่อเพิ่มชนิดใหม่) | อยู่ใน `.hprp` (ไฟล์ใน git) |
+|---|---|
+| `ReportBlock` types, Hemosheet section renderers, QuestPDF | ลำดับ section/block, labels, JSONPath bind, `when` visibility |
+| Data adapters / Web.Api DTO | ชื่อ adapter + parameter mapping |
+| `HprpWidgetIds` catalog | อ้าง widget id ที่ engine รองรับแล้ว |
+| `layoutKind` composer (`DefaultForm` / `ThaiUrForm` / `UniquePlanner`) | เลือก composer ที่มีอยู่แล้วใน `manifest.json` |
+
+**ที่เก็บ**
+- Default: `assets/templates/reports/{id}/` (manifest + layout + labels)
+- Hemosheet layouts: `assets/templates/reports/clinical-03-hemodialysis-record/variants/{default,rama,thaiur}/`
+- FE menu/entryMode/parameters: `GET /api/report-catalog` (อ่าน `manifest.ui`)
+- HemoAdmin dropdown: `GET /api/templates?role=hemosheetLayoutProfile`
+
+**Flow สั้น ๆ**
+```
+FileHprpTemplateStore → HprpCatalog (metadata) / HprpBinder (form body) / HprpHemosheetPlanInterpreter (sections)
+  → ReportBlock[] หรือ HemosheetSectionPlan[] → pipeline เดิม
+```
+
+**รายงานตามสาย**
+| กลุ่ม | ids | ไฟล์ควบคุม |
+|------|-----|------------|
+| ฟอร์มทั่วไป | 04, 06, 07, 10–16 | `layout.body` → `HprpBinder` |
+| Hemosheet | 03 | `layout.sections` → `HprpHemosheetPlanInterpreter` (fallback `PlanBuiltin`); profile จาก BE `LayoutProfile` |
+| Dedicated | 01, 02, 05, 08, 09 | C# pixel sections; **order + labels from `.hprp`** (`HprpLayoutPlan` + `HprpWidgetDispatch`) |
+| Form (HPRP) | 04, 06, 07, 10–16 | `layout.body` + trusted `report-data` (`FormPatientByAdapter` / Lab dedicated) |
+
+Spec เต็ม: [docs/HPRP.md](../../docs/HPRP.md)
+
+**เลือก layout จาก HemoAdmin:** `GET /api/tenants/{id}/hprp-templates?role=hemosheetLayoutProfile` (list จากไฟล์ใน Hemo-PDF)
+
 ### ระดับ 2 — ปรับ Section / Block (แก้ mapper)
 - แก้ layout ของ section ที่มีอยู่ → แก้ preview mapper ที่เดียว (เช่น `HemosheetPreviewMappers.MapDehydration`) แล้ว PDF/preview อัปเดตพร้อมกัน (เพราะ PDF วิ่งผ่าน `ReportBlockPdfComposer` ตัวเดียวกัน)
 - เพิ่ม block type ใหม่ → ดูหัวข้อ 5.1
@@ -295,7 +334,7 @@ flowchart LR
 - **`HemosheetLayoutPlanner.Plan(vm)`** = สมองตัดสินลำดับ/การแสดง section จาก `LayoutContext.Features` (`showAvPanel`/`showCathPanel`/`showHdfColumns`...), `ReportSettings.FixedLines`, การมีอยู่ของข้อมูล และ profile
 - **`HemosheetSectionId`** = enum ~26 section (Patient, SessionMeta, Dehydration, Prescription, VascularAccess, Assessment×4, Labs, Dialysis/Nurse/Doctor/Medicine/ProgressNote records, NursesInShift, Consent, Signatures, ฯลฯ)
 - **`IHemosheetSectionRenderer`** — แต่ละ section เป็น 1 ไฟล์ที่รู้วิธี emit ทั้ง PDF และ preview (`HemosheetSectionRenderers.cs`, `HemosheetParitySectionRenderers.cs`)
-- **`HemosheetLayoutProfileRegistry`** — Default/Rama/ThaiUr; ปัจจุบัน `GetSectionOrder` คืนลำดับเดียวกันทุก profile (planner สร้างลำดับเอง), profile ใช้จริงแค่ `IsProfileSection` (Consent = Rama เท่านั้น)
+- **`HemosheetLayoutProfileRegistry`** — Default/Rama/ThaiUr; planner owns section order; profile gate is `IsProfileSection` only (Consent = Rama)
 
 **Data scenario ที่ต้องรองรับ** (มี mock ใน `assets/mock-data/`): HD/AV, HDF/AV, HD/perm-cath, RAMA (consent), ThaiUR (nurse-in-shift non-PN)
 
@@ -314,7 +353,7 @@ flowchart LR
 | **Orphan modal** | ลบ `hemo-report-preview-modal` (ไม่มี caller) |
 | **Embedded viewer mount** | ใช้ static `<app-hemo-report-pdf-viewer-host>` แทน dynamic `createComponent` |
 | **Kendo CSS** | โหลดเฉพาะเมื่อใช้ Telerik path (`reports.page`, `embedded-hemosheet-report`) |
-| **โค้ด inert ฝั่ง Hemo-PDF** | ลบ `RequestSignatureStore`, `PageNumberFooterSection`, `SignedReportFooterSection` (รอบก่อนหน้า) |
+| **โค้ด inert ฝั่ง Hemo-PDF** | ลบ `RequestSignatureStore`, `PageNumberFooterSection`, `SignedReportFooterSection`; ลบ `GetSectionOrder` + dead Patient/Dehydration/Prescription/NursesInShift/Signatures section DI |
 
 ### 9.2 ยังเหลือ (ควรจัดการต่อ)
 
@@ -326,9 +365,26 @@ flowchart LR
 | **`HemoproSignatureStore.GetAsync` คืน unsigned** | ลายเซ็นจริงมาจาก `TryResolveFromData` (payload) ผ่าน `ReportSignatureResolver` ร่วมกัน preview/generate | **parity แล้ว** แต่ยังไม่ trusted จนกว่า P1.5 S2S |
 | **Dual pipeline PDF + ReportDocument** | Hemosheet maintain `ComposePdf` + `MapToPreview`; Hemopro preview ใช้ JSON DOM (ยกเว้น ThaiUr), print ใช้ PDF | ต้นทุนเพิ่ม template/section สูง — ยอมรับเพื่อความรู้สึก Telerik |
 | **ThaiUr preview** | FE บังคับ PDF-as-preview สำหรับ `layoutProfile=ThaiUr` | ปิด drift DOM≠PDF สำหรับ profile นี้ |
-| **Client-trust DTO (residual)** | Hemo-PDF ยังไม่ refetch report-data จาก Web.Api | อย่าใช้เป็น official signed record จนกว่า **P1.5 S2S** |
+| **Client-trust DTO** | เมื่อ `UseServerFetch=true` Hemo-PDF ดึง report-data จาก Web.Api (JWT forward); ปิด flag = กลับ client-trust | เปิด UseServerFetch ใน Dev; production ควรเปิดคู่ flag FE |
+| **Clinical pack layout profile** | `GlobalSetting.Hemosheet.Report.LayoutProfile` (`Default` / `Rama` / `ThaiUr`) — HemoAdmin dropdown; `.trdp` ถูก sync อัตโนมัติสำหรับ dual-stack | เลิกเลือกชื่อไฟล์ `.trdp` ใน UI |
+
+### 9.4 Telerik wind-down (ค่อย ๆ ถอดความรับผิดชอบ)
+
+เป้าหมาย: Hemo-PDF + `.hprp` เป็น SoT; Telerik / Report.Api / `.trdp` หายจาก critical path
+
+| Phase | สิ่งที่ทำ | ความรับผิดชอบที่ลด |
+|-------|----------|-------------------|
+| **A — ตอนนี้** | FE `useHemoPdfPreview` + catalog; profile จาก `LayoutProfile`; `.trdp` sync เงียบ ๆ | Admin ไม่เลือก `.trdp`; layout ไม่ผูกชื่อไฟล์ |
+| **B — default on** | เปิด `useHemoPdfPreview` default สำหรับ tenant ใหม่ / local offline bootstrap; `pdfApiUrl` เติมจาก `HemoPdf:DefaultBaseUrl` | ผู้ใช้ส่วนใหญ่ไม่แตะ `tr-viewer` |
+| **C — feature freeze Telerik** | ไม่แก้ `.trdp` ใหม่; แก้เฉพาะ Hemo-PDF / `.hprp` | ทีม layout โฟกัสที่เดียว |
+| **D — stop Report.Api for clinical** | ปิด export/preview ผ่าน Report.Api สำหรับ clinical pack; เหลือ plugin/legacy ถ้ามี | ลด deploy Report.Api + Telerik license surface |
+| **E — remove dual-stack sync** | เลิกเขียน `HemosheetTemplate` จาก profile; ลบ field จาก Admin/API เมื่อไม่มี consumer | setting เหลือ `LayoutProfile` + fixed lines |
+| **F — delete dead code** | ถอด `tr-viewer`, Telerik NuGet ใน FE/Report, Hemo-Report asset copy ใน CI, `HemosheetResolver` Telerik branches | repo/CI เบาลง |
+
+**อย่าถอดเร็วเกินไป:** plugin send ที่ยังผูก Report.Api, customer ที่ยังปิด `useHemoPdfPreview`, และ dense pixel parity ของ dedicated reports — ใช้ feature flag + tenant rollout เป็น gate ของ Phase B–D
+
+**ตัวชี้ว่าพร้อม Phase D:** clinical 01–16 preview/print บน Hemo-PDF ผ่าน smoke tenant จริง; ไม่มี ticket ใหม่ที่ต้องแก้ `.trdp`
 | **Telerik fallback** | `useHemoPdfPreview` + `tr-viewer` ยัง active; plugin send ยังใช้ Report.Api | dual stack จนกว่าจะ cutover |
-| **โค้ดที่ยัง inert (เหลือ)** | `HemosheetLayoutProfileRegistry.GetSectionOrder` | ตัดสินใจ wire หรือลบ |
 | **Layout resolver ทำซ้ำกับ .trdp** | กติกา visibility อยู่ทั้งใน `.trdp` และ `HemosheetLayoutResolver` | sync 2 ที่จนกว่าจะเลิก Telerik |
 | **ยังเป็น copy (ไม่ใช่ package จริง)** | sync script ลด drift แต่ยังเป็น source copy | รัน sync เมื่อ lib เปลี่ยน |
 
@@ -349,12 +405,13 @@ npm run sync:report-viewer -- --check # CI: fail ถ้า out of sync
 - แก้ viewer ให้แก้ที่ **lib เท่านั้น** แล้วรัน sync — อย่าแก้ตรงที่ copy ฝั่ง frontend
 - frontend transport อยู่ที่ `HEMOSHEET_PREVIEW_PORT` + `HemoPdfPreviewController` (`src/app/share/hemo-pdf/`)
 
-### 9.4 เพิ่ม report/template ใหม่ (frontend)
+### 9.4 เพิ่ม report/template ใหม่ (ไม่แตะ FE)
 
-1. เพิ่ม mapping ใน `hemo-pdf-report-catalog.ts` (`HEMO_PDF_REPORT_TEMPLATES`) + backend `HemosheetTemplateCatalog` (ถ้าเป็น hemosheet variant)
-2. เพิ่ม data fetch ใน backend — DTO ส่ง `layoutContext.hemoPdfTemplateId` อัตโนมัติจาก catalog
-3. ใช้ `HemoPdfPreviewController.load({ reportKey, hemoId, tenantCode, data })` — template id อ่านจาก DTO ก่อน catalog fallback
-4. ขยาย `isHemoPdfReport()` ใน `reports.page` เมื่อมี report ใหม่
+1. **Hemo-PDF:** โฟลเดอร์ `assets/templates/reports/{new-id}/` พร้อม `manifest.json` ที่มี `ui` (entryMode, parameters, reportDataPath)
+2. **Web.Api:** `GET api/Patients/{id}/reports/{new-id}/report-data` ตาม convention (ถ้าต้องการข้อมูลจริง)
+3. **FE:** ไม่ต้องแก้โค้ด — เมนูมาจาก `GET /api/report-catalog`
+
+Dedicated engines (01/02/03/05/08/09) ยังต้องมี C# composer เมื่อ layout ไม่ใช่ HprpBinder form
 
 ---
 
@@ -370,17 +427,19 @@ npm run sync:report-viewer -- --check # CI: fail ถ้า out of sync
 | Data resolver (SoT) | `Report/DocumentLogics/HemosheetResolver.cs` |
 | Telerik registry | `Report/CoreReportResolver.cs` |
 | Per-tenant setting | `HemoAdmin.Api/Setup/TenantHemosheetReportConfigStore.cs` |
+| HPRP layout list proxy | `HemoAdmin.Api/Setup/TenantHprpTemplateProxyService.cs`, `TenantsController` (`GET /hprp-templates`) |
 
 ### Hemo-PDF (render)
 | บทบาท | Path |
 |-------|------|
 | DI entry | `src/Hemo.Pdf.Application/ServiceCollectionExtensions.cs` (`AddHemoPdf`) |
-| Controllers | `src/Hemo.Pdf.Api/Controllers/{PdfController,ReportPreviewController}.cs` |
+| Controllers | `src/Hemo.Pdf.Api/Controllers/{PdfController,ReportPreviewController,ReportCatalogController,HprpTemplateController}.cs` |
 | Orchestrators | `src/Hemo.Pdf.Application/{PdfGenerationService,ReportPreviewService}.cs` |
 | Guard | `src/Hemo.Pdf.Application/Guards/SignatureRequiredGuard.cs` |
 | Template registration | `src/Hemo.Pdf.Layouts/.../TemplateRegistration.cs` + `TemplateReport*RendererFactory` |
 | Preview models | `src/Hemo.Pdf.Core/Models/Preview/{ReportDocument,ReportBlock}.cs` |
-| Template constants | `src/Hemo.Pdf.Core/Constants/ReportTemplates.cs` |
+| Template constants | `src/Hemo.Pdf.Core/Constants/ClinicalReportCatalog.cs` (clinical-01…16) |
+| clinical-03 layout | Default/ThaiUr → dense form (ThaiUR-borrowed); Rama → UniquePlanner |
 | Block → PDF | `src/Hemo.Pdf.Sections/Content/ReportBlockPdfComposer.cs` |
 | Hemosheet planner | `src/Hemo.Pdf.Layouts/Hemosheet/HemosheetLayoutPlanner.cs` |
 | Section renderer interface | `src/Hemo.Pdf.Layouts/Hemosheet/IHemosheetSectionRenderer.cs` |
@@ -388,6 +447,9 @@ npm run sync:report-viewer -- --check # CI: fail ถ้า out of sync
 | Preview mappers | `src/Hemo.Pdf.Sections/Preview/Hemosheet/HemosheetPreviewMappers.cs` |
 | QuestPDF | `src/Hemo.Pdf.Rendering/{QuestPdfRenderer,FontRegistration}.cs` |
 | Branding | `src/Hemo.Pdf.Branding/JsonFileBrandingStore.cs` + `assets/branding/` |
+| **`.hprp` templates** | `assets/templates/reports/{id}/`, `docs/HPRP.md` |
+| HPRP store / API | `src/Hemo.Pdf.Application/Hprp/FileHprpTemplateStore.cs`, `HprpTemplateController.cs` |
+| HPRP binder / planner | `src/Hemo.Pdf.Core/Hprp/HprpBinder.cs`, `Layouts/Hprp/HprpHemosheetPlanInterpreter.cs` |
 | Mock data | `assets/mock-data/template-04-hemosheet-*.json` |
 
 ### Hemo-frontend (UI)
@@ -402,8 +464,7 @@ npm run sync:report-viewer -- --check # CI: fail ถ้า out of sync
 | Block dispatcher (legacy/demo) | `.../report-viewer/components/hemo-report-block-outlet.component.ts` |
 | Report page | `src/app/reports/reports.page.ts` + `.html` |
 | Embedded hemosheet | `src/app/doctor-view/patient-overview/components/embedded-hemosheet-report/` |
-| Preview modal | `src/app/reports/hemo-report-preview-modal/` |
-| Config | `src/assets/config/config.json` (`pdfApiUrl`, `useHemoPdfPreview`) |
+| Config | `offline-bootstrap.json` + tenant `config.json` (`pdfApiUrl`, `useHemoPdfPreview`) |
 
 ### Angular libraries (source of truth)
 | Library | Path |

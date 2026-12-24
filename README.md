@@ -47,11 +47,12 @@ Swagger: `http://localhost:5090/swagger` → `POST /api/report/preview` หร�
 
 | Environment | Behavior |
 |-------------|----------|
-| **Development** + `HemoPdf:UseMockServices=true` | `MockAuthHandler` — Bearer อะไรก็ได้; tenant จาก `X-Tenant-Code` |
+| **Development** + `HemoPdf:UseMockServices=true` | `MockAuthHandler` — **ต้องมี** Bearer (ค่าอะไรก็ได้); tenant จาก `X-Tenant-Code` |
 | **Non-Development** หรือ mock ปิด | Validate Hemopro JWT (symmetric HS256) — **ต้อง**ตั้ง `HemoPdf__Jwt__Issuer` และ `HemoPdf__Jwt__Key` ให้เท่ากับ Web.Api `Authentication__Issuer` / `Authentication__Key` |
 | Audience | ว่าง = ใช้ Issuer (ห้ามตั้ง `hemo-pdf` — token จริงไม่มี audience นี้) |
 | Tenant | JWT claim `tenant_code` เป็นที่มาของความจริง; header/body ต้องตรง มิฉะนั้น 403 |
 | Mock นอก Dev | **fail startup** |
+| Server fetch | Dev: `UseServerFetch=true` → ดึง report-data จาก Web.Api; FE ส่ง slim body |
 
 ```bash
 # Production / local JWT mode (match Web.Api)
@@ -70,9 +71,11 @@ dotnet test Hemo.Pdf.sln
 ```
 
 ```bash
-# Docker
+# Docker (UseServerFetch → Web.Api on host via host.docker.internal:8200)
 docker compose up --build
 ```
+
+Web.Api must be running on the host at `:8200`. Inside the container `localhost` is the container itself — compose sets `HemoPdf__WebApi__BaseUrl=http://host.docker.internal:8200`.
 
 ## Architecture
 
@@ -88,7 +91,8 @@ Hemo.Pdf.Api (Standalone :5090)
             ├── ReportPreviewService / PdfGenerationService
             ├── Branding (JSON per tenant)
             ├── Sections (Header/Footer/Content + Preview mappers)
-            └── Layouts (12 templates → QuestPDF + ReportDocument)
+            └── Layouts (16 clinical templates → QuestPDF + ReportDocument)
+            └── HPRP (`packages/*.hprp` first, then `assets/templates/`)
 ```
 
 ## Solution Structure
@@ -100,18 +104,35 @@ src/
 ├── Hemo.Pdf.Core/          # Contracts & models
 ├── Hemo.Pdf.Branding/      # Tenant branding store
 ├── Hemo.Pdf.Sections/      # Reusable PDF components
-├── Hemo.Pdf.Layouts/       # 12 report templates
+├── Hemo.Pdf.Layouts/       # 16 clinical report templates + Hemosheet engine
 └── Hemo.Pdf.Rendering/     # QuestPDF
 
 client/projects/hemo-pdf-client/      # @hemo/pdf-client (print/download)
 client/projects/hemo-report-viewer/   # @hemo/report-viewer (HTML preview)
 client/demo/report-preview-demo/      # Static browser demo
 assets/branding/                   # tenant-demo-a.json, tenant-demo-b.json
+assets/templates/                  # unpacked reports/{id}/ + clinical-03 variants + schema
 assets/mock-data/                  # Sample DTOs
+packages/                          # packed .hprp (runtime SoT)
+docs/HPRP.md                       # .hprp package spec + widget catalog
 tests/                             # Unit + integration tests
 ```
 
-## Report Templates (12)
+## Report Templates (clinical pack)
+
+Canonical ids: `clinical-01-hct-epo` … `clinical-16-adequacy-summary` (see `ClinicalReportCatalog.cs`).
+
+Composition (order, labels, bindings) is packed as **`packages/{id}.hprp`**. Unpacked JSON under **`assets/templates/reports/{id}/`** is the source for HPRP Studio (`http://localhost:5090/`) and fallback if a packed file is missing. Hemosheet hospital layouts are **`reports/clinical-03-hemodialysis-record/variants/{default,rama,thaiur}/`** → `packages/clinical-03-hemodialysis-record.{variant}.hprp`. Tenants pick a variant in HemoAdmin — they do not upload `.hprp`. See [docs/HPRP.md](docs/HPRP.md).
+
+| ID | Requires Sign |
+|----|---------------|
+| `clinical-03-hemodialysis-record` | Yes |
+| `clinical-04-prescription`, `clinical-05-progress-note` | Yes |
+| Others | See manifest `requiresSignature` |
+
+Legacy alias: `template-04-hemosheet` → `clinical-03-hemodialysis-record`.
+
+## Legacy template ids (template-01…12)
 
 | ID | Requires Sign |
 |----|---------------|
@@ -197,10 +218,13 @@ Print/Download ยังใช้ `@hemo/pdf-client` → `POST /api/pdf/generate
 
 ## Docs
 
-- [.cursor/docs/PDF-REPORT-SYSTEM.md](./.cursor/docs/PDF-REPORT-SYSTEM.md) — สรุประบบ PDF/Preview ทั้ง 3 repo (สถานะปัจจุบัน + flow + fallback + วิธีขึ้น template ใหม่)
+- [PDF-REPORT-SYSTEM.md](./.cursor/docs/PDF-REPORT-SYSTEM.md) — สรุประบบ PDF/Preview ทั้ง 3 repo (สถานะปัจจุบัน + flow + fallback + วิธีขึ้น template ใหม่)
+- [LAYOUT-FIDELITY-PROCESS.md](./.cursor/docs/LAYOUT-FIDELITY-PROCESS.md) — วิธีทำ layout fidelity ทีละ section
+- [.cursor/plans/hemo-pdf_implementation_8969dd4f.plan.md](./.cursor/plans/hemo-pdf_implementation_8969dd4f.plan.md) — **checklist งานที่เหลือ (master)** + สถานะ Phase 0–7
 - [01-IMPLEMENT-PLANNING.md](./01-IMPLEMENT-PLANNING.md) — แผนออกแบบโมดูล + decision log
 - [02-FEATURE-PREVIEW-PDF.md](./02-FEATURE-PREVIEW-PDF.md) — Report Preview (`@hemo/report-viewer`, แทน Telerik)
-- [03-IMPLEMENT-REPORT-LAYOUT.md](./03-IMPLEMENT-REPORT-LAYOUT.md) — แผน Hemosheet layout parity
+- [03-IMPLEMENT-REPORT-LAYOUT.md](./03-IMPLEMENT-REPORT-LAYOUT.md) — แผน Hemosheet layout parity + checklist ที่เหลือ
+- [.cursor/plans/pdf_chore_phase2_template_cutover.plan.md](./.cursor/plans/pdf_chore_phase2_template_cutover.plan.md) — Telerik cutover / plugin send
 
 ## Related Repos
 

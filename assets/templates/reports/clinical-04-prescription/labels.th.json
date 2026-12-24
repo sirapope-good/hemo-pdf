@@ -1,0 +1,14 @@
+{
+  "colDateTime": "Date / Time",
+  "colPrescription": "Prescription / Review of Treatment",
+  "colValue": " ",
+  "colPhysiciansOrder": "Physicians Order",
+  "sectionMedPresc": "Medication",
+  "sectionMedHist": "Medication History",
+  "doctorSignatureBlank": "(นพ/พญ. ........................................)",
+  "doctorSignatureNamed": "(นพ/พญ. {0})",
+  "sectionHemo": "คำสั่งการฟอกเลือด",
+  "sectionDoctorInfo": "ข้อมูลแพทย์ผู้สั่ง",
+  "doctorName": "ชื่อแพทย์:",
+  "doctorUpdated": "อัปเดต:"
+}

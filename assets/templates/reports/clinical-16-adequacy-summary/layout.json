@@ -1,0 +1,241 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "landscape",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
+    "border": "none",
+    "contentBorder": "thin"
+  },
+  "elements": [
+    {
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-adequacy",
+      "bottomMode": "none",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 22 },
+      "chrome": { "fontSize": 12 }
+    },
+    {
+      "id": "kpi-subheader",
+      "type": "group",
+      "direction": "column",
+      "band": "content",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 28 },
+      "chrome": { "border": "thin", "headerFill": "#D6EAF8" },
+      "children": [
+        {
+          "id": "kpi-row-titles",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            { "text": "2 ครั้ง / สัปดาห์", "align": "left", "flex": 1 },
+            { "text": "3 ครั้ง / สัปดาห์", "align": "left", "flex": 1 },
+            {
+              "label": "จำนวนผู้ป่วยทั้งหมด",
+              "bind": "$.kpis.totals.patientCount",
+              "label2": "คน",
+              "align": "left",
+              "flex": 2
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-counts",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "จำนวน",
+              "bind": "$.kpis.twiceWeekly.count",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "จำนวน",
+              "bind": "$.kpis.threeTimesWeekly.count",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "nPCR < 0.8",
+              "bind": "$.kpis.totals.npcrBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "URR < 65%",
+              "bind": "$.kpis.totals.urrBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-below",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "KT/V < 1.8",
+              "bind": "$.kpis.twiceWeekly.ktvBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "KT/V < 1.2",
+              "bind": "$.kpis.threeTimesWeekly.ktvBelow",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "nPCR > 0.8",
+              "bind": "$.kpis.totals.npcrAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "URR > 65%",
+              "bind": "$.kpis.totals.urrAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-above",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "KT/V > 1.8",
+              "bind": "$.kpis.twiceWeekly.ktvAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "KT/V > 1.2",
+              "bind": "$.kpis.threeTimesWeekly.ktvAbove",
+              "label2": "คน",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.totals.npcrPassPercent",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.totals.urrPassPercent",
+              "align": "left",
+              "flex": 1
+            }
+          ]
+        },
+        {
+          "id": "kpi-row-pass",
+          "type": "box-text",
+          "band": "content",
+          "place": "below",
+          "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 5.4 },
+          "align": "left",
+          "chrome": { "border": "none", "headerFill": "#D6EAF8", "fontSize": 8 },
+          "items": [
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.twiceWeekly.passPercent",
+              "align": "left",
+              "flex": 1
+            },
+            {
+              "label": "ผ่านเกณฑ์",
+              "bind": "$.kpis.threeTimesWeekly.passPercent",
+              "align": "left",
+              "flex": 1
+            },
+            { "text": " ", "align": "left", "flex": 1 },
+            { "text": " ", "align": "left", "flex": 1 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grid",
+      "type": "data-grid",
+      "band": "content",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 281, "hMm": 140 },
+      "bindRows": "$.rows",
+      "columnHeadersBind": "$.columnHeaders",
+      "chrome": {
+        "headerFill": "#E8EEF5",
+        "border": "thin",
+        "fontSize": 8,
+        "rowHeightMm": 6.5,
+        "headerHeightMm": 8,
+        "columnWidths": [
+          "8mm",
+          "48mm",
+          "18mm",
+          "26mm",
+          "12mm",
+          "14mm",
+          "14mm",
+          "14mm",
+          "15mm",
+          "15mm",
+          "12mm",
+          "14mm",
+          "14mm",
+          "12mm",
+          "16mm",
+          "16mm",
+          "13mm"
+        ]
+      }
+    },
+    {
+      "id": "page-of",
+      "type": "page-of",
+      "band": "super-footer",
+      "place": "below",
+      "box": { "xMm": 8, "yMm": 202, "wMm": 281, "hMm": 5 },
+      "text": "Page {current} of {total}",
+      "align": "right",
+      "chrome": { "border": "none", "fontSize": 8 }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "physicians-order-v1",
+  "displayName": "Physicians order",
+  "tags": ["clinical", "prescription"],
+  "rowMode": "freedom",
+  "freedomRowCount": 23,
+  "columns": [
+    { "id": "date", "labelKey": "colDateTime", "title": "Date / Time", "weight": 0.7, "center": true },
+    { "id": "order", "labelKey": "colPhysiciansOrder", "title": "Physicians Order", "weight": 4.4, "center": false }
+  ],
+  "chrome": {
+    "headerFill": "$branding.sectionHeaderBackground",
+    "border": "thin",
+    "fontSize": 7.5
+  }
+}

@@ -13,10 +13,10 @@ public sealed class GenericTemplateDataProvider : IReportDataProvider
         cancellationToken.ThrowIfCancellationRequested();
 
         var title = context.Metadata.Title;
-        if (string.IsNullOrWhiteSpace(title) &&
-            ReportTemplates.TryGetDefinition(context.ReportTemplateId, out var definition))
+        if (string.IsNullOrWhiteSpace(title)
+            && ClinicalReportCatalog.TryGetDefinition(context.ReportTemplateId, out var clinical))
         {
-            title = definition!.DisplayName;
+            title = clinical!.DisplayName;
         }
 
         var rows = new List<KeyValuePair<string, string?>>();

@@ -54,6 +54,8 @@ public sealed class HemosheetPatientViewModel
     public string? Coverage { get; init; }
     public string? Diagnosis { get; init; }
     public string? Underlying { get; init; }
+    /// <summary>HD sessions per week (e.g. <c>2</c> or <c>2-3</c>). Blank when unknown.</summary>
+    public string? HdPerWeek { get; init; }
 }
 
 public sealed class HemosheetUnitViewModel
@@ -152,12 +154,16 @@ public sealed class HemosheetDialysisRecordViewModel
     public int? Hr { get; init; }
     public int? Rr { get; init; }
     public float? Bfr { get; init; }
+    public int? Ap { get; init; }
     public float? Vp { get; init; }
     public float? Tmp { get; init; }
     public float? Dc { get; init; }
     public float? Nss { get; init; }
     public float? UfRate { get; init; }
+    /// <summary>Substitution accumulated volume (L) — backend <c>SAV</c>.</summary>
     public float? HdfVolume { get; init; }
+    /// <summary>Substitution rate (L/hr) — backend <c>SRate</c>.</summary>
+    public float? HdfRate { get; init; }
     public float? UfTotal { get; init; }
     public string? Note { get; init; }
 }
@@ -166,6 +172,8 @@ public sealed class HemosheetNurseRecordViewModel
 {
     public DateTime? Timestamp { get; init; }
     public string? Content { get; init; }
+    /// <summary>Nurse who wrote the note — ThaiUR sign column.</summary>
+    public string? CreatorName { get; init; }
 }
 
 public sealed class HemosheetDoctorRecordViewModel
@@ -176,6 +184,8 @@ public sealed class HemosheetDoctorRecordViewModel
 
 public sealed class HemosheetProgressNoteViewModel
 {
+    /// <summary>Nurse Processing Focus → ThaiUR Nursing Diagnosis.</summary>
+    public string? Focus { get; init; }
     public string? A { get; init; }
     public string? I { get; init; }
     public string? E { get; init; }
@@ -187,6 +197,9 @@ public sealed class HemosheetMedicineRecordViewModel
     public string? MedicineName { get; init; }
     public string? Route { get; init; }
     public float? Quantity { get; init; }
+    public string? CreatorName { get; init; }
+    public string? AdministratorName { get; init; }
+    public string? VerifiedByName { get; init; }
 }
 
 public sealed class HemosheetLabsViewModel
@@ -236,7 +249,25 @@ public sealed class HemosheetLayoutContextViewModel
 public sealed class HemosheetReportSettingsViewModel
 {
     public string? HemosheetTemplate { get; init; }
+    /// <summary>Preferred profile name (Default / Rama / ThaiUr). See BE LayoutProfile setting.</summary>
+    public string? LayoutProfile { get; init; }
+    /// <summary>
+    /// Optional tenant opt-in to a designer variant of the layout profile
+    /// (<c>default-designer</c> / <c>thaiur-designer</c> / <c>rama-designer</c>). Empty = C# baseline.
+    /// See <see cref="Hemo.Pdf.Core.Hprp.HemosheetVariantResolver"/>.
+    /// </summary>
+    public string? PdfLayoutVariant { get; init; }
     public bool NurseInShiftEnabled { get; init; }
+    /// <summary>
+    /// When true, ThaiUR header shows Date + HD NO. in their own cell beside Diagnosis/Drug Allergy.
+    /// Other reports reusing the header can set false so that cell is omitted (no empty gap).
+    /// </summary>
+    public bool ShowDateAndHdNo { get; init; } = true;
+    /// <summary>
+    /// When true, Diagnosis/Drug Allergy row also shows <c>HD … T/Wk</c> (value from
+    /// <see cref="HemosheetPatientViewModel.HdPerWeek"/>; blank is fine).
+    /// </summary>
+    public bool ShowHdPerWeek { get; init; }
     public HemosheetFixedLinesViewModel FixedLines { get; init; } = new();
 }
 
@@ -260,6 +291,8 @@ public enum HemosheetSectionId
     VascularAccess,
     AssessmentPre,
     AssessmentRe,
+    /// <summary>Default-profile Topic | Pre Y/N | Re Y/N table (Telerik AssessmentTable).</summary>
+    AssessmentPreRe,
     AssessmentPost,
     AssessmentOther,
     NursingCarePlan,

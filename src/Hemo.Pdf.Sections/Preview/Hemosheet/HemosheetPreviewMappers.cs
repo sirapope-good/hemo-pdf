@@ -24,17 +24,25 @@ public static class HemosheetPreviewMappers
         new()
         {
             Title = "ข้อมูลผู้ป่วย",
+            // 2 columns to mirror Telerik Basic panel (not 3) — PDF + preview share this block.
             Columns =
             [
                 [
                     Lv("ชื่อ-สกุล", vm.Patient.Name),
                     Lv("HN", vm.Patient.Hn),
                     Lv("เลขบัตรประชาชน", vm.Patient.IdentityNumber),
+                    Lv("วันเกิด", FormatDate(vm.Patient.BirthDate)),
+                    Lv("อายุ", vm.Patient.Age?.ToString()),
+                    Lv("เพศ", vm.Patient.Sex),
                 ],
                 [
-                    Lv("วันเกิด", FormatDate(vm.Patient.BirthDate)),
-                    Lv("เพศ", vm.Patient.Sex),
+                    Lv("แพทย์", vm.Patient.DoctorName ?? vm.DoctorName),
+                    Lv("แพ้ยา", FormatAllergies(vm.Patient.Allergies)),
+                    Lv("สิทธิ์", vm.Patient.Coverage),
+                    Lv("Diagnosis", vm.Patient.Diagnosis),
+                    Lv("Underlying", vm.Patient.Underlying),
                     Lv("หน่วย", vm.Unit.FullName),
+                    Lv("HD/สัปดาห์", vm.Patient.HdPerWeek),
                 ],
             ],
         };
@@ -91,7 +99,9 @@ public static class HemosheetPreviewMappers
             F("UF Goal", FormatFloat(vm.Dehydration.UfGoal)),
         };
 
-        if (IsEnabled(features, "showFlushNss"))
+        if (IsEnabled(features, "showFlushNss")
+            || vm.Dehydration.FlushNss is not null
+            || vm.Dehydration.FlushNssTotal is not null)
         {
             fields.Add(F("Flush NSS", FormatFloat(vm.Dehydration.FlushNss)));
             fields.Add(F("Flush NSS Total", FormatFloat(vm.Dehydration.FlushNssTotal)));
@@ -100,7 +110,8 @@ public static class HemosheetPreviewMappers
         return new FieldGridReportBlock
         {
             Title = "น้ำหนัก / Dehydration",
-            Columns = 4,
+            // Telerik Basic dehydration panel is typically 2–3 columns, not a tall 4-col strip.
+            Columns = 3,
             Fields = fields,
         };
     }
@@ -126,6 +137,14 @@ public static class HemosheetPreviewMappers
             fields.Add(F("Duration (min)", FormatFloat(vm.DialysisPrescription.DurationMinutes)));
         }
 
+        // When layout features omit duration flags (older payloads), still show hours if present.
+        if (!IsEnabled(features, "showDurationHours")
+            && !IsEnabled(features, "showDurationMinutes")
+            && vm.DialysisPrescription.DurationHours is not null)
+        {
+            fields.Add(F("Duration (hr)", FormatFloat(vm.DialysisPrescription.DurationHours)));
+        }
+
         if (IsEnabled(features, "showHdfColumns"))
         {
             fields.Add(F("HDF Type", vm.DialysisPrescription.HdfType));
@@ -142,9 +161,21 @@ public static class HemosheetPreviewMappers
                 fields.Add(F("Reason", vm.DialysisPrescription.ReasonForRefraining));
             }
         }
-        else if (IsEnabled(features, "showAcNotUsed"))
+        else if (IsEnabled(features, "showAcNotUsed") || vm.IsAcNotUsed)
         {
             fields.Add(F("Anticoagulant", "ไม่ใช้"));
+            if (!string.IsNullOrWhiteSpace(vm.DialysisPrescription.ReasonForRefraining))
+            {
+                fields.Add(F("Reason", vm.DialysisPrescription.ReasonForRefraining));
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(vm.DialysisPrescription.Anticoagulant))
+        {
+            // Fallback when Features omitted AC flags but prescription has AC data.
+            fields.Add(F("Anticoagulant", vm.DialysisPrescription.Anticoagulant));
+            fields.Add(F("Initial", FormatAc(vm.DialysisPrescription.InitialAmount, vm.DialysisPrescription.InitialAmountMl)));
+            fields.Add(F("Maintain", FormatAc(vm.DialysisPrescription.MaintainAmount, vm.DialysisPrescription.MaintainAmountMl)));
+            fields.Add(F("AC/Session", FormatAc(vm.DialysisPrescription.AcPerSession, vm.DialysisPrescription.AcPerSessionMl)));
         }
 
         fields.Add(F("Dialyzer", vm.DialysisPrescription.Dialyzer));
@@ -157,10 +188,20 @@ public static class HemosheetPreviewMappers
         fields.Add(F("Dialysate Temp", FormatFloat(vm.DialysisPrescription.DialysateTemperature)));
         fields.Add(F("Dialysate Flow", FormatFloat(vm.DialysisPrescription.DialysateFlowRate)));
 
+        if (!string.IsNullOrWhiteSpace(vm.DialysisPrescription.Note))
+        {
+            fields.Add(new FieldGridField
+            {
+                Label = "Note",
+                Value = vm.DialysisPrescription.Note,
+                ColumnSpan = 3,
+            });
+        }
+
         return new FieldGridReportBlock
         {
             Title = "คำสั่งการฟอก",
-            Columns = 4,
+            Columns = 3,
             Fields = fields,
         };
     }
@@ -176,14 +217,16 @@ public static class HemosheetPreviewMappers
             ? new List<LabelValue>
             {
                 Lv("Site", vm.AvShunt.ShuntSite),
+                Lv("Route", vm.DialysisPrescription.BloodAccessRoute),
                 Lv("A Needle", FormatFloat(vm.AvShunt.ANeedleSize)),
                 Lv("V Needle", FormatFloat(vm.AvShunt.VNeedleSize)),
             }
             : new List<LabelValue>
             {
                 Lv("Site", vm.AvShunt.ShuntSite),
+                Lv("Route", vm.DialysisPrescription.BloodAccessRoute),
                 Lv("Catheter Length", FormatFloat(vm.AvShunt.CatheterLength)),
-                Lv("Catheter Type", vm.AvShunt.CatheterType?.ToString()),
+                Lv("Catheter Type", FormatCatheterType(vm.AvShunt.CatheterType)),
             };
 
         return new VascularAccessReportBlock
@@ -199,7 +242,8 @@ public static class HemosheetPreviewMappers
         IList<HemosheetAssessmentItemViewModel> items,
         bool ynLayout = false)
     {
-        if (items.Count == 0)
+        var expanded = ExpandAssessmentItems(items);
+        if (expanded.Count == 0)
         {
             return null;
         }
@@ -207,14 +251,43 @@ public static class HemosheetPreviewMappers
         return ChecklistTablePreviewMapper.Map(new ChecklistTableModel
         {
             Title = title,
-            Layout = ynLayout ? "yn-columns" : "default",
-            Items = items.Select(i => new ChecklistItem
-            {
-                Label = FormatAssessmentLabel(i),
-                IsChecked = i.Checked,
-                Notes = string.IsNullOrWhiteSpace(i.Text) ? null : i.Text,
-            }).ToList(),
+            Layout = ynLayout
+                ? ChecklistTablePreviewMapper.LayoutYnColumns
+                : ChecklistTablePreviewMapper.LayoutDefault,
+            Items = expanded.ToList(),
         });
+    }
+
+    /// <summary>
+    /// Default/Rama Telerik AssessmentTable: Topic | Pre Y/N | Re Y/N.
+    /// </summary>
+    public static ChecklistTableReportBlock? MapPreReAssessmentMatrix(HemosheetReportViewModel vm)
+    {
+        var preByName = IndexByName(vm.Assessments.Pre);
+        var reByName = IndexByName(vm.Assessments.Re);
+        if (preByName.Count == 0 && reByName.Count == 0)
+        {
+            return null;
+        }
+
+        var topics = preByName.Keys
+            .Union(reByName.Keys, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var rows = topics.Select(topic =>
+        {
+            preByName.TryGetValue(topic, out var pre);
+            reByName.TryGetValue(topic, out var re);
+            var notes = FirstNonEmpty(pre?.Text, re?.Text);
+            return (
+                Topic: FormatTopicLabel(topic),
+                PreChecked: pre is null ? (bool?)null : pre.Checked,
+                ReChecked: re is null ? (bool?)null : re.Checked,
+                Notes: notes);
+        }).ToList();
+
+        return ChecklistTablePreviewMapper.MapPreReMatrix("Assessment (Pre / Re)", rows);
     }
 
     public static SectionRowReportBlock? MapTopLayoutRow(
@@ -232,12 +305,6 @@ public static class HemosheetPreviewMappers
         if (dehydration is not null)
         {
             leftBlocks.Add(dehydration);
-        }
-
-        var preSymptoms = MapAssessment("อาการก่อนฟอก", vm.Assessments.Pre, ynLayout: true);
-        if (preSymptoms is not null)
-        {
-            leftBlocks.Add(preSymptoms);
         }
 
         var prescription = MapPrescription(vm, features);
@@ -319,12 +386,12 @@ public static class HemosheetPreviewMappers
 
     public static ChecklistClusterReportBlock? MapFooterChecklists(HemosheetReportViewModel vm)
     {
-        var tables = new[]
+        var tables = new ChecklistTableReportBlock?[]
         {
-            MapAssessmentGroup("Complication", FilterByPrefix(vm.Assessments.Post, "complication.")),
-            MapAssessmentGroup("Nursing management", FilterByPrefix(vm.Assessments.Post, "nursing.")),
-            MapAssessmentGroup("Health education", FilterByPrefix(vm.Assessments.Post, "health.")),
-            MapAssessmentGroup("Medication duration HD", FilterByPrefix(vm.Assessments.Other, "medication.")),
+            MapAssessmentGroup("Complication", ResolveFooterGroup(vm.Assessments.Post, "complication")),
+            MapAssessmentGroup("Nursing management", ResolveFooterGroup(vm.Assessments.Post, "nursing")),
+            MapAssessmentGroup("Health education", ResolveFooterGroup(vm.Assessments.Post, "health")),
+            MapAssessmentGroup("Medication duration HD", ResolveFooterGroup(vm.Assessments.Other, "medication")),
         }.Where(t => t is not null).Cast<ChecklistTableReportBlock>().ToList();
 
         return tables.Count == 0 ? null : new ChecklistClusterReportBlock { Tables = tables };
@@ -341,15 +408,22 @@ public static class HemosheetPreviewMappers
             return null;
         }
 
-        vm.SignatureNames.TryGetValue("pre_hd", out var preSigner);
-        vm.SignatureNames.TryGetValue("post_hd", out var postSigner);
+        var preRecord = vm.NurseRecords.FirstOrDefault();
+        var postRecord = vm.NurseRecords.Skip(1).FirstOrDefault();
+        vm.SignatureNames.TryGetValue("pre_hd", out var preSig);
+        vm.SignatureNames.TryGetValue("post_hd", out var postSig);
+
+        static string? Prefer(string? author, string? signature) =>
+            !string.IsNullOrWhiteSpace(author) ? author.Trim()
+            : !string.IsNullOrWhiteSpace(signature) ? signature.Trim()
+            : null;
 
         return new PrePostHdNotesReportBlock
         {
             PreHdContent = pre,
-            PreHdSigner = preSigner,
+            PreHdSigner = Prefer(preRecord?.CreatorName, preSig),
             PostHdContent = post,
-            PostHdSigner = postSigner,
+            PostHdSigner = Prefer(postRecord?.CreatorName, postSig),
         };
     }
 
@@ -379,31 +453,116 @@ public static class HemosheetPreviewMappers
     public static ChecklistTableReportBlock? MapAvfAssessment(HemosheetReportViewModel vm) =>
         MapAssessment("AVF/AVG", FilterAvfItems(vm.Assessments.Post), ynLayout: true);
 
+    /// <summary>Post items that are not footer clusters or AVF Y/N rows.</summary>
+    public static IList<HemosheetAssessmentItemViewModel> SelectPostBodyItems(
+        IList<HemosheetAssessmentItemViewModel> post) =>
+        HemosheetAssessmentFilters.SelectPostBodyItems(post);
+
+    /// <summary>Other items that are not medication footer or nursing care-plan fields.</summary>
+    public static IList<HemosheetAssessmentItemViewModel> SelectOtherBodyItems(
+        IList<HemosheetAssessmentItemViewModel> other) =>
+        HemosheetAssessmentFilters.SelectOtherBodyItems(other);
+
     private static ChecklistTableReportBlock? MapAssessmentGroup(string title, IList<HemosheetAssessmentItemViewModel> items) =>
         MapAssessment(title, items);
 
-    private static IList<HemosheetAssessmentItemViewModel> FilterByPrefix(
+    private static IList<ChecklistItem> ExpandAssessmentItems(IList<HemosheetAssessmentItemViewModel> items)
+    {
+        var result = new List<ChecklistItem>();
+        foreach (var item in items)
+        {
+            if (item.SelectedOptions.Count > 0)
+            {
+                var notesAttached = false;
+                foreach (var option in item.SelectedOptions.Where(o => !string.IsNullOrWhiteSpace(o)))
+                {
+                    result.Add(new ChecklistItem
+                    {
+                        Label = option,
+                        IsChecked = true,
+                        Notes = !notesAttached && !string.IsNullOrWhiteSpace(item.Text) ? item.Text : null,
+                    });
+                    notesAttached = true;
+                }
+
+                continue;
+            }
+
+            result.Add(new ChecklistItem
+            {
+                Label = FormatTopicLabel(item.Name),
+                IsChecked = item.Checked,
+                Notes = string.IsNullOrWhiteSpace(item.Text) ? null : item.Text,
+            });
+        }
+
+        return result;
+    }
+
+    private static IList<HemosheetAssessmentItemViewModel> ResolveFooterGroup(
         IList<HemosheetAssessmentItemViewModel> items,
-        string prefix) =>
-        items.Where(i => i.Name?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) == true).ToList();
+        string groupKey)
+    {
+        var dottedPrefix = groupKey + ".";
+        var dotted = items
+            .Where(i => i.Name?.StartsWith(dottedPrefix, StringComparison.OrdinalIgnoreCase) == true)
+            .Select(i => new HemosheetAssessmentItemViewModel
+            {
+                Name = i.Name![dottedPrefix.Length..],
+                Checked = i.Checked,
+                Text = i.Text,
+                SelectedOptions = i.SelectedOptions,
+            })
+            .ToList();
+
+        if (dotted.Count > 0)
+        {
+            return dotted;
+        }
+
+        var parent = items.FirstOrDefault(i =>
+            string.Equals(i.Name, groupKey, StringComparison.OrdinalIgnoreCase));
+        if (parent is null)
+        {
+            return [];
+        }
+
+        if (parent.SelectedOptions.Count > 0)
+        {
+            return parent.SelectedOptions
+                .Where(o => !string.IsNullOrWhiteSpace(o))
+                .Select(o => new HemosheetAssessmentItemViewModel
+                {
+                    Name = o,
+                    Checked = true,
+                    Text = parent.Text,
+                })
+                .ToList();
+        }
+
+        return parent.Checked
+            ? [new HemosheetAssessmentItemViewModel { Name = groupKey, Checked = true, Text = parent.Text }]
+            : [];
+    }
 
     private static IList<HemosheetAssessmentItemViewModel> FilterAvfItems(IList<HemosheetAssessmentItemViewModel> items) =>
-        items.Where(i => i.Name?.Contains("thrill", StringComparison.OrdinalIgnoreCase) == true
-            || i.Name?.Contains("bruit", StringComparison.OrdinalIgnoreCase) == true
-            || i.Name?.Contains("hematoma", StringComparison.OrdinalIgnoreCase) == true).ToList();
+        HemosheetAssessmentFilters.SelectAvfItems(items);
 
     private static string? FindAssessmentText(IList<HemosheetAssessmentItemViewModel> items, string name) =>
         items.FirstOrDefault(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))?.Text;
 
-    private static string FormatAssessmentLabel(HemosheetAssessmentItemViewModel item)
-    {
-        if (item.SelectedOptions.Count > 0)
-        {
-            return string.Join(", ", item.SelectedOptions);
-        }
+    private static Dictionary<string, HemosheetAssessmentItemViewModel> IndexByName(
+        IList<HemosheetAssessmentItemViewModel> items) =>
+        items
+            .Where(i => !string.IsNullOrWhiteSpace(i.Name))
+            .GroupBy(i => i.Name!, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        return item.Name ?? "";
-    }
+    private static string FormatTopicLabel(string? name) =>
+        string.IsNullOrWhiteSpace(name) ? "—" : name;
+
+    private static string? FirstNonEmpty(params string?[] values) =>
+        values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
 
     private static string? FormatAllergies(IList<string>? allergies)
     {
@@ -414,6 +573,18 @@ public static class HemosheetPreviewMappers
 
         return string.Join(", ", allergies);
     }
+
+    /// <summary>Matches <c>Wasenshi.HemoDialysisPro.Models.Enums.CatheterType</c> int values.</summary>
+    private static string? FormatCatheterType(int? catheterType) =>
+        catheterType switch
+        {
+            null => null,
+            0 => "AV Fistula",
+            1 => "AV Graft",
+            2 => "Perm Cath",
+            3 => "Double Lumen",
+            _ => catheterType.Value.ToString(),
+        };
 
     private static string? FormatAc(float? amount, float? amountMl)
     {
@@ -527,15 +698,15 @@ public static class HemosheetPreviewMappers
     public static DataGridReportBlock? MapProgressNotes(HemosheetReportViewModel vm, int fixedLineCount)
     {
         var rows = vm.ProgressNotes
-            .Select(r => (IReadOnlyList<string>) [r.A ?? "—", r.I ?? "—", r.E ?? "—"])
+            .Select(r => (IReadOnlyList<string>) [r.Focus ?? "—", r.A ?? "—", r.I ?? "—", r.E ?? "—"])
             .ToList();
 
-        PadRows(rows, fixedLineCount, 3);
+        PadRows(rows, fixedLineCount, 4);
 
         return new DataGridReportBlock
         {
             Title = "Progress Note",
-            Columns = ["A", "I", "E"],
+            Columns = ["Focus", "A", "I", "E"],
             Rows = rows,
         };
     }
@@ -573,6 +744,8 @@ public static class HemosheetPreviewMappers
             "NSS" => 0.6f,
             "UF Rate" => 0.8f,
             "HDF Vol." => 0.8f,
+            "Substitute total" => 0.75f,
+            "Substitute rate" => 0.75f,
             "Total" => 0.7f,
             "หมายเหตุ" => 3.5f,
             _ => 1f,
@@ -639,6 +812,8 @@ public static class HemosheetPreviewMappers
             ["NSS"] = FormatFloat(record.Nss),
             ["UF Rate"] = FormatFloat(record.UfRate),
             ["HDF Vol."] = FormatFloat(record.HdfVolume),
+            ["Substitute total"] = FormatFloat(record.HdfVolume),
+            ["Substitute rate"] = FormatFloat(record.HdfRate),
             ["Total"] = FormatFloat(record.UfTotal),
             ["หมายเหตุ"] = record.Note,
         };

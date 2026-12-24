@@ -51,5 +51,10 @@ public static class JwtTokenValidation
             // Validate JWT options eagerly so misconfiguration fails at startup (non-mock path).
             _ = CreateParameters(options.Jwt);
         }
+
+        if (options.HemoAdminJwt.Enabled)
+        {
+            _ = HemoAdminJwt.CreateParameters(options.HemoAdminJwt);
+        }
     }
 }

@@ -1,0 +1,83 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
+    "border": "none",
+    "contentBorder": "thin"
+  },
+  "elements": [
+    {
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-thaiur",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
+    },
+    {
+      "id": "consent-intro",
+      "type": "dense",
+      "band": "content",
+      "widget": "clinical.consent-narrative",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 62 },
+      "chrome": { "border": "none", "contentMode": "intro" }
+    },
+    {
+      "id": "consent-body",
+      "type": "narrative",
+      "band": "content",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 190 },
+      "bindParagraphs": "$.bodyParagraphs",
+      "paragraphs": [
+        { "text": "I have been informed of the indications for treatment by hemodialysis, which is a process used to treat kidney failure. The necessary steps in treating my symptoms have been explained by my doctors, nurses and medical personnel as follows:", "sub": false, "align": "left" },
+        { "text": "1. Hemodialysis is a process of removing waste from the body, including excess fluids, by pumping blood through a device used to remove wastes and excess fluids. I understand that hemodialysis involves the insertion of a catheter, tube, and/or needle into my vein or through a catheter and the use of a hemodialysis filter to filter my blood. Hemodialysis treatment requires additional laboratory, radiological, and diagnostic tests to ensure adequate and effective treatment.", "sub": false, "align": "left" },
+        { "text": "2. I am informed that hemodialysis involves the following risks, which may occur and may be life-threatening:", "sub": false, "align": "left" },
+        { "text": "2.1 Infection or bacterial infection of the blood", "sub": true, "align": "left" },
+        { "text": "2.2 Bleeding due to abnormal blood clotting", "sub": true, "align": "left" },
+        { "text": "2.3 Hemolysis", "sub": true, "align": "left" },
+        { "text": "2.4 Internal or external bleeding at the site of needle insertion or intravenous catheter insertion", "sub": true, "align": "left" },
+        { "text": "2.5 Air bubbles entering the bloodstream", "sub": true, "align": "left" },
+        { "text": "2.6 Allergic reactions to the hemodialysis filter or other devices used during treatment", "sub": true, "align": "left" },
+        { "text": "2.7 Occlusion of blood vessels or intravenous catheters", "sub": true, "align": "left" },
+        { "text": "2.8 Osteoporosis", "sub": true, "align": "left" },
+        { "text": "2.9 Fluid and electrolyte imbalances", "sub": true, "align": "left" },
+        { "text": "2.10 Headache, nausea, vomiting, dizziness, fainting", "sub": true, "align": "left" },
+        { "text": "2.11 Irregular heartbeat, low blood pressure, muscle cramps, neurological changes", "sub": true, "align": "left" },
+        { "text": "2.12 Shock or cardiac arrest", "sub": true, "align": "left" },
+        { "text": "3. I have been informed of the hemodialysis process and the treatment options for hemodialysis, which are peritoneal dialysis or kidney transplantation, and I have the right to choose the treatment myself.", "sub": false, "align": "left" },
+        { "text": "4. I understand that the success of hemodialysis depends on receiving treatment within the specified period of time, and I must strictly comply with the limitations and recommendations from doctors, nurses, and medical personnel.", "sub": false, "align": "left" },
+        { "text": "5. I acknowledge my right to choose whether or not to receive treatment. This treatment is for the benefit of the patient, alleviating the symptoms, and refusing treatment may adversely affect the patient's health or even cause death.", "sub": false, "align": "left" },
+        { "text": "6. I consent to the doctors, nurses, and medical personnel to perform the diagnosis and treatment as specified above to save my or the patient's life. I will strictly follow the advice of the doctors, nurses, and medical personnel for the benefit of treatment and to reduce possible complications.", "sub": false, "align": "left" },
+        { "text": "7. I hereby acknowledge and give my consent to receive Erythropoietin as prescribed and deemed appropriate by the attending physician, nurses, and medical personnel, including the specific brand, strength, and dosage. I understand that the medication will be administered in accordance with my healthcare coverage and entitlements.", "sub": false, "align": "left" },
+        { "text": "I have acknowledged the explanation and have asked questions until I understand it well. Therefore, I would like to sign or print my fingerprints as evidence.", "sub": false, "align": "center" }
+      ],
+      "chrome": { "border": "none", "fontSize": 10.5, "rowHeightMm": 2.0, "flowParagraphs": true }
+    },
+    {
+      "id": "consent-closing",
+      "type": "dense",
+      "band": "content",
+      "widget": "clinical.consent-narrative",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 92 },
+      "chrome": { "border": "none", "contentMode": "closing", "vAlign": "bottom" }
+    },
+    {
+      "id": "page-of",
+      "type": "page-of",
+      "band": "super-footer",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 5 },
+      "text": "Page {current}",
+      "align": "right",
+      "chrome": { "border": "none", "fontSize": 8 }
+    }
+  ]
+}

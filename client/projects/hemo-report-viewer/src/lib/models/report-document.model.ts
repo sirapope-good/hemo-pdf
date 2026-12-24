@@ -11,6 +11,9 @@ export interface ReportDocumentMeta {
   title: string;
   pageSize: 'A4' | string;
   generatedAt?: string;
+  /** Hint from Hemo-PDF: "dom" renders pages; "pdf" should call generate for preview. */
+  previewMode?: 'dom' | 'pdf' | string;
+  layoutProfile?: string;
 }
 
 export interface ReportBranding {
@@ -101,7 +104,7 @@ export interface DataGridReportBlock {
 export interface ChecklistTableReportBlock {
   type: 'checklist-table';
   title?: string;
-  layout?: 'default' | 'yn-columns' | string;
+  layout?: 'default' | 'yn-columns' | 'pre-re-matrix' | string;
   columns: string[];
   rows: ChecklistCellValue[][];
 }

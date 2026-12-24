@@ -1,0 +1,22 @@
+{
+  "id": "clinical-03-hemodialysis-record",
+  "variant": "rama-designer",
+  "layoutKind": "UniquePlanner",
+  "layoutMode": "designer",
+  "layoutProfile": "Rama",
+  "version": "1.0.0",
+  "displayName": "Hemodialysis Record (RAMA designer)",
+  "engineVersion": 1,
+  "dataAdapter": "hemosheet-record",
+  "requiresSignature": true,
+  "language": "th",
+  "ui": {
+    "role": "hemosheetDesignerVariant",
+    "profileLabel": "RAMA (designer)",
+    "entryMode": "hemosheetList",
+    "menuGroup": "clinical",
+    "sortOrder": 33,
+    "visibleInMenu": false,
+    "parameters": []
+  }
+}

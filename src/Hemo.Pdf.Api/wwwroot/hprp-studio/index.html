@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HPRP Studio — หน้าหลัก</title>
+  <link rel="stylesheet" href="/hprp-studio/studio.css?v=review-4" />
+  <link rel="stylesheet" href="/hprp-studio/home.css?v=phase8-1" />
+</head>
+<body class="home">
+  <header class="top">
+    <a class="top-brand" href="/hprp-studio/" aria-label="HPRP Studio">
+      <svg class="top-logo" width="140" height="52" viewBox="0 0 658 243" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HPRP Studio">
+        <rect width="62" height="243" fill="currentColor"/>
+        <rect x="80" width="62" height="243" fill="currentColor"/>
+        <rect x="298" width="62" height="243" fill="currentColor"/>
+        <path d="M234.5 0C269.57 0 298 28.4299 298 63.5C298 98.5701 269.57 127 234.5 127H167V0H234.5ZM203 35V92H233.5C249.24 92 262 79.2401 262 63.5C262 47.7599 249.24 35 233.5 35H203Z" fill="currentColor"/>
+        <path d="M552.5 0C587.57 0 616 28.4299 616 63.5C616 98.5701 587.57 127 552.5 127H485V0H552.5ZM521 35V92H551.5C567.24 92 580 79.2401 580 63.5C580 47.7599 567.24 35 551.5 35H521Z" fill="currentColor"/>
+        <path d="M329 0H396.5C431.57 0 460 28.4299 460 63.5V63.5C460 98.5701 431.57 127 396.5 127H329V0Z" fill="currentColor"/>
+        <rect x="130" width="12" height="243" fill="currentColor"/>
+        <path d="M359 126H423L512 243H448L359 126Z" fill="currentColor"/>
+        <rect x="167" width="12" height="243" fill="currentColor"/>
+        <rect x="485" width="12" height="243" fill="currentColor"/>
+        <rect y="128" width="13" height="658" transform="rotate(-90 0 128)" fill="currentColor"/>
+        <circle cx="643" cy="153" r="15" fill="currentColor"/>
+      </svg>
+    </a>
+    <nav class="home-tabs" role="tablist" aria-label="Studio">
+      <button type="button" class="active" data-view="templates" id="tabTemplates">แม่แบบรายงาน</button>
+      <button type="button" data-view="matrix" id="tabMatrix">เปิดใช้ตาม tenant</button>
+      <button type="button" data-view="log" id="tabLog">ประวัติการแก้ไข</button>
+      <button type="button" data-view="library" id="tabLibrary">คลังส่วนประกอบ</button>
+      <button type="button" data-view="assign" id="tabAssign">กำหนดแม่แบบให้ tenant</button>
+    </nav>
+    <div class="top-right">
+      <div class="home-user" id="homeUser"><span class="muted">กำลังตรวจสอบสิทธิ์…</span></div>
+      <div class="auth">
+        <label>Bearer <input id="token" type="text" value="dev" autocomplete="off" /></label>
+        <label>Tenant <input id="tenant" type="text" value="local" autocomplete="off" /></label>
+      </div>
+    </div>
+  </header>
+
+  <main class="home-main">
+    <div id="dbNotice" class="notice hidden"></div>
+
+    <!-- Templates -->
+    <section class="home-section" data-view="templates" id="viewTemplates">
+      <h2>แม่แบบรายงานทั้งหมด</h2>
+      <p class="sub">ค่าเริ่มต้น, variant, override ของแต่ละ tenant และแม่แบบที่สร้างใหม่ใน Studio — เปิดเพื่อแก้ไขบน canvas เดิม</p>
+      <div class="home-toolbar">
+        <input type="search" id="fSearch" class="grow" placeholder="ค้นหาชื่อหรือรหัสแม่แบบ…" aria-label="ค้นหา" />
+        <select id="fKind" aria-label="ประเภท">
+          <option value="">ทุกประเภท</option>
+          <option value="default">ค่าเริ่มต้น</option>
+          <option value="variant">Variant</option>
+          <option value="new">สร้างใหม่ใน Studio</option>
+        </select>
+        <select id="fLayer" aria-label="สถานะ">
+          <option value="">ทุกสถานะ</option>
+          <option value="file">ไฟล์ต้นฉบับ (ยังไม่แก้)</option>
+          <option value="global">แก้ไขค่ากลางแล้ว</option>
+          <option value="override">มี override ของ tenant</option>
+          <option value="disabled">ปิดใช้ (ค่าเริ่มต้น)</option>
+        </select>
+        <button type="button" id="btnReloadHome" title="โหลดใหม่">โหลดใหม่</button>
+        <button type="button" id="btnImportHprp" class="admin-only" title="นำเข้าไฟล์ .hprp (รวมส่วนประกอบจากคลังที่แนบมา)">นำเข้า .hprp…</button>
+        <button type="button" id="btnNewBlank" class="primary admin-only">+ แม่แบบเปล่าใหม่</button>
+      </div>
+      <table class="grid" id="templatesTable">
+        <thead>
+          <tr>
+            <th>แม่แบบ</th>
+            <th>ประเภท / สถานะ</th>
+            <th>Override ของ tenant</th>
+            <th>แก้ไขล่าสุด</th>
+            <th>แหล่งข้อมูล</th>
+            <th>การกระทำ</th>
+          </tr>
+        </thead>
+        <tbody id="templatesBody"><tr><td colspan="6" class="empty">กำลังโหลด…</td></tr></tbody>
+      </table>
+    </section>
+
+    <!-- Matrix -->
+    <section class="home-section hidden" data-view="matrix" id="viewMatrix">
+      <h2>เปิด/ปิดแม่แบบตาม tenant</h2>
+      <p class="sub">คอลัมน์ “ค่าเริ่มต้น” ใช้กับทุก tenant ที่ไม่ได้ตั้งค่าเอง • ช่องจาง = สืบทอดจากค่าเริ่มต้น • ปิดแล้วจะไม่แสดงในเมนู HemoPro และพิมพ์/preview ไม่ได้ (403)</p>
+      <div class="notice info small" id="tenantSourceNote">
+        รายชื่อ tenant มาจาก: HemoAdmin master DB (เมื่อเปิด Studio จาก HemoAdmin), ไฟล์ branding (assets/branding),
+        tenant ที่เพิ่มเองด้านล่าง, และ tenant ที่มี override/การตั้งค่าใน DB
+      </div>
+      <div class="home-toolbar">
+        <input type="search" id="mSearch" class="grow" placeholder="กรองแม่แบบ…" aria-label="กรองแม่แบบ" />
+        <span class="admin-only">
+          <input type="text" id="newTenantCode" placeholder="รหัส tenant ใหม่ (เช่น hosp-a)" aria-label="รหัส tenant" />
+          <input type="text" id="newTenantName" placeholder="ชื่อ (ไม่บังคับ)" aria-label="ชื่อ tenant" />
+          <button type="button" id="btnAddTenant">เพิ่ม tenant</button>
+        </span>
+      </div>
+      <div class="tenant-list" id="tenantList"></div>
+      <div class="branding-box" id="brandingBox">
+        <h3 class="small">สีหัวตาราง / หัวข้อรายงานของ tenant</h3>
+        <p class="sub small">ใช้กับหัวคอลัมน์และหัวข้อส่วนต่าง ๆ ในรายงาน Hemo-PDF ทุกฉบับของ tenant นี้ (ย้ายมาจาก HemoAdmin) • ว่าง = ใช้สีตามแม่แบบ</p>
+        <div class="home-toolbar">
+          <input type="text" id="bTenant" list="bTenantList" placeholder="รหัส tenant" aria-label="tenant ที่จะตั้งสี" />
+          <datalist id="bTenantList"></datalist>
+          <input type="color" id="bColor" aria-label="เลือกสี" value="#c0c0ff" />
+          <input type="text" id="bColorText" placeholder="#C0C0FF" size="10" aria-label="รหัสสี (hex)" />
+          <span class="swatch" id="bSwatch" aria-hidden="true">หัวข้อตัวอย่าง</span>
+          <span class="admin-only">
+            <button type="button" id="btnBrandingSave" class="primary">บันทึกสี</button>
+            <button type="button" id="btnBrandingClear">ใช้สีตามแม่แบบ</button>
+          </span>
+          <span class="small muted" id="bInfo"></span>
+        </div>
+      </div>
+      <div class="matrix-wrap"><table class="matrix" id="matrixTable"></table></div>
+      <h3 class="small muted" style="margin-top:18px">บันทึกการเปิด/ปิดล่าสุด</h3>
+      <table class="grid" id="enablementLog"></table>
+    </section>
+
+    <!-- Edit log -->
+    <section class="home-section hidden" data-view="log" id="viewLog">
+      <h2>ประวัติการแก้ไข</h2>
+      <p class="sub">ทุกการบันทึก, ย้อนกลับ และรีเซ็ต (append-only) — ย้อนกลับจะสร้าง revision ใหม่ ไม่ลบของเดิม</p>
+      <div class="home-toolbar">
+        <select id="lTemplate" aria-label="แม่แบบ"><option value="">ทุกแม่แบบ</option></select>
+        <select id="lScope" aria-label="ขอบเขต">
+          <option value="">ทุกขอบเขต</option>
+          <option value="global">ค่ากลาง</option>
+          <option value="tenant">override ของ tenant</option>
+        </select>
+        <input type="text" id="lTenant" placeholder="tenant" aria-label="tenant" />
+        <input type="text" id="lUser" placeholder="ผู้แก้ไข" aria-label="ผู้แก้ไข" />
+        <label class="small muted">ตั้งแต่ <input type="date" id="lFrom" /></label>
+        <label class="small muted">ถึง <input type="date" id="lTo" /></label>
+        <button type="button" id="btnLogSearch" class="primary">ค้นหา</button>
+      </div>
+      <table class="grid" id="logTable"></table>
+      <div class="pager"><button type="button" id="btnLogPrev">‹ ก่อนหน้า</button><span id="logPage" class="muted"></span><button type="button" id="btnLogNext">ถัดไป ›</button></div>
+    </section>
+
+    <!-- Shared library (Phase 4) -->
+    <section class="home-section hidden" data-view="library" id="viewLibrary">
+      <h2>คลังส่วนประกอบกลาง</h2>
+      <p class="sub">ตาราง, หัวรายงาน, กล่องข้อความ, ท้ายรายงาน/ลายเซ็น และกลุ่ม element ที่ใช้ร่วมกันทุกแม่แบบ • ตารางและหัวรายงาน: แก้ที่นี่แล้วทุกแม่แบบที่ใช้จะเปลี่ยนตาม • ส่วนประกอบ (fragment) ถูกคัดลอกตอนแทรก จึงไม่เปลี่ยนตาม • เก็บเข้าคลัง (archive) = ซ่อนจากรายการเลือก แต่แม่แบบเดิมยังพิมพ์ได้</p>
+      <div class="home-toolbar">
+        <input type="search" id="libSearch" class="grow" placeholder="ค้นหาชื่อหรือรหัส…" aria-label="ค้นหาส่วนประกอบ" />
+        <select id="libKind" aria-label="ชนิด">
+          <option value="">ทุกชนิด</option>
+          <option value="tables">ตาราง</option>
+          <option value="headers">หัวรายงาน</option>
+          <option value="fragments">ส่วนประกอบ (ข้อความ/ท้าย/กลุ่ม)</option>
+        </select>
+        <select id="libCategory" aria-label="หมวด"><option value="">ทุกหมวด</option></select>
+        <label class="small muted"><input type="checkbox" id="libArchived" /> แสดงที่เก็บเข้าคลังแล้ว</label>
+        <button type="button" id="btnLibReload">โหลดใหม่</button>
+        <button type="button" id="btnLibCategory" class="admin-only">+ หมวดใหม่</button>
+        <button type="button" id="btnLibImportSeeds" class="admin-only" title="คัดลอก preset จากไฟล์ใน repo (assets/templates/presets) เข้าคลังกลาง — ตัวที่มีใน DB แล้วจะข้าม">นำเข้าจากไฟล์ต้นฉบับ</button>
+        <button type="button" id="btnLibNew" class="primary admin-only">+ สร้างใหม่</button>
+      </div>
+      <table class="grid" id="libraryTable"></table>
+    </section>
+    <!-- HEM-1074: report assignment (tenant → designer template) -->
+    <section class="home-section hidden" data-view="assign" id="viewAssign">
+      <h2>กำหนดแม่แบบให้ tenant (Report assignment)</h2>
+      <p class="sub">เลือกว่า tenant ไหนพิมพ์ Clinical 03 (Hemodialysis Record) ด้วยแม่แบบ designer ตัวไหน — มีผลทันทีหลังบันทึก ไม่ต้องแก้ HemoAdmin หรือ deploy •
+        ลำดับที่ใช้ตอนพิมพ์: <b>แม่แบบที่กำหนดที่นี่</b> → <code>pdfLayoutVariant</code> ใน HemoAdmin → แบบพื้นฐานตาม layout profile •
+        ถ้าแม่แบบที่กำหนดใช้ไม่ได้ (ถูกลบ/ไม่ใช่ designer) ระบบจะพิมพ์ตามลำดับถัดไปและแสดงปัญหาไว้ด้านล่าง</p>
+      <div class="home-toolbar">
+        <input type="text" id="aTenant" list="aTenantList" placeholder="รหัส tenant (เช่น newclinic)" aria-label="tenant" />
+        <datalist id="aTenantList"></datalist>
+        <label class="small muted">profile ใน HemoAdmin
+          <select id="aProfile" aria-label="layout profile ใน HemoAdmin (ใช้คำนวณ fallback)">
+            <option value="Default">Default</option>
+            <option value="ThaiUr">ThaiUr</option>
+            <option value="Rama">Rama</option>
+          </select>
+        </label>
+        <input type="text" id="aLayoutVariant" placeholder="pdfLayoutVariant ใน HemoAdmin (ถ้ามี)" aria-label="pdfLayoutVariant ใน HemoAdmin" />
+        <button type="button" id="btnAssignCheck" class="primary">ตรวจสอบ</button>
+      </div>
+      <div class="notice info hidden" id="aEffective"></div>
+      <div class="home-toolbar admin-only">
+        <select id="aTemplate" class="grow" aria-label="แม่แบบที่จะกำหนด"></select>
+        <input type="text" id="aNote" maxlength="200" placeholder="หมายเหตุ (ไม่บังคับ)" aria-label="หมายเหตุ" />
+        <button type="button" id="btnAssignSave" class="primary">กำหนดแม่แบบนี้</button>
+        <button type="button" id="btnAssignClear" class="danger">ยกเลิกการกำหนด</button>
+        <button type="button" id="btnAssignPreview" title="เปิด editor ของแม่แบบที่เลือก แล้ว preview ด้วยข้อมูลจริงของ tenant (ใส่ entityId)">เปิดแก้ไข / preview</button>
+      </div>
+      <h3 class="small muted" style="margin-top:18px">การกำหนดทั้งหมด</h3>
+      <table class="grid" id="assignTable"></table>
+      <h3 class="small muted" style="margin-top:18px">บันทึกการกำหนดล่าสุด</h3>
+      <table class="grid" id="assignLog"></table>
+    </section>
+  </main>
+
+  <dialog class="home-dialog" id="dlgSaveAsNew">
+    <form method="dialog" id="formSaveAsNew">
+      <h3>บันทึกเป็นแม่แบบใหม่ (Clinical 03)</h3>
+      <p class="hint" id="sanSource"></p>
+      <label>รหัสแม่แบบ (key)
+        <input name="key" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="64" placeholder="เช่น newclinic" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" placeholder="เช่น Clinical 03 – NewClinic" />
+      </label>
+      <label>ขอบเขต
+        <select name="scope">
+          <option value="global">ใช้ได้ทุก tenant (กำหนดให้ tenant ไหนก็ได้)</option>
+          <option value="tenant">เฉพาะ tenant เดียว</option>
+        </select>
+      </label>
+      <label>tenant (สำหรับขอบเขต “เฉพาะ tenant” และ/หรือกำหนดให้ทันที)
+        <input name="tenant" list="aTenantList" placeholder="รหัส tenant" />
+      </label>
+      <label class="check"><input type="checkbox" name="assign" /> กำหนดแม่แบบใหม่นี้ให้ tenant ด้านบนทันที</label>
+      <div class="hint">สำเนาคงรูปแบบข้อมูลเดิม (layoutKind / layoutProfile / dataAdapter) และ role “hemosheetDesignerVariant” จึงพิมพ์ด้วย engine เดียวกันและกำหนดให้ tenant ได้ทันที — ไม่ต้อง deploy •
+        ตาราง Dialysis ต้องคง 12 คอลัมน์ (HD) / 14 คอลัมน์ (HDF) เรียง c0..cN</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">บันทึกและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgLibNew">
+    <form method="dialog" id="formLibNew">
+      <h3>สร้างส่วนประกอบใหม่</h3>
+      <div class="row">
+        <label>ชนิด
+          <select name="kind" id="libNewKind">
+            <option value="tables">ตาราง</option>
+            <option value="headers">หัวรายงาน</option>
+            <option value="fragments">ส่วนประกอบ (ข้อความ/ท้าย/กลุ่ม)</option>
+          </select>
+        </label>
+        <label>หมวด
+          <select name="category" id="libNewCategory"></select>
+        </label>
+      </div>
+      <label>รหัส (a-z, 0-9, . - _)
+        <input name="id" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]*" maxlength="128" placeholder="เช่น lab-summary-v1" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" placeholder="เช่น ตารางสรุปผลแล็บ" />
+      </label>
+      <div class="hint">สร้างแบบเปล่า แล้วเปิดแก้ไขบน canvas ได้ทันที • ข้อมูลตัวอย่างของส่วนประกอบตั้งได้ที่ปุ่ม “ข้อมูลตัวอย่าง” (ถ้าไม่ตั้ง จะใช้ตัวอย่างของ clinical-01)</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">สร้างและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgLibDuplicate">
+    <form method="dialog" id="formLibDuplicate">
+      <h3>ทำสำเนาส่วนประกอบ</h3>
+      <p class="hint" id="libDupSource"></p>
+      <label>รหัสใหม่
+        <input name="newId" required pattern="[A-Za-z0-9][A-Za-z0-9_.\-]*" maxlength="128" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">ทำสำเนา</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgLibCategory">
+    <form method="dialog" id="formLibCategory">
+      <h3>หมวดใหม่</h3>
+      <label>รหัสหมวด (a-z, 0-9, - _)
+        <input name="code" required pattern="[a-z0-9][a-z0-9_\-]*" maxlength="64" placeholder="เช่น lab" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="100" placeholder="เช่น ผลแล็บ" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">เพิ่มหมวด</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgLibSample">
+    <form method="dialog" id="formLibSample">
+      <h3 id="libSampleTitle">ข้อมูลตัวอย่าง</h3>
+      <p class="hint" id="libSampleHint"></p>
+      <textarea id="libSampleText" rows="16" spellcheck="false" class="mono"></textarea>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="button" id="btnLibSampleClear" class="danger">ลบข้อมูลตัวอย่าง</button>
+        <button type="submit" class="primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgLibInfo">
+    <form method="dialog">
+      <h3 id="libInfoTitle"></h3>
+      <div id="libInfoBody"></div>
+      <div class="buttons"><button type="submit">ปิด</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog wide" id="dlgImport">
+    <form method="dialog" id="formImport">
+      <h3>นำเข้า .hprp</h3>
+      <label>ไฟล์ .hprp
+        <input type="file" id="importFile" accept=".hprp,.zip" required />
+      </label>
+      <div class="row">
+        <label>นำเข้าเป็นรหัสแม่แบบ (ว่าง = ตามไฟล์)
+          <input id="importTarget" pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" />
+        </label>
+        <label>ขอบเขต
+          <select id="importScope"><option value="global">ค่ากลาง</option><option value="tenant">override ของ tenant (ช่อง Tenant ด้านบน)</option></select>
+        </label>
+      </div>
+      <div id="importPlan" class="small"></div>
+      <label class="small"><input type="checkbox" id="importAllowMissing" /> นำเข้าแม้มีส่วนประกอบที่หาไม่พบ (จะพิมพ์ไม่ได้จนกว่าจะเพิ่มเข้าคลัง)</label>
+      <div class="hint">ส่วนประกอบจากคลังที่แนบมาในไฟล์: <b>ใหม่</b> = เพิ่มเข้าคลัง • <b>เหมือนกัน</b> = ใช้ของเดิม • <b>ขัดกัน</b> = เลือกได้: เก็บทั้งคู่ (ของที่นำเข้าได้รหัสใหม่ *-imported และแม่แบบนี้ชี้ไปที่ตัวใหม่), ใช้ของในคลัง, หรือเขียนทับคลัง (ทุกแม่แบบที่ใช้จะเปลี่ยนตาม) • แม่แบบรหัสใหม่จะ <b>ปิดใช้ทุก tenant</b> จนกว่าจะเปิด</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="button" id="btnImportCheck">ตรวจสอบไฟล์</button>
+        <button type="submit" class="primary" id="btnImportRun" disabled>นำเข้า</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgBlank">
+    <form method="dialog" id="formBlank">
+      <h3>สร้างแม่แบบเปล่าใหม่</h3>
+      <label>รหัสแม่แบบ (a-z, 0-9, - _)
+        <input name="templateId" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" placeholder="เช่น custom-intake-form" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" required maxlength="200" placeholder="เช่น แบบฟอร์มรับผู้ป่วยใหม่" />
+      </label>
+      <div class="row">
+        <label>ขนาดกระดาษ
+          <select name="paperSize"><option value="A4">A4</option></select>
+        </label>
+        <label>แนวกระดาษ
+          <select name="orientation"><option value="portrait">แนวตั้ง</option><option value="landscape">แนวนอน</option></select>
+        </label>
+      </div>
+      <div class="row">
+        <label>ภาษา
+          <select name="language"><option value="th">ไทย</option><option value="en">English</option></select>
+        </label>
+        <label>หัวกระดาษจากคลัง (ไม่บังคับ)
+          <select name="headerPreset" id="blankHeaderPreset"><option value="">ไม่มี (หัวเรื่องอย่างเดียว)</option></select>
+        </label>
+      </div>
+      <label>แหล่งข้อมูล
+        <select name="dataSource" id="blankDataSource"></select>
+      </label>
+      <div class="hint" id="blankDataSourceHint"></div>
+      <div class="hint">หน้าเปล่าจะมี: หัวเรื่อง (header), กล่องเนื้อหาตัวอย่าง, ส่วนท้าย (footer) และเลขหน้า — แม่แบบใหม่จะ <b>ปิดใช้สำหรับทุก tenant</b> จนกว่าจะเปิดในแท็บ “เปิดใช้ตาม tenant” • รองรับเฉพาะ A4 (ข้อจำกัดของ engine)</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary" id="btnBlankCreate">สร้างและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgDuplicate">
+    <form method="dialog" id="formDuplicate">
+      <h3>ทำสำเนาแม่แบบ</h3>
+      <p class="hint" id="dupSource"></p>
+      <label>รหัสแม่แบบใหม่
+        <input name="newTemplateId" required pattern="[A-Za-z0-9][A-Za-z0-9_\-]*" maxlength="128" />
+      </label>
+      <label>ชื่อที่แสดง
+        <input name="displayName" maxlength="200" />
+      </label>
+      <div class="hint">สำเนาจะใช้ endpoint ข้อมูลเดียวกับต้นฉบับ (ถ้าเป็นแบบฟอร์มผู้ป่วย) และเริ่มต้นแบบ <b>ปิดใช้</b> ทุก tenant • ทำสำเนาได้เฉพาะแม่แบบโหมด designer</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">ทำสำเนาและเปิดแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgOverride">
+    <form method="dialog" id="formOverride">
+      <h3>แก้ไข override ของ tenant</h3>
+      <p class="hint" id="ovSource"></p>
+      <label>tenant
+        <select name="tenant" id="ovTenant"></select>
+      </label>
+      <div class="hint">ถ้า tenant ยังไม่มี override ตัวแก้ไขจะเริ่มจากค่ากลาง/ไฟล์ต้นฉบับ และบันทึกเป็น override ใหม่เฉพาะ tenant นี้</div>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary">เปิดตัวแก้ไข</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgConfirm">
+    <form method="dialog" id="formConfirm">
+      <h3 id="confirmTitle">ยืนยัน</h3>
+      <div id="confirmBody" class="small"></div>
+      <label>หมายเหตุ (ไม่บังคับ)
+        <input name="note" id="confirmNote" maxlength="500" />
+      </label>
+      <div class="buttons">
+        <button type="button" value="cancel" data-close>ยกเลิก</button>
+        <button type="submit" class="primary danger" id="confirmOk">ยืนยัน</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="home-dialog" id="dlgDetail">
+    <form method="dialog">
+      <h3 id="detailTitle">รายละเอียด revision</h3>
+      <pre id="detailBody"></pre>
+      <div class="buttons"><button type="submit">ปิด</button></div>
+    </form>
+  </dialog>
+
+  <pre id="homeStatus" class="home-status" role="status"></pre>
+  <script src="/hprp-studio/home.js?v=hem1074-assign1"></script>
+  <script src="/hprp-studio/library-home.js?v=phase4-5b"></script>
+  <script src="/hprp-studio/assignment-home.js?v=hem1074-assign1"></script>
+</body>
+</html>

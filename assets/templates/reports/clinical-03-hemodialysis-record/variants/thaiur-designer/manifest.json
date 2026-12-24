@@ -1,0 +1,22 @@
+{
+  "id": "clinical-03-hemodialysis-record",
+  "variant": "thaiur-designer",
+  "layoutKind": "ThaiUrForm",
+  "layoutMode": "designer",
+  "layoutProfile": "ThaiUr",
+  "version": "1.0.0",
+  "displayName": "Hemodialysis Record (ThaiUR designer)",
+  "engineVersion": 1,
+  "dataAdapter": "hemosheet-record",
+  "requiresSignature": true,
+  "language": "th",
+  "ui": {
+    "role": "hemosheetDesignerVariant",
+    "profileLabel": "Thai UR (designer)",
+    "entryMode": "hemosheetList",
+    "menuGroup": "clinical",
+    "sortOrder": 32,
+    "visibleInMenu": false,
+    "parameters": []
+  }
+}

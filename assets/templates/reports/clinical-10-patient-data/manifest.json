@@ -1,0 +1,18 @@
+{
+  "id": "clinical-10-patient-data",
+  "version": "1.1.0",
+  "displayName": "Patient Data Record",
+  "engineVersion": 1,
+  "layoutMode": "designer",
+  "dataAdapter": "flatten-dto",
+  "requiresSignature": false,
+  "language": "th",
+  "ui": {
+    "entryMode": "patient",
+    "menuGroup": "clinical",
+    "sortOrder": 100,
+    "visibleInMenu": true,
+    "parameters": [],
+    "reportDataPath": "api/Patients/{patientId}/reports/{templateId}/report-data"
+  }
+}

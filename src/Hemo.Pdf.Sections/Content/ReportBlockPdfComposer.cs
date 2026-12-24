@@ -1,4 +1,6 @@
+using Hemo.Pdf.Core.Constants;
 using Hemo.Pdf.Core.Context;
+using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Models.Preview;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
@@ -14,13 +16,21 @@ public static class ReportBlockPdfComposer
       return;
     }
 
+    HprpBoxComposer.Apply(container, block.Box, inner => ComposeInner(inner, block, context));
+  }
+
+  private static void ComposeInner(IContainer container, ReportBlock block, PdfReportContext context)
+  {
     switch (block)
     {
+      case PatientInfoReportBlock patientInfo:
+        PatientInfoSection.ComposeBlock(container, patientInfo, context);
+        break;
       case FieldGridReportBlock fieldGrid:
         new FieldGridSection().Compose(container, new ReportBlockAdapters.FieldGridAdapter(fieldGrid), context);
         break;
       case KeyValueTableReportBlock keyValue:
-        new KeyValueTableSection().Compose(container, new ReportBlockAdapters.KeyValueRowsAdapter(keyValue.Title, keyValue.Rows), context);
+        new KeyValueTableSection().Compose(container, new ReportBlockAdapters.KeyValueRowsAdapter(keyValue.Title, keyValue.Rows, keyValue.Chrome), context);
         break;
       case DataGridReportBlock dataGrid:
         new DataGridSection().Compose(container, new ReportBlockAdapters.DataGridAdapter(dataGrid), context);
@@ -50,6 +60,46 @@ public static class ReportBlockPdfComposer
       case VascularAccessReportBlock vascular:
         new KeyValueTableSection().Compose(container, new ReportBlockAdapters.KeyValueRowsAdapter(vascular.Title, vascular.Rows), context);
         break;
+      case TextReportBlock text:
+        ComposeText(container, text, context);
+        break;
+      case SignatureReportBlock:
+        new SignatureBlockSection().Compose(container, block, context);
+        break;
     }
+  }
+
+  private static void ComposeText(IContainer container, TextReportBlock text, PdfReportContext context)
+  {
+    var style = (text.Style ?? "body").Trim().ToLowerInvariant();
+    var fallback = style switch
+    {
+      "title" => PdfStyleDefaults.Body.SectionTitleFontSize,
+      "subtitle" => 9f,
+      _ => context.DefaultFontSize ?? PdfStyleDefaults.Body.BaseFontSize,
+    };
+    var fontSize = HprpChrome.ResolveFontSize(text.Chrome, fallback);
+
+    container.Column(col =>
+    {
+      if (!string.IsNullOrWhiteSpace(text.Title) && style is not "title" and not "subtitle")
+      {
+        col.Item().Text(text.Title)
+          .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily)
+          .FontSize(PdfStyleDefaults.Body.SectionTitleFontSize)
+          .SemiBold();
+      }
+
+      if (string.IsNullOrWhiteSpace(text.Content))
+        return;
+
+      var item = col.Item().Text(text.Content)
+        .FontFamily(PdfStyleDefaults.Body.SectionTitleFontFamily);
+
+      if (style == "title")
+        item.FontSize(fontSize).SemiBold();
+      else
+        item.FontSize(fontSize);
+    });
   }
 }

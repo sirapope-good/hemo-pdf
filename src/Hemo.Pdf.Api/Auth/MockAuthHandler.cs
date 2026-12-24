@@ -26,28 +26,54 @@ public sealed class MockAuthHandler : AuthenticationHandler<AuthenticationScheme
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        if (!(_environment.IsDevelopment() && _hemoPdfOptions.UseMockServices))
+        {
+            return Task.FromResult(AuthenticateResult.Fail("Mock authentication is only available in Development."));
+        }
+
         var authorization = Request.Headers.Authorization.ToString();
         var hasBearer = !string.IsNullOrWhiteSpace(authorization)
             && authorization.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
 
-        if (!hasBearer
-            && !(_environment.IsDevelopment() && _hemoPdfOptions.UseMockServices))
+        // Dev mock still requires a Bearer token (any value) — never allow missing Authorization.
+        if (!hasBearer)
         {
             return Task.FromResult(AuthenticateResult.Fail("Missing or invalid Bearer token."));
         }
 
-        return Task.FromResult(AuthenticateResult.Success(CreateMockTicket()));
+        var token = authorization["Bearer ".Length..].Trim();
+
+        // A real HemoAdmin JWT is left to the HemoAdmin scheme so its user name reaches the edit log.
+        if (HemoAdminJwt.HasIssuer(token, _hemoPdfOptions.HemoAdminJwt))
+        {
+            return Task.FromResult(AuthenticateResult.NoResult());
+        }
+
+        return Task.FromResult(AuthenticateResult.Success(CreateMockTicket(token)));
     }
 
-    private AuthenticationTicket CreateMockTicket()
+    /// <summary>
+    /// <c>Bearer dev</c> = mock-user simulating a HemoAdmin platform admin (system admin);
+    /// <c>Bearer dev:alice</c> = the same, named alice; <c>Bearer dev-viewer</c> = an ordinary Hemopro-style
+    /// user without admin rights (to exercise 403s). Development + UseMockServices only.
+    /// </summary>
+    private AuthenticationTicket CreateMockTicket(string token)
     {
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, "mock-user"),
-            new Claim(ClaimTypes.Name, "mock-user"),
-        };
+        var viewer = token.StartsWith("dev-viewer", StringComparison.OrdinalIgnoreCase);
+        var name = viewer ? "mock-viewer" : "mock-user";
+        var colon = token.IndexOf(':');
+        if (colon > 0 && colon < token.Length - 1)
+            name = token[(colon + 1)..].Trim();
 
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, name),
+            new(ClaimTypes.Name, name),
+        };
+        if (!viewer)
+            claims.Add(new Claim(ClaimTypes.Role, HemoAdminJwt.PlatformAdmin));
+
+        var identity = new ClaimsIdentity(claims, viewer ? Scheme.Name : HemoAdminJwt.SchemeName);
         var principal = new ClaimsPrincipal(identity);
         return new AuthenticationTicket(principal, Scheme.Name);
     }

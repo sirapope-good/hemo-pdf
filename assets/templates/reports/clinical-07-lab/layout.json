@@ -1,0 +1,37 @@
+{
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginMm": 8,
+    "spacingMode": "custom",
+    "spacingMm": 0,
+    "spacingBelowMm": 0,
+    "spacingBesideMm": 0,
+    "border": "none"
+  },
+  "elements": [
+    {
+      "id": "hdr",
+      "type": "header",
+      "band": "header",
+      "preset": "clinical-header-thaiur",
+      "place": "below",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 27 }
+    },
+    {
+      "id": "lab-grid",
+      "type": "data-grid",
+      "band": "content",
+      "place": "below",
+      "bindRows": "$.rows",
+      "columnHeadersBind": "$.columnHeaders",
+      "box": { "xMm": 0, "yMm": 0, "wMm": 194, "hMm": 254 },
+      "chrome": {
+        "headerFill": "$branding.sectionHeaderBackground",
+        "border": "thin",
+        "fontSize": 7,
+        "columnWidths": ["3", "*", "*", "*", "*", "*", "*", "*"]
+      }
+    }
+  ]
+}

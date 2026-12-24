@@ -10,22 +10,16 @@ using Hemo.Pdf.Core.Models;
 
 namespace Hemo.Pdf.Core.Tests;
 
-public class ReportTemplatesTests
+public class ClinicalReportRequiresSignatureTests
 {
     [Theory]
-    [InlineData(ReportTemplates.DialysisSession, true)]
-    [InlineData(ReportTemplates.LabResult, false)]
-    [InlineData(ReportTemplates.Prescription, true)]
-    [InlineData(ReportTemplates.Summary, false)]
+    [InlineData(ClinicalReportCatalog.Lab, false)]
+    [InlineData(ClinicalReportCatalog.Prescription, true)]
+    [InlineData(ClinicalReportCatalog.HdSummary, false)]
+    [InlineData(ClinicalReportCatalog.HemodialysisRecord, true)]
     public void RequiresSignature_ReturnsExpected(string templateId, bool expected)
     {
-        Assert.Equal(expected, ReportTemplates.RequiresSignature(templateId));
-    }
-
-    [Fact]
-    public void All_ContainsTwelveTemplates()
-    {
-        Assert.Equal(12, ReportTemplates.All.Count);
+        Assert.Equal(expected, ClinicalReportCatalog.RequiresSignature(templateId));
     }
 }
 
@@ -37,7 +31,7 @@ public class SignatureRequiredGuardTests
         var guard = new SignatureRequiredGuard(new ReportSignatureResolver(new UnsignedSignatureStore()));
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.DialysisSession,
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
             TenantCode = "tenant-demo-a",
             EntityId = "session-1",
             Data = JsonDocument.Parse("{}").RootElement,
@@ -48,12 +42,28 @@ public class SignatureRequiredGuardTests
     }
 
     [Fact]
+    public async Task HemosheetTemplatePreview_SkipsSignatureRequirement()
+    {
+        var guard = new SignatureRequiredGuard(new ReportSignatureResolver(new UnsignedSignatureStore()));
+        var request = new GeneratePdfRequest
+        {
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
+            TenantCode = "tenant-demo-a",
+            EntityId = "template--1",
+            Data = JsonDocument.Parse("""{"id":"00000000-0000-0000-0000-000000000000"}""").RootElement,
+            Parameters = new Dictionary<string, object?> { ["template"] = true, ["unitId"] = -1 },
+        };
+
+        await guard.EnsureCanGenerateAsync(request, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task UnsignedTemplate_WithMockStore_Passes()
     {
         var guard = new SignatureRequiredGuard(new ReportSignatureResolver(new MockSignatureStore()));
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.DialysisSession,
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
             TenantCode = "tenant-demo-a",
             EntityId = "session-1",
             Data = JsonDocument.Parse("{}").RootElement,
@@ -82,7 +92,7 @@ public class ReportSignatureResolverTests
         var resolver = new ReportSignatureResolver(new UnsignedSignatureStore());
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.Hemosheet,
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
             TenantCode = "tenant-demo-a",
             EntityId = "hemo-1",
             Data = JsonDocument.Parse("""{"doctorSignatureBase64":"abc"}""").RootElement,
@@ -99,7 +109,7 @@ public class ReportSignatureResolverTests
         var resolver = new ReportSignatureResolver(new UnsignedSignatureStore());
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.Hemosheet,
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
             TenantCode = "tenant-demo-a",
             EntityId = "hemo-1",
             Data = JsonDocument.Parse("""{"doctorSignatureBase64":"abc","doctorName":"Dr A"}""").RootElement,
@@ -117,7 +127,7 @@ public class ReportSignatureResolverTests
         var resolver = new ReportSignatureResolver(store);
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.LabResult,
+            ReportTemplateId = ClinicalReportCatalog.Lab,
             TenantCode = "tenant-demo-a",
             EntityId = "lab-1",
             Data = JsonDocument.Parse("{}").RootElement,
@@ -210,11 +220,11 @@ public class GeneratePdfRequestValidatorTests
     [Fact]
     public void MismatchedTenant_ThrowsForbidden()
     {
-        var accessor = new MockTenantContextAccessor();
+        var accessor = new TenantContextAccessor();
         accessor.SetTenantCode("local");
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.LabResult,
+            ReportTemplateId = ClinicalReportCatalog.Lab,
             TenantCode = "other",
             EntityId = "e1",
             Data = JsonDocument.Parse("{}").RootElement,
@@ -227,11 +237,11 @@ public class GeneratePdfRequestValidatorTests
     [Fact]
     public void MissingEntityId_ThrowsBadRequest()
     {
-        var accessor = new MockTenantContextAccessor();
+        var accessor = new TenantContextAccessor();
         accessor.SetTenantCode("local");
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.LabResult,
+            ReportTemplateId = ClinicalReportCatalog.Lab,
             TenantCode = "local",
             Data = JsonDocument.Parse("{}").RootElement,
         };
@@ -243,11 +253,11 @@ public class GeneratePdfRequestValidatorTests
     [Fact]
     public void EntityIdMismatchWithDataId_ThrowsBadRequest()
     {
-        var accessor = new MockTenantContextAccessor();
+        var accessor = new TenantContextAccessor();
         accessor.SetTenantCode("local");
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.LabResult,
+            ReportTemplateId = ClinicalReportCatalog.Lab,
             TenantCode = "local",
             EntityId = "a",
             Data = JsonDocument.Parse("""{"id":"b"}""").RootElement,
@@ -258,18 +268,92 @@ public class GeneratePdfRequestValidatorTests
     }
 
     [Fact]
-    public void MatchingEntityAndTenant_Passes()
+    public void TemplateEntityId_MismatchWithDataId_Passes()
     {
-        var accessor = new MockTenantContextAccessor();
+        var accessor = new TenantContextAccessor();
         accessor.SetTenantCode("local");
         var request = new GeneratePdfRequest
         {
-            ReportTemplateId = ReportTemplates.LabResult,
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
+            TenantCode = "local",
+            EntityId = "template--1",
+            Data = JsonDocument.Parse("""{"id":"00000000-0000-0000-0000-000000000000"}""").RootElement,
+            Parameters = new Dictionary<string, object?> { ["template"] = true, ["unitId"] = -1 },
+        };
+
+        GeneratePdfRequestValidator.Validate(request, accessor);
+    }
+
+    [Fact]
+    public void MatchingEntityAndTenant_Passes()
+    {
+        var accessor = new TenantContextAccessor();
+        accessor.SetTenantCode("local");
+        var request = new GeneratePdfRequest
+        {
+            ReportTemplateId = ClinicalReportCatalog.Lab,
             TenantCode = "local",
             EntityId = "hemo-1",
             Data = JsonDocument.Parse("""{"id":"hemo-1"}""").RootElement,
         };
 
         GeneratePdfRequestValidator.Validate(request, accessor);
+    }
+}
+
+public class HemosheetFetchSpecTests
+{
+    [Fact]
+    public void FromRequest_Template_RequiresUnitId()
+    {
+        var request = new GeneratePdfRequest
+        {
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
+            TenantCode = "local",
+            EntityId = "template-1",
+            Data = default,
+            Parameters = new Dictionary<string, object?> { ["template"] = true },
+        };
+
+        Assert.Throws<PdfGenerationBadRequestException>(() => HemosheetFetchSpec.FromRequest(request));
+    }
+
+    [Fact]
+    public void FromRequest_Template_ReadsTypedFields()
+    {
+        var request = new GeneratePdfRequest
+        {
+            ReportTemplateId = ClinicalReportCatalog.HemodialysisRecord,
+            TenantCode = "local",
+            EntityId = "template--1",
+            Data = default,
+            Parameters = new Dictionary<string, object?>
+            {
+                ["template"] = true,
+                ["unitId"] = -1,
+                ["templateMode"] = "hdf",
+                ["tcvUsePercent"] = true,
+            },
+        };
+
+        var spec = HemosheetFetchSpec.FromRequest(request);
+        Assert.True(spec.IsTemplate);
+        Assert.Equal(-1, spec.UnitId);
+        Assert.Equal("hdf", spec.TemplateMode);
+        Assert.True(spec.TcvUsePercent);
+    }
+}
+
+public class HemosheetLayoutProfileReaderTests
+{
+    [Fact]
+    public void IsThaiUr_AcceptsStringAndNumeric()
+    {
+        Assert.True(HemosheetLayoutProfileReader.IsThaiUr(
+            JsonDocument.Parse("""{"layoutContext":{"layoutProfile":"ThaiUr"}}""").RootElement));
+        Assert.True(HemosheetLayoutProfileReader.IsThaiUr(
+            JsonDocument.Parse("""{"layoutContext":{"layoutProfile":2}}""").RootElement));
+        Assert.False(HemosheetLayoutProfileReader.IsThaiUr(
+            JsonDocument.Parse("""{"layoutContext":{"layoutProfile":"Default"}}""").RootElement));
     }
 }

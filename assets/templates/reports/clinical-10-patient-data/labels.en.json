@@ -1,0 +1,8 @@
+{
+  "hn": "HN",
+  "patientName": "Patient name",
+  "unit": "Unit",
+  "reportDate": "Report date",
+  "title": "Patient Data Record",
+  "footerNote": "Notes / signature"
+}

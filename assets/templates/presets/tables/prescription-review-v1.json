@@ -1,0 +1,17 @@
+{
+  "id": "prescription-review-v1",
+  "displayName": "Hemodialysis prescription review",
+  "tags": ["clinical", "prescription"],
+  "rowMode": "freedom",
+  "freedomRowCount": 23,
+  "columns": [
+    { "id": "date", "labelKey": "colDateTime", "title": "Date / Time", "weight": 0.7, "center": true },
+    { "id": "item", "labelKey": "colPrescription", "title": "Prescription / Review of Treatment", "weight": 2.6, "center": false },
+    { "id": "value", "labelKey": "colValue", "title": " ", "weight": 1.8, "center": false }
+  ],
+  "chrome": {
+    "headerFill": "$branding.sectionHeaderBackground",
+    "border": "thin",
+    "fontSize": 7.5
+  }
+}

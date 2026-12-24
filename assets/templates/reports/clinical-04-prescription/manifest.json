@@ -1,0 +1,18 @@
+{
+  "id": "clinical-04-prescription",
+  "version": "1.6.0",
+  "displayName": "Hemodialysis Prescription",
+  "engineVersion": 1,
+  "layoutMode": "designer",
+  "dataAdapter": "clinical-04-prescription",
+  "requiresSignature": true,
+  "language": "th",
+  "ui": {
+    "entryMode": "patient",
+    "menuGroup": "clinical",
+    "sortOrder": 40,
+    "visibleInMenu": true,
+    "parameters": [],
+    "reportDataPath": "api/Patients/{patientId}/reports/{templateId}/report-data"
+  }
+}

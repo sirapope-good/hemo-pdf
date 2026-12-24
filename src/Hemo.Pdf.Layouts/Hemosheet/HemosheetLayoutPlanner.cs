@@ -1,42 +1,75 @@
+using Hemo.Pdf.Core.Abstractions;
+using Hemo.Pdf.Core.Constants;
+using Hemo.Pdf.Core.Hprp;
 using Hemo.Pdf.Core.Models.Hemosheet;
 
 namespace Hemo.Pdf.Layouts.Hemosheet;
 
 public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
 {
-    private static readonly string[] BaseDialysisColumns =
-    [
-        "เวลา", "BP", "HR", "RR", "BFR", "VP", "TMP", "DC", "NSS", "UF Rate", "Total", "หมายเหตุ",
-    ];
-
-    private static readonly string[] HdfDialysisColumns =
-    [
-        "เวลา", "BP", "HR", "RR", "BFR", "VP", "TMP", "DC", "NSS", "UF Rate", "HDF Vol.", "Total", "หมายเหตุ",
-    ];
-
     private readonly HemosheetLayoutProfileRegistry _profileRegistry;
+    private readonly IHprpTemplateStore? _templates;
+    private readonly ITenantContextAccessor? _tenant;
 
     public HemosheetLayoutPlanner(HemosheetLayoutProfileRegistry profileRegistry)
+        : this(profileRegistry, null, null)
     {
-        _profileRegistry = profileRegistry;
     }
 
-    public IReadOnlyList<HemosheetSectionPlan> Plan(HemosheetReportViewModel viewModel)
+    public HemosheetLayoutPlanner(
+        HemosheetLayoutProfileRegistry profileRegistry,
+        IHprpTemplateStore? templates,
+        ITenantContextAccessor? tenant)
+    {
+        _profileRegistry = profileRegistry;
+        _templates = templates;
+        _tenant = tenant;
+    }
+
+    public IReadOnlyList<HemosheetSectionPlan> Plan(
+        HemosheetReportViewModel viewModel,
+        HprpPackage? packageOverlay = null)
+    {
+        var tenantCode = _tenant?.TenantCode ?? "";
+        var variant = HprpTemplatePaths.FromLayoutProfile(viewModel.LayoutContext.LayoutProfile);
+        var package = packageOverlay
+            ?? _templates?.TryGetCached(
+                tenantCode,
+                ClinicalReportCatalog.HemodialysisRecord,
+                variant);
+        if (package is not null && package.Layout.Sections.Count > 0)
+        {
+            var interpreted = Hprp.HprpHemosheetPlanInterpreter.Interpret(package.Layout, viewModel);
+            return FilterProfileSections(interpreted, viewModel.LayoutContext.LayoutProfile);
+        }
+
+        return PlanBuiltin(viewModel);
+    }
+
+    private IReadOnlyList<HemosheetSectionPlan> FilterProfileSections(
+        IReadOnlyList<HemosheetSectionPlan> plans,
+        HemosheetLayoutProfile profile)
+    {
+        return plans
+            .Where(p => _profileRegistry.IsProfileSection(p.SectionId, profile))
+            .ToList();
+    }
+
+    internal IReadOnlyList<HemosheetSectionPlan> PlanBuiltin(HemosheetReportViewModel viewModel)
     {
         var features = viewModel.LayoutContext.Features;
         var settings = viewModel.LayoutContext.ReportSettings;
         var profile = viewModel.LayoutContext.LayoutProfile;
         var plans = new List<HemosheetSectionPlan>();
 
-        if (HasSubHeader(viewModel))
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasSubHeader", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.SubHeaderBar });
-        }
 
+        plans.Add(new() { SectionId = HemosheetSectionId.Patient });
         plans.Add(new() { SectionId = HemosheetSectionId.SessionMeta });
         plans.Add(new() { SectionId = HemosheetSectionId.Predialysis });
 
-        if (IsEnabled(features, "showAvPanel"))
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("feature:showAvPanel", viewModel))
         {
             plans.Add(new HemosheetSectionPlan
             {
@@ -44,7 +77,7 @@ public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
                 Variant = "av-fistula",
             });
         }
-        else if (IsEnabled(features, "showCathPanel"))
+        else if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("feature:showCathPanel", viewModel))
         {
             plans.Add(new HemosheetSectionPlan
             {
@@ -53,35 +86,35 @@ public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
             });
         }
 
-        if (viewModel.Assessments.Re.Count > 0)
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("not-profile:ThaiUr", viewModel)
+            && Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasAssessmentPreOrRe", viewModel))
+        {
+            plans.Add(new() { SectionId = HemosheetSectionId.AssessmentPreRe });
+        }
+        else if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("profile:ThaiUr", viewModel)
+            && Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasAssessmentRe", viewModel))
         {
             plans.Add(new() { SectionId = HemosheetSectionId.AssessmentRe });
         }
 
-        if (viewModel.Assessments.Post.Count > 0)
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasPostAssessmentBody", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.AssessmentPost });
-        }
 
-        if (HasNursingCarePlan(viewModel))
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasNursingCarePlan", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.NursingCarePlan });
-        }
 
-        if (viewModel.Assessments.Other.Count > 0)
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasOtherAssessmentBody", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.AssessmentOther });
-        }
 
-        if (HasLabData(viewModel))
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasLabData", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.Labs });
-        }
 
         plans.Add(new HemosheetSectionPlan
         {
             SectionId = HemosheetSectionId.DialysisRecords,
-            VisibleColumns = IsEnabled(features, "showHdfColumns") ? HdfDialysisColumns : BaseDialysisColumns,
+            VisibleColumns = Hprp.HprpHemosheetPlanInterpreter.Evaluate("feature:showHdfColumns", viewModel)
+                ? HemosheetDialysisColumnSets.Hdf
+                : HemosheetDialysisColumnSets.Base,
             FixedLineCount = settings.FixedLines.Dialysis,
         });
 
@@ -105,7 +138,8 @@ public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
             FixedLineCount = settings.FixedLines.Medicine,
         });
 
-        if (IsEnabled(features, "showProgressNote") || viewModel.ProgressNotes.Count > 0)
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("feature:showProgressNote", viewModel)
+            || Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasProgressNotes", viewModel))
         {
             plans.Add(new HemosheetSectionPlan
             {
@@ -114,17 +148,15 @@ public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
             });
         }
 
-        if (HasFooterChecklists(viewModel))
-        {
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("data:hasFooterChecklists", viewModel))
             plans.Add(new() { SectionId = HemosheetSectionId.FooterChecklists });
-        }
 
         plans.Add(new() { SectionId = HemosheetSectionId.PrePostHdNotes });
         plans.Add(new() { SectionId = HemosheetSectionId.PostVitals });
         plans.Add(new() { SectionId = HemosheetSectionId.AvfAssessment });
 
-        if (profile == HemosheetLayoutProfile.Rama
-            && IsEnabled(features, "showConsentBlock")
+        if (Hprp.HprpHemosheetPlanInterpreter.Evaluate("profile:Rama", viewModel)
+            && Hprp.HprpHemosheetPlanInterpreter.Evaluate("feature:showConsentBlock", viewModel)
             && _profileRegistry.IsProfileSection(HemosheetSectionId.Consent, profile))
         {
             plans.Add(new() { SectionId = HemosheetSectionId.Consent });
@@ -132,45 +164,19 @@ public sealed class HemosheetLayoutPlanner : IHemosheetLayoutPlanner
 
         return plans;
     }
+}
 
-    private static bool HasSubHeader(HemosheetReportViewModel viewModel) =>
-        !string.IsNullOrWhiteSpace(viewModel.Patient.Diagnosis)
-        || viewModel.Patient.Allergies.Count > 0;
+internal static class HemosheetDialysisColumnSets
+{
+    public static readonly string[] Base =
+    [
+        "เวลา", "BP", "HR", "RR", "BFR", "VP", "TMP", "DC", "NSS", "UF Rate", "Total", "หมายเหตุ",
+    ];
 
-    private static bool HasNursingCarePlan(HemosheetReportViewModel viewModel) =>
-        viewModel.Assessments.Other.Any(i =>
-            string.Equals(i.Name, "nursing_diagnosis", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(i.Name, "nursing_intervention", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(i.Name, "expected_outcomes", StringComparison.OrdinalIgnoreCase));
-
-    private static bool HasFooterChecklists(HemosheetReportViewModel viewModel) =>
-        viewModel.Assessments.Post.Any(i => i.Name?.StartsWith("complication.", StringComparison.OrdinalIgnoreCase) == true
-            || i.Name?.StartsWith("nursing.", StringComparison.OrdinalIgnoreCase) == true
-            || i.Name?.StartsWith("health.", StringComparison.OrdinalIgnoreCase) == true)
-        || viewModel.Assessments.Other.Any(i => i.Name?.StartsWith("medication.", StringComparison.OrdinalIgnoreCase) == true);
-
-    private static bool HasLabData(HemosheetReportViewModel viewModel)
-    {
-        var labs = viewModel.Labs;
-        return !string.IsNullOrWhiteSpace(labs.Hct)
-            || !string.IsNullOrWhiteSpace(labs.Hb)
-            || !string.IsNullOrWhiteSpace(labs.Plt)
-            || !string.IsNullOrWhiteSpace(labs.Wbc)
-            || !string.IsNullOrWhiteSpace(labs.Na)
-            || !string.IsNullOrWhiteSpace(labs.K)
-            || !string.IsNullOrWhiteSpace(labs.Cl)
-            || !string.IsNullOrWhiteSpace(labs.Co2)
-            || !string.IsNullOrWhiteSpace(labs.Bun)
-            || !string.IsNullOrWhiteSpace(labs.Cr)
-            || !string.IsNullOrWhiteSpace(labs.Alb)
-            || !string.IsNullOrWhiteSpace(labs.Ca)
-            || !string.IsNullOrWhiteSpace(labs.P)
-            || !string.IsNullOrWhiteSpace(labs.Mg)
-            || !string.IsNullOrWhiteSpace(labs.Hbsag)
-            || !string.IsNullOrWhiteSpace(labs.AntiHcv)
-            || !string.IsNullOrWhiteSpace(labs.AntiHiv);
-    }
-
-    private static bool IsEnabled(IReadOnlyDictionary<string, bool> features, string key) =>
-        features.TryGetValue(key, out var enabled) && enabled;
+    public static readonly string[] Hdf =
+    [
+        "เวลา", "BP", "HR", "RR", "BFR", "VP",
+        "Substitute total", "Substitute rate",
+        "TMP", "DC", "NSS", "UF Rate", "Total", "หมายเหตุ",
+    ];
 }
